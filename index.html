@@ -560,6 +560,72 @@ body::before {
     transition-duration: .001ms !important;
   }
 }
+/* Layered glass, cyan indicators and restrained violet lighting. */
+html.dark {
+  --bg: #060c16;
+  --card: #0c1829;
+  --border: #213b57;
+  --ambient-a: rgba(0, 184, 224, .20);
+  --ambient-b: rgba(135, 63, 236, .19);
+  --grid-line: rgba(96, 183, 226, .11);
+}
+.header-actions { align-items: flex-start; gap: 10px; }
+.developer-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  row-gap: 5px;
+  min-width: 0;
+  padding: 12px 16px 12px 18px;
+  border: 1px solid #32617d;
+  border-radius: 14px;
+  color: #deefff;
+  background: radial-gradient(ellipse at 100% 0, #332461 0, transparent 62%), linear-gradient(135deg, #0c2b42, #0a1527);
+  box-shadow: inset 0 1px 0 #b4e9ff24, 0 6px 18px #07162f25;
+}
+.developer-card::before {
+  content: "";
+  position: absolute;
+  inset: 9px auto 9px 0;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(#8deeff, #a78bfa);
+  box-shadow: 0 0 9px #22d3ee85;
+}
+.developer-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 40%, #a1d9ff17 50%, transparent 60%);
+  animation: roas-credit-sweep 10s ease-in-out infinite;
+}
+.developer-name {
+  font-size: .875rem;
+  color: #c4d8ed;
+  line-height: 1.4;
+}
+.developer-name strong { color: #f4fbff; font-size: 1rem; }
+.developer-contact { font-size: .875rem; line-height: 1.45; }
+.developer-contact span {
+  color: #8af0ff;
+  user-select: all;
+  font-family: ui-monospace, Consolas, monospace;
+  letter-spacing: .025em;
+}
+.developer-support { font-size: .875rem; line-height: 1.4; color: #c4d8ed; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+.backup-actions .btn { flex: 0 1 auto; min-height: 44px; }
+@keyframes roas-credit-sweep {
+  0%, 65% { transform: translateX(-100%); }
+  88%, 100% { transform: translateX(100%); }
+}
+@media (max-width: 640px) {
+  .header-actions { flex: 1 1 100%; }
+  .developer-card { flex: 1 1 auto; }
+  #toggleDark { flex: 0 0 44px; }
+}
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -594,8 +660,11 @@ body::before {
   <div class="header">
     <h1><span class="logo">📊</span>多平台投产计算器 Pro</h1>
     <div class="header-actions">
-      <button class="icon-btn" id="exportData" title="导出数据备份">⬇</button>
-      <button class="icon-btn" id="importData" title="导入数据备份">⬆</button>
+      <aside class="developer-card" aria-label="开发者信息">
+        <p class="developer-name">开发者 <strong>中国态势&amp;智慧决策</strong></p>
+        <p class="developer-contact">开发者微信：<span>yueshen0413</span></p>
+        <p class="developer-support">请购买正版，感谢您的支持</p>
+      </aside>
       <button class="icon-btn" id="toggleDark" title="深浅色模式">🌓</button>
     </div>
   </div>
@@ -1089,6 +1158,10 @@ body::before {
           <option value="profit-asc">利润 低→高</option>
         </select>
       </div>
+      <div class="backup-actions" aria-label="数据备份">
+        <button class="btn btn-secondary" id="exportData" type="button">导出备份</button>
+        <button class="btn btn-secondary" id="importData" type="button">导入备份</button>
+      </div>
       <!-- 批量调价折叠区 -->
       <div id="batchPanel" style="display:none;padding:14px;background:var(--warning-light);border-radius:10px;margin-bottom:12px;border:1px solid rgba(245,158,11,0.25)">
         <div style="font-size:13px;font-weight:600;margin-bottom:10px">批量调价（对所有 SKU 生效）</div>
@@ -1479,7 +1552,7 @@ tabs.forEach(t => t.onclick = () => switchTab(t.dataset.tab));
 
 /* ============ 深浅色（自动跟随系统 + 手动） ============ */
 const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
-let manualDark = null; // null=跟随系统, true/false=手动
+let manualDark = true; // null=跟随系统, true/false=手动
 function applyDark() {
   const isDark = manualDark === null ? darkMedia.matches : manualDark;
   document.documentElement.classList.toggle("dark", isDark);
