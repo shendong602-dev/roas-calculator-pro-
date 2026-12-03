@@ -592,10 +592,6 @@ html.dark .advice-box.danger { color: #fecaca; }
   .meter-metrics .metric:hover { transform: none; }
 }
 
-.ad-impact-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
-.ad-impact-summary div { min-width: 0; padding: 9px; border-radius: 9px; background: var(--bg); }
-.ad-impact-summary span, .ad-impact-axes { color: var(--text-secondary); font-size: .8125rem; }
-.ad-impact-summary strong { display: block; margin-top: 4px; overflow-wrap: anywhere; }
 .ad-impact [data-outcome="loss"] { color: var(--danger); }
 .ad-impact [data-outcome="gain"] { color: var(--success); }
 .ad-impact-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8125rem; color: var(--text); }
@@ -605,9 +601,21 @@ html.dark .advice-box.danger { color: #fecaca; }
 .dark .ad-impact-legend span:nth-child(2) { color: #ffcb67; }
 #trendChart { display: block; width: 100%; height: 190px; margin-top: 5px; }
 .ad-impact-axes { display: flex; justify-content: space-between; gap: 8px; }
-.ad-impact-control { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; font-size: .875rem; }
-.ad-impact-control .slider-wrap { min-height: 34px; }
 #adScenarioResult { font-weight: 700; }
+
+.ad-impact[hidden] { display: none; }
+.ad-inline-heading, .ad-inline-control, .ad-inline-outcome {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap;
+}
+.ad-inline-heading { margin-bottom: 9px; }
+.ad-inline-heading span, .ad-inline-outcome span { color: var(--text-secondary); font-size: .8125rem; }
+.ad-inline-control { font-size: .875rem; }
+.ad-inline-control .meter-copy { font-size: .8125rem; }
+.ad-impact .slider-wrap { min-height: 34px; }
+.ad-inline-outcome { font-size: .875rem; }
+.ad-impact details { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 8px; }
+.ad-impact summary { cursor: pointer; font-size: .875rem; width: fit-content; padding: 5px 0; }
+.ad-impact-legend { margin-top: 6px; }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -755,6 +763,24 @@ html.dark .advice-box.danger { color: #fecaca; }
           <input class="form-input" id="adCost" type="number" inputmode="decimal" min="0" step="0.01" value="3" aria-describedby="adCostHelp">
           <div class="ad-entry-help" id="adCostHelp">同一时段广告总花费 ÷ 对应支付订单数。没投广告填 0。</div>
         </div>
+        <section class="meter-module ad-impact form-group full" id="adImpact" aria-labelledby="adImpactHeading">
+          <div class="ad-inline-heading">
+            <strong id="adImpactHeading">广告费试算</strong>
+            <span>每单保本上限 <b id="trendLimit">—</b></span>
+          </div>
+          <div class="ad-inline-control">
+            <label for="adScenario">试算广告费 <strong id="adScenarioValue">—</strong></label>
+            <button class="meter-copy" id="adScenarioReset" type="button">恢复当前广告费</button>
+          </div>
+          <div class="slider-wrap"><input id="adScenario" type="range" min="0" max="10" step="0.01" value="0"></div>
+          <div class="ad-inline-outcome"><strong id="adScenarioResult">—</strong><span>试算不改动上方广告费</span></div>
+          <details id="adTrendDetails">
+            <summary>查看利润曲线</summary>
+            <div class="ad-impact-legend"><span>● 当前投放</span><span>◆ 保本点</span><span>○ 试算</span></div>
+            <canvas id="trendChart" aria-label="广告投入与单件净利润关系图" role="img"></canvas>
+            <div class="ad-impact-axes"><span>纵轴：净利润（元/单）</span><span>横轴：广告费（元/单）</span></div>
+          </details>
+        </section>
         <div class="form-group">
           <label class="form-label">优惠券/满减（元）</label>
           <input class="form-input" id="coupon" type="number" step="0.01" value="0">
@@ -858,44 +884,38 @@ html.dark .advice-box.danger { color: #fecaca; }
         <div class="advice-box" id="promoAdvice" style="display:none"></div>
       </div>
 
-      <section class="meter-module ad-impact" aria-labelledby="adImpactHeading">
-        <div class="meter-heading"><strong id="adImpactHeading">广告花多少会亏？</strong><span id="trendHeadroom">—</span></div>
-        <div class="ad-impact-summary">
-          <div><span>当前每单广告费</span><strong id="trendCurrent">—</strong></div>
-          <div><span>每单保本广告费</span><strong id="trendLimit">—</strong></div>
-          <div><span>当前每单净利润</span><strong id="trendProfit">—</strong></div>
-        </div>
-        <div class="ad-impact-legend"><span>● 当前投放</span><span>◆ 保本点</span><span>○ 试算</span></div>
-        <canvas id="trendChart" aria-label="广告投入与单件净利润关系图" role="img"></canvas>
-        <div class="ad-impact-axes"><span>纵轴：净利润（元/单）</span><span>横轴：广告费（元/单）</span></div>
-        <div class="ad-impact-control">
-          <label for="adScenario">试算每单广告费 <strong id="adScenarioValue">—</strong></label>
-          <div class="slider-wrap"><input id="adScenario" type="range" min="0" max="10" step="0.01" value="0"></div>
-          <p id="adScenarioResult">—</p>
-        </div>
-      </section>
+
 
       <div class="card-title" style="font-size:14px;margin-top:18px">波动风险分析</div>
+      <p class="form-label" id="riskBaseline">按上方单品数据测算</p>
       <div class="risk-grid">
         <div class="risk-card up">
-          <div class="risk-card-title">退货 +5%</div>
-          <div>保本ROAS：<span id="riskRetUpRoas">-</span></div>
-          <div>单利变化：<span id="riskRetUpProf">-</span></div>
+          <div class="risk-card-title">退货率上升 5 个百分点</div>
+          <div id="riskRetUpInput">—</div>
+          <div>预计净利润 <strong id="riskRetUpResult">—</strong></div>
+          <div>比当前 <strong id="riskRetUpProf">—</strong></div>
+          <div>保本 ROAS <span id="riskRetUpRoas">—</span></div>
         </div>
         <div class="risk-card down">
-          <div class="risk-card-title">退货 -5%</div>
-          <div>保本ROAS：<span id="riskRetDownRoas">-</span></div>
-          <div>单利变化：<span id="riskRetDownProf">-</span></div>
+          <div class="risk-card-title">退货率下降 5 个百分点</div>
+          <div id="riskRetDownInput">—</div>
+          <div>预计净利润 <strong id="riskRetDownResult">—</strong></div>
+          <div>比当前 <strong id="riskRetDownProf">—</strong></div>
+          <div>保本 ROAS <span id="riskRetDownRoas">—</span></div>
         </div>
         <div class="risk-card up">
-          <div class="risk-card-title">广告费 +20%</div>
-          <div>保本ROAS：<span id="riskAdUpRoas">-</span></div>
-          <div>单利变化：<span id="riskAdUpProf">-</span></div>
+          <div class="risk-card-title">每单广告费增加 20%</div>
+          <div id="riskAdUpInput">—</div>
+          <div>预计净利润 <strong id="riskAdUpResult">—</strong></div>
+          <div>比当前 <strong id="riskAdUpProf">—</strong></div>
+          <div>保本 ROAS <span id="riskAdUpRoas">—</span></div>
         </div>
         <div class="risk-card down">
-          <div class="risk-card-title">广告费 -20%</div>
-          <div>保本ROAS：<span id="riskAdDownRoas">-</span></div>
-          <div>单利变化：<span id="riskAdDownProf">-</span></div>
+          <div class="risk-card-title">每单广告费减少 20%</div>
+          <div id="riskAdDownInput">—</div>
+          <div>预计净利润 <strong id="riskAdDownResult">—</strong></div>
+          <div>比当前 <strong id="riskAdDownProf">—</strong></div>
+          <div>保本 ROAS <span id="riskAdDownRoas">—</span></div>
         </div>
       </div>
 
@@ -1688,18 +1708,13 @@ function scheduleTrendPaint() {
 }
 
 function drawTrendChart(gross, ad) {
+  $("adImpact").hidden = curPlatform === "xy";
   const feasible = gross >= 0;
   const range = Math.max(10, Math.ceil(Math.max(ad, gross, 0) * 1.25 / 5) * 5);
   const followCurrent = !trendState || Number(adScenario.value) === trendState.ad;
   const trial = followCurrent ? ad : Number(adScenario.value);
   trendState = { gross, ad, range, feasible };
-  $("trendCurrent").textContent = "¥" + ad.toFixed(2);
   $("trendLimit").textContent = feasible ? "¥" + gross.toFixed(2) : "无保本点";
-  $("trendProfit").textContent = "¥" + (gross - ad).toFixed(2);
-  $("trendProfit").dataset.outcome = gross < ad ? "loss" : "gain";
-  $("trendHeadroom").textContent = !feasible ? "不投广告也会亏"
-    : gross < ad ? "降至保本需少花 ¥" + (ad - gross).toFixed(2) + " / 单"
-    : "距保本还可花 ¥" + (gross - ad).toFixed(2) + " / 单";
   adScenario.max = String(range);
   adScenario.value = String(Math.min(range, Math.max(0, trial)));
   updateTrendScenario();
@@ -1773,6 +1788,14 @@ function paintTrend() {
   ctx.beginPath(); ctx.arc(x(ad), y(gross - ad), 4, 0, 2 * Math.PI); ctx.fill();
 }
 adScenario.addEventListener("input", updateTrendScenario);
+$("adScenarioReset").addEventListener("click", () => {
+  if (!trendState) return;
+  adScenario.value = String(trendState.ad);
+  updateTrendScenario();
+});
+$("adTrendDetails").addEventListener("toggle", () => {
+  if ($("adTrendDetails").open) scheduleTrendPaint();
+});
 if (typeof ResizeObserver === "function") new ResizeObserver(scheduleTrendPaint).observe(trendCanvas);
 else window.addEventListener("resize", scheduleTrendPaint);
 
@@ -1853,6 +1876,34 @@ function calcSingle(preview = false) {
   amount.textContent = "已扣广告费 " + ad.toFixed(2) + " 元/单";
   net.textContent = "单件净利润：" + profit.toFixed(2) + " 元";
   net.dataset.outcome = profit < 0 ? "loss" : "gain";
+  const changedProfit = (scenarioRate, scenarioAd) => {
+    const recoveredSale = netSale * (1 - scenarioRate / 100);
+    const gross = recoveredSale * (1 - rate - jjbRate - liveRate)
+      - totalFixed - qkRefFee - retBack * scenarioRate / 100;
+    return { gross, profit: gross - scenarioAd };
+  };
+  const scenarios = [
+    ["RetUp", Math.min(100, retPct + 5), ad],
+    ["RetDown", Math.max(0, retPct - 5), ad],
+    ["AdUp", retPct, ad * 1.2],
+    ["AdDown", retPct, ad * .8]
+  ];
+  const ready = price > 0 && netSale > 0 && Number.isFinite(profit);
+  $("riskBaseline").textContent = ready
+    ? `当前退货率 ${retPct}% · 每单广告费 ¥${ad.toFixed(2)} · 净利润 ¥${profit.toFixed(2)}`
+    : "填写有效单品售价后，查看各情景变化。";
+  for (const [id, scenarioRate, scenarioAd] of scenarios) {
+    const result = changedProfit(scenarioRate, scenarioAd);
+    const diff = Number((result.profit - profit).toFixed(2));
+    const isReturn = id.startsWith("Ret");
+    $("risk" + id + "Input").textContent = !ready ? "—" : isReturn
+      ? `退货率 ${retPct}% → ${scenarioRate}%`
+      : `每单广告费 ¥${ad.toFixed(2)} → ¥${scenarioAd.toFixed(2)}`;
+    $("risk" + id + "Result").textContent = ready ? "¥" + result.profit.toFixed(2) : "—";
+    $("risk" + id + "Prof").textContent = !ready ? "—" : diff === 0 ? "无变化" : (diff > 0 ? "多 ¥" : "少 ¥") + Math.abs(diff).toFixed(2);
+    $("risk" + id + "Roas").textContent = !ready ? "—"
+      : result.gross > 0 && netAfterQkRef > 0 ? (netAfterQkRef / result.gross).toFixed(2) : "无保本点";
+  }
   if (live) return;
 
   const totalCostForBar = totalCostNoAd + ad;
@@ -1863,34 +1914,6 @@ function calcSingle(preview = false) {
     $("bar" + id).style.width = ratio === null ? "0%" : ratio + "%";
     $("cost" + id + "Pct").innerText = ratio === null ? "—" : ratio.toFixed(1) + "%";
   });
-
-  // 风险分析
-  function calcWith(retDelta, adDelta) {
-    const r2 = Math.max(0, retPct + retDelta) / 100;
-    const a2 = Math.max(0, ad + adDelta);
-    const effSale2 = netSale * (1 - r2);
-    const fee2 = effSale2 * rate;
-    const jjb2 = effSale2 * jjbRate;
-    const live2 = effSale2 * liveRate;
-    const qkRefFee2 = netSale * qkRefRate; // 极速退款扣减（按净售价算）
-    const lossRet2 = retBack * r2;
-    // 不含广告的成本
-    const costNoAd2 = totalFixed + fee2 + jjb2 + live2 + qkRefFee2 + lossRet2;
-    const gross2 = effSale2 - costNoAd2;
-    const roas = gross2 > 0 ? netSale / gross2 : 0;
-    const profit = gross2 - a2;
-    return { roas, profit };
-  }
-  const riskRetUp = calcWith(5, 0), riskRetDown = calcWith(-5, 0);
-  const riskAdUp = calcWith(0, ad * 0.2), riskAdDown = calcWith(0, -ad * 0.2);
-  $("riskRetUpRoas").innerText = riskRetUp.roas.toFixed(2);
-  $("riskRetUpProf").innerText = (riskRetUp.profit - profit).toFixed(2) + " 元";
-  $("riskRetDownRoas").innerText = riskRetDown.roas.toFixed(2);
-  $("riskRetDownProf").innerText = "+" + (riskRetDown.profit - profit).toFixed(2) + " 元";
-  $("riskAdUpRoas").innerText = riskAdUp.roas.toFixed(2);
-  $("riskAdUpProf").innerText = (riskAdUp.profit - profit).toFixed(2) + " 元";
-  $("riskAdDownRoas").innerText = riskAdDown.roas.toFixed(2);
-  $("riskAdDownProf").innerText = "+" + (riskAdDown.profit - profit).toFixed(2) + " 元";
 
   // 估算投产使用同一分子，避免与保本线混用口径。
   const realRoas = Number($("realRoas").value) || 0;
