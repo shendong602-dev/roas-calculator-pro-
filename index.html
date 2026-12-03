@@ -254,6 +254,8 @@ body {
   border-color: transparent; color: var(--primary); font-weight: 600;
   box-shadow: 0 2px 8px rgba(59,130,246,0.15);
 }
+.compact-mode .adv-row:not(#customRateWrap) { display: none !important; }
+#toggleSimple[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: white; }
 .template-btn.active:hover { filter: brightness(1.05); transform: translateY(-1px); }
 
 .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
@@ -572,7 +574,7 @@ html.dark .advice-box.danger { color: #fecaca; }
         <button class="template-btn" data-tpl="taobao" data-plat="tb">🛒 淘宝客</button>
         <button class="template-btn" data-tpl="jd" data-plat="jd">📦 京东家电</button>
         <button class="template-btn" data-tpl="xhs" data-plat="xhs">📕 小红书种草</button>
-        <button class="template-btn" id="toggleSimple">✨ 极简模式</button>
+        <button class="template-btn" id="toggleSimple" type="button" aria-pressed="false">✨ 极简模式</button>
       </div>
 
       <div class="form-grid">
@@ -1420,7 +1422,8 @@ document.querySelectorAll(".platform-btn").forEach(btn => {
 let simpleMode = false;
 $("toggleSimple").onclick = () => {
   simpleMode = !simpleMode;
-  document.querySelectorAll(".adv-row").forEach(el => el.style.display = simpleMode ? "none" : "");
+  $("toggleSimple").setAttribute("aria-pressed", String(simpleMode));
+  document.documentElement.classList.toggle("compact-mode", simpleMode);
   showToast(simpleMode ? "已开启极简模式" : "已显示全部选项");
 };
 
