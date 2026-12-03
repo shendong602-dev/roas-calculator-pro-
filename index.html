@@ -1687,6 +1687,7 @@ function calcSingle(preview = false) {
   animateNumber($("metGross"), grossRate * 100, 2, "%", live);
   animateNumber($("metAdRatio"), adRatio * 100, 2, "%", live);
   $("metProfit").dataset.outcome = profit < 0 ? "loss" : "gain";
+  $("meterMargin").innerText = "单件毛利（扣广告前）：" + grossProfit.toFixed(2) + " 元";
   if (live) return;
 
   const totalCostForBar = totalCostNoAd + ad;
@@ -1697,7 +1698,6 @@ function calcSingle(preview = false) {
     $("bar" + id).style.width = ratio === null ? "0%" : ratio + "%";
     $("cost" + id + "Pct").innerText = ratio === null ? "—" : ratio.toFixed(1) + "%";
   });
-  $("meterMargin").innerText = "单件毛利：" + grossProfit.toFixed(2) + " 元";
 
   // 风险分析
   function calcWith(retDelta, adDelta) {
