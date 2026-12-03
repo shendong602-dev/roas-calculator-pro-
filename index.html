@@ -481,7 +481,7 @@ html.dark .advice-box.danger { color: #fecaca; }
 .ad-entry .form-label { font-size: .875rem; font-weight: 700; color: var(--text); }
 .ad-entry-help { font-size: .8125rem; margin-top: 5px; color: var(--text-secondary); line-height: 1.45; }
 
-.slider-wrap #returnRate { margin: 0; height: 40px; background: transparent; touch-action: pan-y; }
+.slider-wrap #returnRate { margin: 0; height: 40px; background: transparent; touch-action: none; }
 #returnRate::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--primary), var(--border)); }
 #returnRate::-moz-range-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--primary), var(--border)); }
 .slider-wrap #returnRate::-webkit-slider-thumb {
@@ -674,6 +674,9 @@ html.dark .advice-box.danger { color: #fecaca; }
 .ad-entry-help { margin-top: 7px; font-size: .8125rem; }
 #trendLimit { color: var(--ad-accent); }
 @media (prefers-reduced-motion: reduce) { .ad-cost-control { transition: none; } }
+.return-dragging body { overflow-anchor: none; }
+.roas-scale-title { flex-wrap: wrap; gap: 8px; }
+#roasScaleText { overflow-wrap: anywhere; }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -775,14 +778,14 @@ html.dark .advice-box.danger { color: #fecaca; }
           <div class="metric-icon">📢</div>
           <div class="metric-label">广告占比</div>
           <div class="metric-value" id="metAdRatio">0.00%</div>
-          <div class="metric-sub">营收占比</div>
+          <div class="metric-sub">占券后销售额</div>
         </div>
       </div>
 
       <section class="meter-module">
         <div class="meter-heading"><strong>单单成本结构透视</strong><div class="meter-amounts"><strong id="meterNet">—</strong><span id="meterAdAmount" hidden></span></div></div>
         <div class="meter-cost-track" aria-hidden="true"><span id="barGoods" style="--cost-color:#22cfe2"></span><span id="barShip" style="--cost-color:#a78bfa"></span><span id="barFee" style="--cost-color:#fbbf24"></span><span id="barAd" style="--cost-color:#a3e635"></span><span id="barRet" style="--cost-color:#fb7185"></span></div>
-        <div class="meter-cost-legend"><span style="--cost-color:#22cfe2">货品 <b id="costGoodsPct">—</b></span><span style="--cost-color:#a78bfa">固定费用 <b id="costShipPct">—</b></span><span style="--cost-color:#fbbf24">扣点与佣金 <b id="costFeePct">—</b></span><span style="--cost-color:#a3e635">广告 <b id="costAdPct">—</b></span><span style="--cost-color:#fb7185">退货费用 <b id="costRetPct">—</b></span></div>
+        <div class="meter-cost-legend"><span style="--cost-color:#22cfe2">货品 <b id="costGoodsPct">—</b></span><span style="--cost-color:#a78bfa">固定费用 <b id="costShipPct">—</b></span><span style="--cost-color:#fbbf24">扣点与佣金 <b id="costFeePct">—</b></span><span style="--cost-color:#a3e635">广告占总成本 <b id="costAdPct">—</b></span><span style="--cost-color:#fb7185">退货费用 <b id="costRetPct">—</b></span></div>
       </section>
       <section class="meter-module meter-diagnosis">
         <div class="meter-heading"><strong>投放诊断与建议</strong><button class="meter-copy" id="copyDiagnosis" type="button">复制话术</button></div>
@@ -899,8 +902,9 @@ html.dark .advice-box.danger { color: #fecaca; }
           <input class="form-input" id="refundQuickRate" type="number" step="0.01" value="0">
         </div>
         <div class="form-group full">
-          <label class="form-label">你当前实际投产</label>
-          <input class="form-input" id="realRoas" type="number" step="0.01" placeholder="输入后台实际投产，自动判断盈亏">
+          <label class="form-label" for="realRoas">后台实际投产（选填）</label>
+          <input class="form-input" id="realRoas" type="number" min="0" step="0.01" placeholder="例：5.00，只用于对照">
+          <small class="form-label">请使用同一商品、同一时段和同一成交额口径。</small>
         </div>
       </div>
 
@@ -1673,9 +1677,50 @@ const templates = {
 const retSlider = $("returnRate");
 const adInput = $("adCost");
 let returnPreviewFrame = null;
+let returnTouch = false;
+let returnChanged = false;
+function commitReturnRate() {
+  if (returnPreviewFrame !== null) cancelAnimationFrame(returnPreviewFrame);
+  returnPreviewFrame = null;
+  const touch = returnTouch;
+  const top = touch ? retSlider.getBoundingClientRect().top : null;
+  returnTouch = false;
+  returnChanged = false;
+  calcSingle();
+  if (touch) {
+    const offset = retSlider.getBoundingClientRect().top - top;
+    if (Math.abs(offset) > 1) window.scrollBy({ top: offset, behavior: "instant" });
+    document.documentElement.classList.remove("return-dragging");
+  }
+}
+retSlider.addEventListener("pointerdown", event => {
+  if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+  if (returnPreviewFrame !== null) cancelAnimationFrame(returnPreviewFrame);
+  returnPreviewFrame = null;
+  returnTouch = true;
+  returnChanged = false;
+  document.documentElement.classList.add("return-dragging");
+});
+function finishReturnTouch() {
+  if (!returnTouch) return;
+  requestAnimationFrame(() => {
+    if (!returnTouch) return;
+    if (returnChanged) commitReturnRate();
+    else {
+      returnTouch = false;
+      document.documentElement.classList.remove("return-dragging");
+    }
+  });
+}
+retSlider.addEventListener("pointerup", finishReturnTouch);
+retSlider.addEventListener("pointercancel", finishReturnTouch);
 retSlider.oninput = () => {
   $("retVal").textContent = retSlider.value;
   clearTimeout(window._histTimer);
+  if (returnTouch) {
+    returnChanged = true;
+    return;
+  }
   if (returnPreviewFrame === null) {
     returnPreviewFrame = requestAnimationFrame(() => {
       returnPreviewFrame = null;
@@ -1683,11 +1728,7 @@ retSlider.oninput = () => {
     });
   }
 };
-retSlider.onchange = () => {
-  if (returnPreviewFrame !== null) cancelAnimationFrame(returnPreviewFrame);
-  returnPreviewFrame = null;
-  calcSingle();
-};
+retSlider.onchange = commitReturnRate;
 adInput.oninput = () => { calcSingle(); };
 
 // 模板按钮点击事件（在滑块定义之后）
@@ -1973,23 +2014,29 @@ function calcSingle(preview = false) {
   // 估算投产使用同一分子，避免与保本线混用口径。
   const realRoas = Number($("realRoas").value) || 0;
   const greatLine = beRoasNet * 1.2;
-  const current = realRoas > 0 ? realRoas : ad > 0 && netAfterQkRef > 0 ? netAfterQkRef / ad : null;
+  const current = ad > 0 && netAfterQkRef > 0 ? netAfterQkRef / ad : null;
+  const mismatchedRoas = realRoas > 0 && current !== null
+    && Math.abs(realRoas - current) > Math.max(.05, current * .05);
+  const comparableRoas = realRoas > 0 && current !== null && !mismatchedRoas;
   const limit = Math.max(0, grossProfit);
   const gap = limit - ad;
   const maxScale = Math.max(beRoasNet * 1.5, (current ?? 0) * 1.1, 1);
   $("adHeadroom").innerText = "单件广告上限 " + limit.toFixed(2) + " 元"
     + (gap < 0 ? "（超支 " + (-gap).toFixed(2) + " 元）" : "（余量 " + gap.toFixed(2) + " 元）");
   $("meterBreakeven").innerText = beRoasNet > 0 ? "保本线 " + beRoasNet.toFixed(2) : "当前无可用保本线";
-  $("roasScaleText").innerText = current === null ? "暂无可比投产" : (realRoas > 0 ? "实际投产 " : "估算投产 ") + current.toFixed(2);
+  $("roasScaleText").innerText = (current === null ? "暂无可比投产" : "本单估算 " + current.toFixed(2))
+    + (realRoas > 0 ? " · 后台填报 " + realRoas.toFixed(2) : "");
   $("roasFill").style.width = (current === null ? 0 : current / maxScale * 100) + "%";
 
   // 智能异常检测
   let smartWarnings = [];
+  if (price > 0 && goods === 0) smartWarnings.push("货品成本当前为 0 元，请确认是否漏填。");
+  if (realRoas > 0 && current === null) smartWarnings.push("当前缺少可供对照的本单投产，后台填报值仅供参考。");
   if (goods > price && price > 0) {
     smartWarnings.push(`⚠️ 货品成本（${goods}）高于售价（${price}），卖一单亏一单`);
   }
   if (adRatio > 0.3 && price > 0) {
-    smartWarnings.push(`⚠️ 广告占比 ${(adRatio*100).toFixed(1)}%，超过 30% 警戒线，投产压力大`);
+    smartWarnings.push(`⚠️ 广告占比 ${(adRatio*100).toFixed(1)}%，占券后销售额超过 30% 的提示线，请结合本单净利润判断`);
   }
   if (retPct > 30) {
     smartWarnings.push(`⚠️ 退货率 ${retPct}%，超过 30%，退货损耗严重侵蚀利润`);
@@ -2015,19 +2062,24 @@ function calcSingle(preview = false) {
       &nbsp;&nbsp;2. 提高售价：或降低拿货成本，把毛利率提到 ${(ad/netSale*100).toFixed(1)}% 以上<br>
       &nbsp;&nbsp;3. 降低退货率：每降10%退货率，单件多赚 ${(netSale*0.1).toFixed(2)} 元`;
     level = "danger";
-  } else if (realRoas > 0 && realRoas < beRoasNet) {
+  } else if (mismatchedRoas) {
+    adviseHtml = `<strong>后台投产与本单估算有差异</strong><br>
+      本单估算 ${current.toFixed(2)}，后台填报 ${realRoas.toFixed(2)}。请核对商品、时间范围及退款归因口径。<br>
+      当前单件净利润 ¥${profit.toFixed(2)} 按上方单品参数计算。`;
+    level = "warning";
+  } else if (comparableRoas && realRoas < beRoasNet) {
     adviseHtml = `<strong>⚠️ 实际投产低于保本线</strong><br>
       • 保本线：${beRoasNet.toFixed(2)}，当前实际：${realRoas.toFixed(2)}<br>
       • 按此投产持续投放会亏损，建议立即收缩预算或优化出价<br>
       • 重点排查：点击率、转化率、人群精准度、退货率`;
     level = "warning";
-  } else if (realRoas > 0 && realRoas >= greatLine) {
+  } else if (comparableRoas && realRoas >= greatLine) {
     adviseHtml = `<strong>✅ 优质盈利区间</strong><br>
       • 保本线：${beRoasNet.toFixed(2)}，当前实际：${realRoas.toFixed(2)}<br>
       • 投产已进入优质线（≥${greatLine.toFixed(2)}），可适度拖价放量<br>
       • 建议：目标投产设置在 ${(beRoasNet * 1.05).toFixed(2)} 左右，兼顾利润与量级`;
     level = "success";
-  } else if (realRoas > 0 && realRoas >= beRoasNet) {
+  } else if (comparableRoas && realRoas >= beRoasNet) {
     adviseHtml = `<strong>✅ 已越过保本线</strong><br>
       • 保本线：${beRoasNet.toFixed(2)}，当前实际：${realRoas.toFixed(2)}<br>
       • 处于优化区间，可逐步加预算，观察退货率与广告费波动<br>
