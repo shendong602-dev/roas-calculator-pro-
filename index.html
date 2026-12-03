@@ -591,6 +591,23 @@ html.dark .advice-box.danger { color: #fecaca; }
   .roas-orbit-ring, .roas-orbit-ring-cross { animation: none; }
   .meter-metrics .metric:hover { transform: none; }
 }
+
+.ad-impact-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+.ad-impact-summary div { min-width: 0; padding: 9px; border-radius: 9px; background: var(--bg); }
+.ad-impact-summary span, .ad-impact-axes { color: var(--text-secondary); font-size: .8125rem; }
+.ad-impact-summary strong { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.ad-impact [data-outcome="loss"] { color: var(--danger); }
+.ad-impact [data-outcome="gain"] { color: var(--success); }
+.ad-impact-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8125rem; color: var(--text); }
+.ad-impact-legend span:first-child { color: #1558d6; }
+.ad-impact-legend span:nth-child(2) { color: #8a5200; }
+.dark .ad-impact-legend span:first-child { color: #58ccff; }
+.dark .ad-impact-legend span:nth-child(2) { color: #ffcb67; }
+#trendChart { display: block; width: 100%; height: 190px; margin-top: 5px; }
+.ad-impact-axes { display: flex; justify-content: space-between; gap: 8px; }
+.ad-impact-control { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; font-size: .875rem; }
+.ad-impact-control .slider-wrap { min-height: 34px; }
+#adScenarioResult { font-weight: 700; }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -812,7 +829,8 @@ html.dark .advice-box.danger { color: #fecaca; }
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label">活动售价（元）</label>
-            <input class="form-input" id="promoPrice" type="number" step="0.01" placeholder="如秒杀价 59.9">
+            <input class="form-input" id="promoPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="默认跟随单品售价" aria-describedby="promoPriceHint">
+            <small id="promoPriceHint" class="form-label">留空跟随单品售价，也可单独填写活动价。</small>
           </div>
           <div class="form-group">
             <label class="form-label">活动额外扣点（%）</label>
@@ -840,9 +858,22 @@ html.dark .advice-box.danger { color: #fecaca; }
         <div class="advice-box" id="promoAdvice" style="display:none"></div>
       </div>
 
-      <div class="card-title" style="font-size:14px;margin-top:18px">广告投入利润曲线</div>
-      <canvas id="trendChart" style="width:100%;height:180px;border-radius:10px;background:var(--bg);"></canvas>
-      <div style="font-size:11px;color:var(--text-secondary);text-align:center;margin-top:6px;">横轴：单条广告费变化（-50% ~ +100%），纵轴：单件利润</div>
+      <section class="meter-module ad-impact" aria-labelledby="adImpactHeading">
+        <div class="meter-heading"><strong id="adImpactHeading">广告花多少会亏？</strong><span id="trendHeadroom">—</span></div>
+        <div class="ad-impact-summary">
+          <div><span>当前每单广告费</span><strong id="trendCurrent">—</strong></div>
+          <div><span>每单保本广告费</span><strong id="trendLimit">—</strong></div>
+          <div><span>当前每单净利润</span><strong id="trendProfit">—</strong></div>
+        </div>
+        <div class="ad-impact-legend"><span>● 当前投放</span><span>◆ 保本点</span><span>○ 试算</span></div>
+        <canvas id="trendChart" aria-label="广告投入与单件净利润关系图" role="img"></canvas>
+        <div class="ad-impact-axes"><span>纵轴：净利润（元/单）</span><span>横轴：广告费（元/单）</span></div>
+        <div class="ad-impact-control">
+          <label for="adScenario">试算每单广告费 <strong id="adScenarioValue">—</strong></label>
+          <div class="slider-wrap"><input id="adScenario" type="range" min="0" max="10" step="0.01" value="0"></div>
+          <p id="adScenarioResult">—</p>
+        </div>
+      </section>
 
       <div class="card-title" style="font-size:14px;margin-top:18px">波动风险分析</div>
       <div class="risk-grid">
@@ -1631,96 +1662,119 @@ let lastNetRoas = 0;
 let lastCalc = null; // 保存最近一次完整计算结果，供生图用
 
 /* ============ 主计算 ============ */
-/* ============ 广告投入利润曲线 ============ */
-function drawTrendChart(netSale, totalFixed, fee, jjb, liveComm, retRate, lossRetBack, baseAd) {
-  const canvas = document.getElementById("trendChart");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width = canvas.offsetWidth * 2;
-  const H = canvas.height = 180 * 2;
-  ctx.scale(2, 2);
-  const w = canvas.offsetWidth, h = 180;
-  ctx.clearRect(0, 0, w, h);
+/* ============ 广告投入利润试算 ============ */
+const trendCanvas = $("trendChart");
+const adScenario = $("adScenario");
+let trendState = null;
+let trendFrame = null;
 
-  // 生成 11 个点：广告投入从 -50% 到 +100%
-  const points = [];
-  const minAd = baseAd * 0.5;
-  const maxAd = baseAd * 2;
-  for (let i = 0; i <= 10; i++) {
-    const ratio = -0.5 + (i / 10) * 1.5; // -0.5 到 1.0
-    const ad = Math.max(0, baseAd * (1 + ratio));
-    const loss = netSale * retRate;
-    const out = totalFixed + fee + jjb + liveComm + ad + loss + lossRetBack;
-    const profit = netSale - out;
-    points.push({ ratio, profit });
-  }
-
-  const profits = points.map(p => p.profit);
-  const minP = Math.min(...profits, 0);
-  const maxP = Math.max(...profits, 0);
-  const range = maxP - minP || 1;
-
-  const padL = 40, padR = 10, padT = 15, padB = 25;
-  const chartW = w - padL - padR;
-  const chartH = h - padT - padB;
-
-  // 画零线
-  const zeroY = padT + (maxP - 0) / range * chartH;
-  ctx.strokeStyle = "#94a3b8";
-  ctx.lineWidth = 1;
-  ctx.setLineDash([4, 4]);
-  ctx.beginPath();
-  ctx.moveTo(padL, zeroY);
-  ctx.lineTo(w - padR, zeroY);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // 画折线
-  ctx.strokeStyle = "#3b82f6";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  points.forEach((p, i) => {
-    const x = padL + (i / 10) * chartW;
-    const y = padT + (maxP - p.profit) / range * chartH;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  ctx.stroke();
-
-  // 画填充
-  ctx.lineTo(padL + chartW, zeroY);
-  ctx.lineTo(padL, zeroY);
-  ctx.closePath();
-  const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
-  grad.addColorStop(0, "rgba(59,130,246,0.25)");
-  grad.addColorStop(1, "rgba(59,130,246,0.02)");
-  ctx.fillStyle = grad;
-  ctx.fill();
-
-  // 画当前点
-  const curIdx = Math.round(0.5 / 1.5 * 10); // baseAd 对应 ratio=0
-  const curX = padL + (curIdx / 10) * chartW;
-  const curY = padT + (maxP - points[curIdx].profit) / range * chartH;
-  ctx.beginPath();
-  ctx.arc(curX, curY, 5, 0, Math.PI * 2);
-  ctx.fillStyle = "#3b82f6";
-  ctx.fill();
-  ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // 标注
-  ctx.fillStyle = "#64748b";
-  ctx.font = "11px sans-serif";
-  ctx.textAlign = "right";
-  ctx.fillText(maxP.toFixed(0), padL - 5, padT + 4);
-  ctx.fillText(minP.toFixed(0), padL - 5, h - padB);
-  ctx.textAlign = "center";
-  ctx.fillText("-50%", padL, h - 8);
-  ctx.fillText("0%", padL + chartW * 0.33, h - 8);
-  ctx.fillText("+50%", padL + chartW * 0.67, h - 8);
-  ctx.fillText("+100%", w - padR, h - 8);
+function updateTrendScenario() {
+  if (!trendState) return;
+  const spend = Number(adScenario.value);
+  const profit = trendState.gross - spend;
+  $("adScenarioValue").textContent = "¥" + spend.toFixed(2);
+  $("adScenarioResult").textContent = profit < -0.005 ? "预计每单亏 ¥" + (-profit).toFixed(2)
+    : profit > 0.005 ? "预计每单赚 ¥" + profit.toFixed(2) : "预计每单保本";
+  $("adScenarioResult").dataset.outcome = profit < -0.005 ? "loss" : "gain";
+  scheduleTrendPaint();
 }
+
+function scheduleTrendPaint() {
+  if (trendFrame !== null) return;
+  trendFrame = requestAnimationFrame(() => {
+    trendFrame = null;
+    paintTrend();
+  });
+}
+
+function drawTrendChart(gross, ad) {
+  const feasible = gross >= 0;
+  const range = Math.max(10, Math.ceil(Math.max(ad, gross, 0) * 1.25 / 5) * 5);
+  const followCurrent = !trendState || Number(adScenario.value) === trendState.ad;
+  const trial = followCurrent ? ad : Number(adScenario.value);
+  trendState = { gross, ad, range, feasible };
+  $("trendCurrent").textContent = "¥" + ad.toFixed(2);
+  $("trendLimit").textContent = feasible ? "¥" + gross.toFixed(2) : "无保本点";
+  $("trendProfit").textContent = "¥" + (gross - ad).toFixed(2);
+  $("trendProfit").dataset.outcome = gross < ad ? "loss" : "gain";
+  $("trendHeadroom").textContent = !feasible ? "不投广告也会亏"
+    : gross < ad ? "降至保本需少花 ¥" + (ad - gross).toFixed(2) + " / 单"
+    : "距保本还可花 ¥" + (gross - ad).toFixed(2) + " / 单";
+  adScenario.max = String(range);
+  adScenario.value = String(Math.min(range, Math.max(0, trial)));
+  updateTrendScenario();
+}
+
+function paintTrend() {
+  const w = trendCanvas.clientWidth, h = trendCanvas.clientHeight;
+  if (!trendState || w < 80 || h < 80) return;
+  const scale = Math.min(devicePixelRatio || 1, 2);
+  trendCanvas.width = Math.round(w * scale);
+  trendCanvas.height = Math.round(h * scale);
+  const ctx = trendCanvas.getContext("2d");
+  if (!ctx) return;
+  ctx.scale(scale, scale);
+  const { gross, ad, range, feasible } = trendState;
+  const left = 49, right = w - 18, top = 12, bottom = h - 32;
+  const high = Math.max(gross, 0) + range * .09;
+  const low = Math.min(gross - range, 0) - range * .09;
+  const x = spend => left + (right - left) * spend / range;
+  const y = profit => top + (bottom - top) * (high - profit) / (high - low);
+  const zero = y(0);
+  const dark = document.documentElement.classList.contains("dark");
+  ctx.fillStyle = dark ? "#a7b9d0" : "#465a73";
+  ctx.font = "12px system-ui";
+  ctx.textAlign = "right";
+  ctx.fillText("0", left - 6, zero + 4);
+  if (Math.abs(y(gross) - zero) > 20) ctx.fillText(gross.toFixed(0), left - 6, y(gross) + 4);
+  if (Math.abs(y(gross - range) - zero) > 20) ctx.fillText((gross - range).toFixed(0), left - 6, y(gross - range) + 4);
+  ctx.strokeStyle = dark ? "#8198b6" : "#71849c";
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(left, zero); ctx.lineTo(right, zero); ctx.stroke();
+  ctx.setLineDash([]);
+  const drawSegment = (from, to, color) => {
+    if (to <= from) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x(from), y(gross - from));
+    ctx.lineTo(x(to), y(gross - to));
+    ctx.stroke();
+  };
+  const crossover = Math.max(0, Math.min(range, gross));
+  drawSegment(0, crossover, dark ? "#54dba2" : "#00865b");
+  drawSegment(crossover, range, dark ? "#ff8295" : "#d82453");
+  ctx.textAlign = "center";
+  for (const v of [0, range / 2, range]) {
+    if (v === 0) ctx.textAlign = "left";
+    else if (v === range) ctx.textAlign = "right";
+    else ctx.textAlign = "center";
+    ctx.fillText("¥" + v, x(v), h - 9);
+  }
+  function line(start, end, color) {
+    if (end <= start) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x(start), y(gross - start)); ctx.lineTo(x(end), y(gross - end)); ctx.stroke();
+  }
+  const split = Math.max(0, gross);
+  line(0, split, dark ? "#34d399" : "#087f65");
+  line(split, range, dark ? "#fb7185" : "#dc3152");
+  if (feasible) {
+    ctx.fillStyle = dark ? "#ffcb67" : "#a76200";
+    ctx.beginPath(); ctx.moveTo(x(gross), zero - 6); ctx.lineTo(x(gross) + 6, zero);
+    ctx.lineTo(x(gross), zero + 6); ctx.lineTo(x(gross) - 6, zero); ctx.closePath(); ctx.fill();
+  }
+  const trial = Number(adScenario.value);
+  ctx.strokeStyle = dark ? "#dbeafe" : "#384e7e";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x(trial), y(gross - trial), 6, 0, 2 * Math.PI); ctx.stroke();
+  ctx.fillStyle = dark ? "#58ccff" : "#1558d6";
+  ctx.beginPath(); ctx.arc(x(ad), y(gross - ad), 4, 0, 2 * Math.PI); ctx.fill();
+}
+adScenario.addEventListener("input", updateTrendScenario);
+if (typeof ResizeObserver === "function") new ResizeObserver(scheduleTrendPaint).observe(trendCanvas);
+else window.addEventListener("resize", scheduleTrendPaint);
 
 function calcSingle(preview = false) {
   const live = preview === true;
@@ -1913,7 +1967,7 @@ function calcSingle(preview = false) {
   $("adviseBox").dataset.outcome = level;
   $("adviseBox").innerHTML = smartHtml + `<div class="advice-box ${level}">${adviseHtml}</div>`;
 
-  drawTrendChart(netSale, totalFixed, fee, jjb, liveComm, retRate, lossRetBack, ad);
+  drawTrendChart(grossProfit, ad);
   calcPromo();
   // 历史记录防抖：1.5 秒内连续输入只记一次
   if (window._histTimer) clearTimeout(window._histTimer);
@@ -1923,9 +1977,17 @@ function calcSingle(preview = false) {
 }
 
 /* ============ 活动价专项测算 ============ */
+function currentPromoPrice() {
+  const field = $("promoPrice");
+  return field.value === "" ? Number($("price").value) : Number(field.value);
+}
 function calcPromo() {
   if (!lastCalc) return;
-  const pPrice = Number($("promoPrice").value) || 0;
+  const pPrice = currentPromoPrice();
+  const followsPrice = $("promoPrice").value === "";
+  $("promoPrice").placeholder = followsPrice && pPrice > 0 ? pPrice.toFixed(2) : "默认跟随单品售价";
+  $("promoPriceHint").textContent = followsPrice ? "当前跟随单品售价。输入金额可单独测算。"
+    : "当前使用手填活动价，清空后恢复跟随。";
   if (pPrice <= 0) {
     $("promoBeRoas").innerText = "—";
     $("promoProfit").innerText = "—";
@@ -2669,8 +2731,8 @@ $("exportHis").onclick = () => {
 function genResultImage() {
   if (!lastCalc) return;
   const c = lastCalc;
-  const pPrice = Number($("promoPrice").value) || 0;
-  const hasPromo = pPrice > 0;
+  const pPrice = currentPromoPrice();
+  const hasPromo = pPrice > 0 && curPlatform !== "xy" && ["promoPrice", "promoCoupon", "promoExtraRate", "promoAd"].some(id => Number($(id).value) > 0);
   const W = 750;
   const H = hasPromo ? 1380 : 1180;
   const canvas = document.createElement("canvas");
