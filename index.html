@@ -1,0 +1,2899 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>多平台投产全功能计算器 Pro</title>
+<style>
+:root {
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --text: #1a1f36;
+  --text-secondary: #64748b;
+  --border: #e2e8f0;
+  --primary: #3b82f6;
+  --primary-light: #eff6ff;
+  --success: #10b981;
+  --success-light: #ecfdf5;
+  --warning: #f59e0b;
+  --warning-light: #fffbeb;
+  --danger: #ef4444;
+  --danger-light: #fef2f2;
+  --purple: #8b5cf6;
+  --purple-light: #f5f3ff;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-lg: 0 10px 30px rgba(0,0,0,0.08);
+  --radius: 14px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html.dark {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-light: #1e3a5f;
+  --success: #34d399;
+  --success-light: #064e3b;
+  --warning: #fbbf24;
+  --warning-light: #451a03;
+  --danger: #f87171;
+  --danger-light: #450a0a;
+  --purple: #a78bfa;
+  --purple-light: #2e1065;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+body {
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  color: var(--text); min-height: 100vh;
+  padding: 24px 16px 120px; transition: background 0.3s ease;
+  font-variant-numeric: tabular-nums;
+}
+.dark body {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+}
+.container { max-width: 820px; margin: 0 auto; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 10px; flex-wrap: wrap; }
+.header h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; display: flex; align-items: center; gap: 12px; }
+.header h1 .logo {
+  width: 36px; height: 36px; border-radius: 12px;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  display: inline-flex; align-items: center; justify-content: center;
+  color: white; font-size: 18px; box-shadow: 0 4px 16px rgba(59,130,246,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.header-actions { display: flex; gap: 8px; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text-secondary); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-size: 17px;
+  backdrop-filter: blur(10px);
+}
+.icon-btn:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(59,130,246,0.15); }
+
+/* 平台切换器 */
+.platform-bar {
+  display: flex; gap: 8px; background: var(--card); padding: 8px; border-radius: 14px;
+  border: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+}
+.platform-btn {
+  flex: 1; min-width: 80px; padding: 14px 10px; border-radius: 14px; cursor: pointer;
+  font-size: 14px; font-weight: 600; color: var(--text-secondary); white-space: nowrap;
+  text-align: center; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); border: none; background: transparent;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.platform-btn:hover { background: var(--bg); transform: translateY(-2px); }
+.platform-btn.active { color: white; box-shadow: 0 6px 16px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.2); }
+.platform-btn[data-platform="pdd"].active { background: linear-gradient(135deg, #e02e24, #ff6b6b); }
+.platform-btn[data-platform="tb"].active { background: linear-gradient(135deg, #ff6a00, #ff9f43); }
+.platform-btn[data-platform="dy"].active { background: linear-gradient(135deg, #161823, #6366f1); }
+.platform-btn[data-platform="ks"].active { background: linear-gradient(135deg, #ff6600, #ff9f43); }
+.platform-btn[data-platform="xy"].active { background: linear-gradient(135deg, #ffb400, #ffd700); color: #5a3d00; }
+.platform-btn[data-platform="jd"].active { background: linear-gradient(135deg, #e1251b, #ff6b6b); }
+.platform-btn[data-platform="sph"].active { background: linear-gradient(135deg, #07c160, #34d399); }
+.platform-btn[data-platform="xhs"].active { background: linear-gradient(135deg, #ff2442, #fb7185); }
+
+.tab-bar {
+  display: flex; gap: 4px; background: var(--card); padding: 6px; border-radius: 16px;
+  border: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(10px);
+}
+.tab {
+  padding: 12px 18px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 500;
+  color: var(--text-secondary); white-space: nowrap; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex; align-items: center; gap: 6px;
+}
+.tab:hover { color: var(--text); background: var(--bg); transform: translateY(-1px); }
+.tab.active {
+  background: linear-gradient(135deg, #3b82f6, #6366f1); color: white;
+  box-shadow: 0 4px 16px rgba(59,130,246,0.4), inset 0 1px 0 rgba(255,255,255,0.2); font-weight: 600;
+}
+.tab.active:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.panel { display: none; animation: fadeInUp 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+.panel.active { display: block; }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+  padding: 24px; margin-bottom: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); transition: all 0.3s ease;
+  position: relative; overflow: hidden;
+}
+.card::before {
+  content: ""; position: absolute; top: 0; left: 24px; right: 24px; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--primary), var(--gradient2, var(--primary)), transparent);
+  border-radius: 0 0 3px 3px;
+}
+.card::after {
+  content: ""; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+  transition: left 0.6s ease;
+}
+.card:hover { box-shadow: 0 8px 28px rgba(0,0,0,0.08); transform: translateY(-2px); }
+.card:hover::after { left: 100%; }
+.card-title {
+  font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+}
+.card-title::before { content: ""; width: 4px; height: 16px; background: linear-gradient(180deg, var(--primary), #8b5cf6); border-radius: 2px; }
+.card-title .sub { font-size: 12px; color: var(--text-secondary); font-weight: 400; margin-left: auto; }
+
+/* 仪表盘 */
+.dashboard { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+.metric {
+  background: var(--primary-light); border-radius: 20px; padding: 22px; border: 1px solid rgba(59,130,246,0.1);
+  position: relative; overflow: hidden; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.metric:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 12px 30px rgba(59,130,246,0.15); }
+.metric::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--primary), #8b5cf6);
+}
+.metric::after {
+  content: ""; position: absolute; right: -25px; top: -25px; width: 100px; height: 100px;
+  border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.4), transparent 70%);
+}
+.metric.success { background: var(--success-light); border-color: rgba(16,185,129,0.12); }
+.metric.success:hover { box-shadow: 0 12px 30px rgba(16,185,129,0.15); }
+.metric.success::before { background: linear-gradient(90deg, #10b981, #34d399); }
+.metric.warning { background: var(--warning-light); border-color: rgba(245,158,11,0.12); }
+.metric.warning:hover { box-shadow: 0 12px 30px rgba(245,158,11,0.15); }
+.metric.warning::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.metric.danger { background: var(--danger-light); border-color: rgba(239,68,68,0.12); }
+.metric.danger:hover { box-shadow: 0 12px 30px rgba(239,68,68,0.15); }
+.metric.danger::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+.metric.purple { background: var(--purple-light); border-color: rgba(139,92,246,0.12); }
+.metric.purple:hover { box-shadow: 0 12px 30px rgba(139,92,246,0.15); }
+.metric.purple::before { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+.metric-icon {
+  width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font-size: 20px; margin-bottom: 12px; background: rgba(255,255,255,0.5); backdrop-filter: blur(10px);
+}
+.metric-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; font-weight: 500; }
+.metric-value { font-size: 32px; font-weight: 800; line-height: 1.1; letter-spacing: -1px; }
+.metric-sub { font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
+
+/* ROAS 档位条 */
+.roas-scale {
+  margin: 16px 0 8px; padding: 20px; background: linear-gradient(135deg, var(--bg), var(--card));
+  border-radius: 16px; border: 1px solid var(--border); position: relative; overflow: hidden;
+}
+.roas-scale::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, #ef4444, #f59e0b, #3b82f6, #10b981);
+}
+.roas-scale-title { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; display: flex; justify-content: space-between; font-weight: 500; }
+.roas-bar { position: relative; height: 36px; border-radius: 18px; overflow: hidden; display: flex; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); }
+.roas-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: white; transition: all 0.4s ease; position: relative; }
+.roas-seg::after {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.2), transparent 50%);
+}
+.roas-seg.loss { background: linear-gradient(135deg, #ef4444, #dc2626); flex: 0 0 0; min-width: 0; }
+.roas-seg.breakeven { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.roas-seg.optimize { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.roas-seg.great { background: linear-gradient(135deg, #10b981, #059669); }
+.roas-marker {
+  position: absolute; top: -8px; width: 6px; height: 52px; background: #06b6d4;
+  border-radius: 3px; transform: translateX(-50%); transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 0 2px rgba(6,182,212,0.3), 0 0 20px rgba(6,182,212,0.8), 0 0 40px rgba(6,182,212,0.5), 0 4px 12px rgba(0,0,0,0.3);
+  animation: markerPulse 2s ease-in-out infinite;
+}
+@keyframes markerPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(6,182,212,0.3), 0 0 20px rgba(6,182,212,0.8), 0 0 40px rgba(6,182,212,0.5), 0 4px 12px rgba(0,0,0,0.3); }
+  50% { box-shadow: 0 0 0 2px rgba(6,182,212,0.5), 0 0 30px rgba(6,182,212,1), 0 0 60px rgba(6,182,212,0.8), 0 4px 12px rgba(0,0,0,0.3); }
+}
+.roas-marker::after {
+  content: "当前"; position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+  font-size: 11px; white-space: nowrap; color: white; font-weight: 800;
+  background: #06b6d4; padding: 3px 10px; border-radius: 12px; box-shadow: 0 2px 8px rgba(6,182,212,0.4);
+}
+.roas-scale-legend { display: flex; justify-content: space-between; margin-top: 14px; font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+
+/* 表单 */
+.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 14px; }
+.form-group { margin-bottom: 4px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-label { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-bottom: 5px; }
+.form-input, .form-select {
+  width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 12px;
+  font-size: 15px; background: var(--card); color: var(--text); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.form-input:hover, .form-select:hover { border-color: var(--primary); }
+.form-input:focus, .form-select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(59,130,246,0.15), 0 0 20px rgba(59,130,246,0.1); transform: translateY(-1px); }
+.slider-wrap { display: flex; align-items: center; gap: 12px; }
+.slider-wrap { display: flex; align-items: center; gap: 12px; }
+.slider-wrap input[type="range"] {
+  flex: 1; -webkit-appearance: appearance; appearance: none; height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--primary), var(--border)); outline: none;
+}
+.slider-wrap input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
+  background: white; border: 3px solid var(--primary); cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15); transition: all 0.2s ease;
+}
+.slider-wrap input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15); box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+.slider-wrap input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: white; border: 3px solid var(--primary); cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.slider-val { min-width: 50px; text-align: right; font-weight: 600; font-size: 14px; }
+
+.template-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.template-btn {
+  padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card);
+  color: var(--text-secondary); font-size: 12px; cursor: pointer; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  font-weight: 500;
+}
+.template-btn:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(59,130,246,0.12); }
+.template-btn.active {
+  background: linear-gradient(135deg, #eff6ff, #e0e7ff);
+  border-color: transparent; color: var(--primary); font-weight: 600;
+  box-shadow: 0 2px 8px rgba(59,130,246,0.15);
+}
+.template-btn.active:hover { filter: brightness(1.05); transform: translateY(-1px); }
+
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.btn {
+  flex: 1; min-width: 100px; padding: 11px 16px; border: none; border-radius: 12px;
+  font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  letter-spacing: 0.2px; position: relative; overflow: hidden;
+}
+.btn::before {
+  content: ""; position: absolute; inset: 0; border-radius: 12px; padding: 2px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.3), transparent);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  pointer-events: none;
+}
+.btn:active { transform: scale(0.97); }
+.btn:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 6px 16px rgba(0,0,0,0.12); }
+.btn:active { transform: translateY(0) scale(0.97); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.btn-primary { background: linear-gradient(135deg, #3b82f6, #6366f1); color: white; box-shadow: 0 3px 10px rgba(59,130,246,0.35); }
+.btn-success { background: linear-gradient(135deg, #10b981, #059669); color: white; box-shadow: 0 3px 10px rgba(16,185,129,0.35); }
+.btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; box-shadow: 0 3px 10px rgba(245,158,11,0.35); }
+.btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; box-shadow: 0 3px 10px rgba(239,68,68,0.35); }
+.btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+.btn-purple { background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white; box-shadow: 0 3px 10px rgba(139,92,246,0.35); }
+
+/* 活动测算折叠区 */
+.promo-box {
+  margin-top: 18px; padding: 16px; border-radius: 12px; background: var(--purple-light);
+  border: 1px dashed var(--purple);
+}
+.promo-box-title { font-size: 14px; font-weight: 600; color: var(--purple); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.promo-result { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+
+/* 建议框 */
+.advice-box {
+  padding: 12px 14px; border-radius: 10px; margin-top: 14px; font-size: 13px; line-height: 1.6;
+  border-left: 4px solid;
+}
+.advice-box.success { background: var(--success-light); border-color: var(--success); color: #065f46; }
+html.dark .advice-box.success { color: #a7f3d0; }
+.advice-box.warning { background: var(--warning-light); border-color: var(--warning); color: #92400e; }
+html.dark .advice-box.warning { color: #fde68a; }
+.advice-box.danger { background: var(--danger-light); border-color: var(--danger); color: #991b1b; }
+html.dark .advice-box.danger { color: #fecaca; }
+
+/* 成本占比 */
+.cost-breakdown { margin-top: 16px; }
+.cost-item { margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; transition: background 0.2s ease; }
+.cost-item:hover { background: var(--bg); }
+.cost-item-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+.cost-item-header span:first-child { font-weight: 500; }
+.cost-item-header span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cost-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.cost-bar-fill {
+  height: 100%; border-radius: 4px; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative; overflow: hidden;
+}
+.cost-bar-fill::after {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  animation: shimmer 2s infinite;
+}
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* 风险网格 */
+.risk-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+.risk-card { padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); font-size: 12px; }
+.risk-card-title { font-weight: 600; margin-bottom: 6px; }
+.risk-card.down { border-left: 3px solid var(--success); }
+.risk-card.up { border-left: 3px solid var(--danger); }
+
+/* 方案列表 */
+.scheme-toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.scheme-toolbar input[type="text"] {
+  flex: 1; min-width: 140px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--card); color: var(--text); font-size: 14px;
+}
+.scheme-toolbar select {
+  padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card);
+  color: var(--text); font-size: 13px; cursor: pointer;
+}
+.scheme-list { max-height: 460px; overflow-y: auto; }
+.scheme-item {
+  display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px;
+  border: 1px solid var(--border); margin-bottom: 8px; background: var(--bg);
+}
+.scheme-info { flex: 1; min-width: 0; }
+.scheme-name { font-weight: 600; font-size: 14px; }
+.scheme-meta { font-size: 11px; color: var(--text-secondary); margin-top: 3px; display: flex; gap: 10px; flex-wrap: wrap; }
+.scheme-meta .tag { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+.tag-roas { background: var(--primary-light); color: var(--primary); }
+.tag-profit-pos { background: var(--success-light); color: var(--success); }
+.tag-profit-neg { background: var(--danger-light); color: var(--danger); }
+.scheme-actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.scheme-actions button {
+  padding: 5px 9px; font-size: 11px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text-secondary); cursor: pointer;
+}
+.scheme-actions button:hover { border-color: var(--primary); color: var(--primary); }
+.empty-state { text-align: center; padding: 36px 16px; color: var(--text-secondary); font-size: 13px; }
+
+/* 历史记录 */
+.history-item { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 6px; font-size: 12px; background: var(--bg); }
+.history-time { color: var(--text-secondary); font-size: 11px; margin-bottom: 3px; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(20px);
+  padding: 11px 22px; background: rgba(15,23,42,0.92); color: white; border-radius: 999px;
+  z-index: 9999; opacity: 0; pointer-events: none; transition: all 0.3s ease;
+  backdrop-filter: blur(8px); font-size: 13px; max-width: 90%;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 移动端底部固定操作栏 */
+.bottom-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 999;
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border-top: 1px solid var(--border);
+  padding: 10px 12px calc(10px + var(--safe-bottom));
+  gap: 8px; box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+  display: none;
+}
+.bottom-bar .bb-btn {
+  flex: 1; padding: 11px 4px; border: none; border-radius: 10px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s ease;
+}
+.bb-btn.primary { background: var(--primary); color: white; }
+.bb-btn.success { background: var(--success); color: white; }
+.bb-btn.purple { background: var(--purple); color: white; }
+.bb-btn.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+
+/* 目标拆解 */
+.target-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.target-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.target-item { text-align: center; padding: 12px 8px; background: var(--primary-light); border-radius: 10px; }
+.target-item-val { font-size: 18px; font-weight: 700; color: var(--primary); }
+.target-item-label { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+
+.footer { text-align: center; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); }
+.footer-brand { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.footer-contact {
+  margin-top: 4px; font-size: 12px;
+  background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #54a0ff, #ff6b6b);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: rainbowFlow 6s linear infinite;
+  font-weight: 600;
+}
+.footer-contact a {
+  background: inherit; -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; text-decoration: none;
+}
+@keyframes rainbowFlow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 300% 50%; }
+}
+/* 平台标签颜色 */
+.platform-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; color: white; }
+.platform-tag.pdd { background: #e02e24; }
+.platform-tag.tb { background: #ff6a00; }
+.platform-tag.dy { background: #161823; }
+.platform-tag.xy { background: #ffb400; color: #5a3d00; }
+/* ROAS 档位条防文字溢出 */
+.roas-seg { overflow: hidden; white-space: nowrap; }
+
+/* 隐藏文件选择 */
+.hidden-file { display: none; }
+
+/* 响应式 */
+@media (max-width: 640px) {
+  body { padding: 14px 12px 140px; }
+  .header h1 { font-size: 17px; }
+  .dashboard { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .risk-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .target-grid { grid-template-columns: repeat(3, 1fr); }
+  .metric-value { font-size: 19px; }
+  .metric { padding: 12px; }
+  .btn { min-width: auto; font-size: 13px; padding: 10px 10px; }
+  .bottom-bar { display: flex; }
+  .bottom-bar.hidden { display: none; }
+  .card { padding: 16px; }
+  .scheme-actions button { padding: 5px 8px; }
+}
+@media (min-width: 641px) {
+  .bottom-bar { display: none !important; }
+}
+@media (max-width: 640px) {
+  body { padding-bottom: calc(140px + var(--safe-bottom)); }
+  input:not([type="range"]), select, textarea, #activCode, #histSearch { font-size: 16px !important; }
+  .btn, .icon-btn, .tab, .bottom-bar .bb-btn { min-height: 44px; }
+  .platform-btn, .tab { flex-shrink: 0; }
+  .dashboard, .risk-grid, .promo-result { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .target-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .metric, .target-item { overflow-wrap: anywhere; }
+  #activOverlay { overflow-y: auto; }
+}
+@media (max-width: 380px) {
+  .header { flex-wrap: wrap; }
+  .card { padding: 12px; }
+}
+</style>
+<!-- PWA 离线支持 -->
+<meta name="theme-color" content="#3b82f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="投产计算器">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%233b82f6'/><text x='50' y='65' font-size='40' text-anchor='middle' fill='white' font-weight='bold'>算</text></svg>">
+</head>
+<body>
+<!-- 激活弹窗 -->
+<div id="activOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(8px);z-index:9999;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:var(--card);border-radius:16px;padding:28px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:inline-flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px;">🔐</div>
+      <h2 style="font-size:18px;font-weight:700;margin:0 0 6px 0;">多平台投产计算器 Pro</h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin:0;" id="activSubtitle">输入激活码解锁全部功能</p>
+    </div>
+    <div id="trialBox" style="display:none;padding:12px;background:var(--primary-light);border-radius:10px;margin-bottom:14px;text-align:center;">
+      <div style="font-size:14px;font-weight:600;color:var(--primary);" id="trialText">🎁 免费试用</div>
+    </div>
+    <input type="text" id="activCode" placeholder="请输入激活码" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:15px;box-sizing:border-box;margin-bottom:12px;letter-spacing:1px;">
+    <button id="activBtn" style="width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:white;font-size:15px;font-weight:600;cursor:pointer;">立即激活</button>
+    <button id="trialBtn" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;margin-top:8px;">免费试用</button>
+    <p id="activMsg" style="font-size:12px;color:#ef4444;text-align:center;margin-top:10px;min-height:16px;"></p>
+    <p style="font-size:11px;color:var(--text-secondary);text-align:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+      没有激活码？联系微信：yueshen0413
+    </p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="header">
+    <h1><span class="logo">📊</span>多平台投产计算器 Pro</h1>
+    <div class="header-actions">
+      <button class="icon-btn" id="exportData" title="导出数据备份">⬇</button>
+      <button class="icon-btn" id="importData" title="导入数据备份">⬆</button>
+      <button class="icon-btn" id="toggleDark" title="深浅色模式">🌓</button>
+    </div>
+  </div>
+
+  <!-- 平台切换 -->
+  <div class="platform-bar" id="platformBar">
+    <button class="platform-btn active" data-platform="pdd">🛒 拼多多</button>
+    <button class="platform-btn" data-platform="tb">🟠 淘宝</button>
+    <button class="platform-btn" data-platform="dy">🎵 抖音</button>
+    <button class="platform-btn" data-platform="ks">⚡ 快手</button>
+    <button class="platform-btn" data-platform="jd">🐶 京东</button>
+    <button class="platform-btn" data-platform="sph">📹 视频号</button>
+    <button class="platform-btn" data-platform="xhs">📕 小红书</button>
+    <button class="platform-btn" data-platform="xy">🐟 闲鱼</button>
+  </div>
+
+  <input type="file" id="importFile" class="hidden-file" accept="application/json">
+
+  <div class="tab-bar">
+    <div class="tab active" data-tab="single">📊 单品测算</div>
+    <div class="tab" data-tab="bid">🎯 出价助手</div>
+    <div class="tab" data-tab="target">🎯 目标拆解</div>
+    <div class="tab" data-tab="plan">📈 投放大盘</div>
+    <div class="tab" data-tab="compare">⚖️ AB对比</div>
+    <div class="tab" data-tab="scheme">📦 SKU方案</div>
+    <div class="tab" data-tab="history">📋 历史记录</div>
+  </div>
+
+  <!-- 单品测算 -->
+  <div class="panel active" id="panel-single">
+    <div class="card">
+      <div class="card-title">核心指标 <span class="sub" id="curPlatformLabel">拼多多</span></div>
+      <div class="dashboard">
+        <div class="metric warning">
+          <div class="metric-icon">📊</div>
+          <div class="metric-label">保本投产 ROAS</div>
+          <div class="metric-value" id="metRoas">0.00</div>
+          <div class="metric-sub">净成交口径</div>
+        </div>
+        <div class="metric success">
+          <div class="metric-icon">💰</div>
+          <div class="metric-label">单品净利润</div>
+          <div class="metric-value" id="metProfit">0.00</div>
+          <div class="metric-sub">元 / 单</div>
+        </div>
+        <div class="metric">
+          <div class="metric-icon">📈</div>
+          <div class="metric-label">毛利率</div>
+          <div class="metric-value" id="metGross">0.00%</div>
+          <div class="metric-sub">扣平台扣点</div>
+        </div>
+        <div class="metric warning">
+          <div class="metric-icon">📢</div>
+          <div class="metric-label">广告占比</div>
+          <div class="metric-value" id="metAdRatio">0.00%</div>
+          <div class="metric-sub">营收占比</div>
+        </div>
+      </div>
+
+      <!-- ROAS 档位对照表 -->
+      <div class="roas-scale">
+        <div class="roas-scale-title">
+          <span>投产 ROAS 档位对照</span>
+          <span id="roasScaleText">—</span>
+        </div>
+        <div class="roas-bar" id="roasBar">
+          <div class="roas-seg loss" id="segLoss">亏损区</div>
+          <div class="roas-seg breakeven" id="segBe">保本</div>
+          <div class="roas-seg optimize" id="segOpt">优化</div>
+          <div class="roas-seg great" id="segGreat">优质</div>
+          <div class="roas-marker" id="roasMarker" style="left:0%"></div>
+        </div>
+        <div class="roas-scale-legend">
+          <span>0</span><span id="lgBe">保本 0</span><span id="lgOpt">优化 0</span><span id="lgGreat">优质 0</span>
+        </div>
+      </div>
+
+      <div class="card-title" style="margin-top:18px">参数设置</div>
+      <div class="template-bar">
+        <button class="template-btn active" data-tpl="normal" data-plat="all">💰 常规利润</button>
+        <button class="template-btn" data-tpl="low" data-plat="all">📉 低价走量</button>
+        <button class="template-btn" data-tpl="highret" data-plat="all">👕 高退服饰</button>
+        <button class="template-btn" data-tpl="bys" data-plat="pdd">🎁 百亿补贴</button>
+        <button class="template-btn" data-tpl="douyin" data-plat="dy">🎵 抖音直播</button>
+        <button class="template-btn" data-tpl="taobao" data-plat="tb">🛒 淘宝客</button>
+        <button class="template-btn" data-tpl="jd" data-plat="jd">📦 京东家电</button>
+        <button class="template-btn" data-tpl="xhs" data-plat="xhs">📕 小红书种草</button>
+        <button class="template-btn" id="toggleSimple">✨ 极简模式</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">方案名称</label>
+          <input class="form-input" id="schName" placeholder="例如：打底衫SKU01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">商品售价（元）</label>
+          <input class="form-input" id="price" type="number" step="0.01" value="99">
+        </div>
+        <div class="form-group">
+          <label class="form-label">优惠券/满减（元）</label>
+          <input class="form-input" id="coupon" type="number" step="0.01" value="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">类目费率（平台扣点 %）</label>
+          <select class="form-select" id="rateSel">
+            <option value="0.6">普通实物 0.6%</option>
+            <option value="1.4">百亿补贴 1.4%</option>
+            <option value="4.4">百亿补贴高类 4.4%</option>
+            <option value="5">抖音/天猫 5%</option>
+            <option value="1">虚拟类 1%</option>
+            <option value="0">闲鱼/无扣点 0%</option>
+            <option value="custom">自定义费率</option>
+          </select>
+        </div>
+        <div class="form-group full adv-row" id="customRateWrap" style="display:none">
+          <label class="form-label">自定义类目费率（%）</label>
+          <input class="form-input" id="customRate" type="number" step="0.01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">货品成本（元）</label>
+          <input class="form-input" id="costGoods" type="number" step="0.01" value="50">
+        </div>
+        <div class="form-group">
+          <label class="form-label">快递+包装（元）</label>
+          <input class="form-input" id="costShip" type="number" step="0.01" value="3">
+        </div>
+        <div class="form-group adv-row">
+          <label class="form-label">运费险（元/单）</label>
+          <input class="form-input" id="insurance" type="number" step="0.01" value="0">
+        </div>
+        <div class="form-group adv-row">
+          <label class="form-label">人工仓储摊薄（元/单）</label>
+          <input class="form-input" id="overhead" type="number" step="0.01" value="1">
+        </div>
+        <div class="form-group adv-row">
+          <label class="form-label">退货回程+返修（元/单）</label>
+          <input class="form-input" id="costReturnBack" type="number" step="0.01" value="0">
+        </div>
+        <div class="form-group adv-row" data-p-live>
+          <label class="form-label">达人/直播佣金（%）</label>
+          <input class="form-input" id="liveRate" type="number" step="0.01" value="0">
+        </div>
+        <div class="form-group adv-row" data-p="pdd">
+          <label class="form-label">平台罚款摊薄（元/单）</label>
+          <input class="form-input" id="penalty" type="number" step="0.01" value="0">
+        </div>
+        <div class="form-group adv-row" data-p="pdd,tb,dy,ks">
+          <label class="form-label" id="jjbLabel">多多进宝/淘宝客佣金（%）</label>
+          <input class="form-input" id="jjbRate" type="number" step="0.01" value="0">
+        </div>
+        <div class="form-group full">
+          <label class="form-label">退货损耗比例：<span id="retVal">3</span>%</label>
+          <div class="slider-wrap">
+            <input id="returnRate" type="range" min="0" max="80" step="0.5" value="3">
+          </div>
+        </div>
+        <div class="form-group full" data-p-ad>
+          <label class="form-label">单条广告费：<span id="adVal">3</span> 元</label>
+          <div class="slider-wrap">
+            <input id="adCost" type="range" min="0" max="100" step="0.5" value="3">
+          </div>
+        </div>
+        <div class="form-group adv-row full" data-p="pdd">
+          <label class="form-label">极速退款扣减比例（%）</label>
+          <input class="form-input" id="refundQuickRate" type="number" step="0.01" value="0">
+        </div>
+        <div class="form-group full">
+          <label class="form-label">你当前实际投产</label>
+          <input class="form-input" id="realRoas" type="number" step="0.01" placeholder="输入后台实际投产，自动判断盈亏">
+        </div>
+      </div>
+
+      <!-- 活动价专项测算 -->
+      <div class="promo-box">
+        <div class="promo-box-title">⚡ 活动价专项测算（秒杀 / 百亿补贴）</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">活动售价（元）</label>
+            <input class="form-input" id="promoPrice" type="number" step="0.01" placeholder="如秒杀价 59.9">
+          </div>
+          <div class="form-group">
+            <label class="form-label">活动额外扣点（%）</label>
+            <input class="form-input" id="promoExtraRate" type="number" step="0.01" value="0" placeholder="百亿补贴额外扣点">
+          </div>
+          <div class="form-group">
+            <label class="form-label">活动优惠券（元）</label>
+            <input class="form-input" id="promoCoupon" type="number" step="0.01" value="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">活动期预估广告费（元）</label>
+            <input class="form-input" id="promoAd" type="number" step="0.01" value="0">
+          </div>
+        </div>
+        <div class="promo-result">
+          <div class="metric">
+            <div class="metric-label">活动期保本 ROAS</div>
+            <div class="metric-value" id="promoBeRoas">—</div>
+          </div>
+          <div class="metric success">
+            <div class="metric-label">活动期单条利润</div>
+            <div class="metric-value" id="promoProfit">—</div>
+          </div>
+        </div>
+        <div class="advice-box" id="promoAdvice" style="display:none"></div>
+      </div>
+
+      <div class="cost-breakdown">
+        <div class="card-title" style="font-size:14px">成本结构分析</div>
+        <div class="cost-item">
+          <div class="cost-item-header"><span>货品成本</span><span id="costGoodsPct">0%</span></div>
+          <div class="cost-bar"><div class="cost-bar-fill" id="barGoods" style="width:0%;background:linear-gradient(90deg,#3b82f6,#6366f1)"></div></div>
+        </div>
+        <div class="cost-item">
+          <div class="cost-item-header"><span>快递包装</span><span id="costShipPct">0%</span></div>
+          <div class="cost-bar"><div class="cost-bar-fill" id="barShip" style="width:0%;background:linear-gradient(90deg,#10b981,#059669)"></div></div>
+        </div>
+        <div class="cost-item">
+          <div class="cost-item-header"><span>平台扣点</span><span id="costFeePct">0%</span></div>
+          <div class="cost-bar"><div class="cost-bar-fill" id="barFee" style="width:0%;background:linear-gradient(90deg,#f59e0b,#d97706)"></div></div>
+        </div>
+        <div class="cost-item">
+          <div class="cost-item-header"><span>广告花费</span><span id="costAdPct">0%</span></div>
+          <div class="cost-bar"><div class="cost-bar-fill" id="barAd" style="width:0%;background:linear-gradient(90deg,#ef4444,#dc2626)"></div></div>
+        </div>
+        <div class="cost-item">
+          <div class="cost-item-header"><span>退货损耗</span><span id="costRetPct">0%</span></div>
+          <div class="cost-bar"><div class="cost-bar-fill" id="barRet" style="width:0%;background:linear-gradient(90deg,#8b5cf6,#7c3aed)"></div></div>
+        </div>
+      </div>
+
+      <div class="card-title" style="font-size:14px;margin-top:18px">广告投入利润曲线</div>
+      <canvas id="trendChart" style="width:100%;height:180px;border-radius:10px;background:var(--bg);"></canvas>
+      <div style="font-size:11px;color:var(--text-secondary);text-align:center;margin-top:6px;">横轴：单条广告费变化（-50% ~ +100%），纵轴：单件利润</div>
+
+      <div class="card-title" style="font-size:14px;margin-top:18px">波动风险分析</div>
+      <div class="risk-grid">
+        <div class="risk-card up">
+          <div class="risk-card-title">退货 +5%</div>
+          <div>保本ROAS：<span id="riskRetUpRoas">-</span></div>
+          <div>单利变化：<span id="riskRetUpProf">-</span></div>
+        </div>
+        <div class="risk-card down">
+          <div class="risk-card-title">退货 -5%</div>
+          <div>保本ROAS：<span id="riskRetDownRoas">-</span></div>
+          <div>单利变化：<span id="riskRetDownProf">-</span></div>
+        </div>
+        <div class="risk-card up">
+          <div class="risk-card-title">广告费 +20%</div>
+          <div>保本ROAS：<span id="riskAdUpRoas">-</span></div>
+          <div>单利变化：<span id="riskAdUpProf">-</span></div>
+        </div>
+        <div class="risk-card down">
+          <div class="risk-card-title">广告费 -20%</div>
+          <div>保本ROAS：<span id="riskAdDownRoas">-</span></div>
+          <div>单利变化：<span id="riskAdDownProf">-</span></div>
+        </div>
+      </div>
+
+      <div id="adviseBox"></div>
+
+      <div class="btn-row" id="desktopActions">
+        <button class="btn btn-secondary" id="resetSingle">一键重置</button>
+        <button class="btn btn-success" id="saveSch">保存方案</button>
+        <button class="btn btn-purple" id="genImage">生成结果长图</button>
+        <button class="btn btn-primary" id="copyRes">复制话术</button>
+        <button class="btn btn-primary" id="copyTargetRoas">复制推荐投产</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 出价助手 -->
+  <div class="panel" id="panel-bid">
+    <div class="card">
+      <div class="card-title">全站推广出价助手</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">客单价（元）</label>
+          <input class="form-input" id="bidPrice" type="number" step="0.01" value="99">
+        </div>
+        <div class="form-group">
+          <label class="form-label">目标投产 ROAS</label>
+          <input class="form-input" id="bidRoas" type="number" step="0.01" value="2.5">
+        </div>
+        <div class="form-group">
+          <label class="form-label">预估转化率（%）</label>
+          <input class="form-input" id="bidCvr" type="number" step="0.01" value="3">
+        </div>
+        <div class="form-group">
+          <label class="form-label">预估点击率（%）</label>
+          <input class="form-input" id="bidCtr" type="number" step="0.01" value="3">
+        </div>
+      </div>
+      <div class="dashboard" style="margin-top:18px">
+        <div class="metric">
+          <div class="metric-label">建议成交出价 (OCPX)</div>
+          <div class="metric-value" id="bidOcpx">0.00</div>
+          <div class="metric-sub">元 / 成交</div>
+        </div>
+        <div class="metric success">
+          <div class="metric-label">建议点击出价 (CPC)</div>
+          <div class="metric-value" id="bidCpc">0.00</div>
+          <div class="metric-sub">元 / 点击</div>
+        </div>
+      </div>
+      <div class="advice-box success">
+        <strong>运营建议：</strong><br>
+        • 冷启动期：建议上浮 10~15% 出价，优先拿量积累数据<br>
+        • 稳定期：按目标投产精准出价，维持在保本线以上<br>
+        • 放量期：可下调 5~10% 拖价，注意观察转化率波动
+      </div>
+    </div>
+  </div>
+
+  <!-- 目标拆解 -->
+  <div class="panel" id="panel-target">
+    <div class="card">
+      <div class="card-title">目标利润拆解</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">每日目标净利润（元）</label>
+          <input class="form-input" id="dayTargetProfit" type="number" step="1" value="500">
+        </div>
+        <div class="form-group">
+          <label class="form-label">预计单条净利润（元）</label>
+          <input class="form-input" id="unitProfit" type="number" step="0.01" value="10">
+        </div>
+        <div class="form-group">
+          <label class="form-label">预计投产 ROAS</label>
+          <input class="form-input" id="targetRoas" type="number" step="0.01" value="3">
+        </div>
+        <div class="form-group">
+          <label class="form-label">客单价（元）</label>
+          <input class="form-input" id="targetPrice" type="number" step="0.01" value="99">
+        </div>
+      </div>
+      <div class="target-section">
+        <div class="card-title" style="font-size:14px">每日目标拆解</div>
+        <div class="target-grid">
+          <div class="target-item">
+            <div class="target-item-val" id="tgOrders">0</div>
+            <div class="target-item-label">所需订单</div>
+          </div>
+          <div class="target-item">
+            <div class="target-item-val" id="tgSales">0</div>
+            <div class="target-item-label">成交额（元）</div>
+          </div>
+          <div class="target-item">
+            <div class="target-item-val" id="tgAd">0</div>
+            <div class="target-item-label">广告费（元）</div>
+          </div>
+        </div>
+      </div>
+      <div class="advice-box" style="margin-top:16px">
+        <strong>说明：</strong>以上基于设定的单条利润和投产反推，实际运营中建议预留 10~20% 缓冲空间。
+      </div>
+    </div>
+  </div>
+
+  <!-- 投放大盘 -->
+  <div class="panel" id="panel-plan">
+    <div class="card">
+      <div class="card-title">投放计划大盘 <span class="sub" id="planSummary"></span></div>
+      <div style="margin-bottom:16px;padding:14px;background:var(--primary-light);border-radius:10px;border:1px dashed var(--primary)">
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--primary)">📥 导入推广报表 CSV</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px">
+          从拼多多推广 / 巨量千川 / 直通车后台导出每日报表，自动解析广告花费、成交金额、真实 ROAS
+        </div>
+        <input type="file" id="csvFile" accept=".csv" class="hidden-file">
+        <button class="btn btn-primary" id="importCsv" style="flex:0 0 auto;padding:9px 18px">选择 CSV 文件导入</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">总成交金额（元）</label>
+          <input class="form-input" id="planSales" type="number" step="0.01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">总订单数</label>
+          <input class="form-input" id="planOrd" type="number" step="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">总广告花费（元）</label>
+          <input class="form-input" id="planAd" type="number" step="0.01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">平均货品成本/单</label>
+          <input class="form-input" id="planGoods" type="number" step="0.01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">平均快递杂费/单</label>
+          <input class="form-input" id="planOther" type="number" step="0.01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">平均平台扣点（%）</label>
+          <input class="form-input" id="planRate" type="number" step="0.01" value="0.6">
+        </div>
+      </div>
+      <div class="dashboard" style="margin-top:18px">
+        <div class="metric">
+          <div class="metric-label">整体投产 ROAS</div>
+          <div class="metric-value" id="planRoas">0.00</div>
+        </div>
+        <div class="metric success">
+          <div class="metric-label">总毛利</div>
+          <div class="metric-value" id="planGross">0.00</div>
+          <div class="metric-sub">扣成本扣平台</div>
+        </div>
+        <div class="metric" style="grid-column: 1 / -1">
+          <div class="metric-label">计划整体盈亏</div>
+          <div class="metric-value" id="planNet">0.00</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AB对比 -->
+  <div class="panel" id="panel-compare">
+    <div class="card">
+      <div class="card-title">AB 方案对比</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div>
+          <h4 style="margin-bottom:10px;font-size:14px">A 方案</h4>
+          <div class="form-group">
+            <label class="form-label">售价</label>
+            <input class="form-input" id="caPriceA" type="number" step="0.01">
+          </div>
+          <div class="form-group">
+            <label class="form-label">成本</label>
+            <input class="form-input" id="caGoodsA" type="number" step="0.01">
+          </div>
+          <div class="form-group">
+            <label class="form-label">快递杂费</label>
+            <input class="form-input" id="caShipA" type="number" step="0.01">
+          </div>
+          <div class="form-group">
+            <label class="form-label">费率（%）</label>
+            <input class="form-input" id="caRateA" type="number" step="0.01" value="0.6">
+          </div>
+          <div class="form-group">
+            <label class="form-label">广告费</label>
+            <input class="form-input" id="caAdA" type="number" step="0.01">
+          </div>
+          <div class="metric" style="margin-top:10px">
+            <div class="metric-label">单条盈亏</div>
+            <div class="metric-value" id="resA">0.00</div>
+          </div>
+        </div>
+        <div>
+          <h4 style="margin-bottom:10px;font-size:14px">B 方案</h4>
+          <div class="form-group">
+            <label class="form-label">售价</label>
+            <input class="form-input" id="caPriceB" type="number" step="0.01">
+          </div>
+          <div class="form-group">
+            <label class="form-label">成本</label>
+            <input class="form-input" id="caGoodsB" type="number" step="0.01">
+          </div>
+          <div class="form-group">
+            <label class="form-label">快递杂费</label>
+            <input class="form-input" id="caShipB" type="number" step="0.01">
+          </div>
+          <div class="form-group">
+            <label class="form-label">费率（%）</label>
+            <input class="form-input" id="caRateB" type="number" step="0.01" value="0.6">
+          </div>
+          <div class="form-group">
+            <label class="form-label">广告费</label>
+            <input class="form-input" id="caAdB" type="number" step="0.01">
+          </div>
+          <div class="metric success" style="margin-top:10px">
+            <div class="metric-label">单条盈亏</div>
+            <div class="metric-value" id="resB">0.00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKU方案 -->
+  <div class="panel" id="panel-scheme">
+    <div class="card">
+      <div class="card-title">已保存 SKU 方案 <span class="sub" id="schemeCount">0 个</span></div>
+      <div class="scheme-toolbar">
+        <input type="text" id="schemeSearch" placeholder="🔍 输入方案名称搜索…">
+        <select id="schemeSort">
+          <option value="default">默认排序</option>
+          <option value="name-asc">名称 A→Z</option>
+          <option value="roas-asc">保本ROAS 低→高</option>
+          <option value="roas-desc">保本ROAS 高→低</option>
+          <option value="profit-desc">利润 高→低</option>
+          <option value="profit-asc">利润 低→高</option>
+        </select>
+      </div>
+      <!-- 批量调价折叠区 -->
+      <div id="batchPanel" style="display:none;padding:14px;background:var(--warning-light);border-radius:10px;margin-bottom:12px;border:1px solid rgba(245,158,11,0.25)">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px">批量调价（对所有 SKU 生效）</div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;font-size:13px">
+          <label><input type="checkbox" id="bjCost" checked> 货品成本</label>
+          <label><input type="checkbox" id="bjShip"> 快递包装</label>
+          <label><input type="checkbox" id="bjAd"> 单条广告费</label>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input class="form-input" id="bjPct" type="number" step="0.5" value="0" placeholder="如 +5 或 -3" style="max-width:120px">
+          <span style="font-size:12px;color:var(--text-secondary)">%（正数涨，负数降）</span>
+          <button class="btn btn-warning" id="bjApply" style="flex:0 0 auto;padding:8px 14px">应用</button>
+          <button class="btn btn-secondary" id="bjCancel" style="flex:0 0 auto;padding:8px 14px">取消</button>
+        </div>
+      </div>
+      <div id="schemeList" class="scheme-list"></div>
+      <div class="btn-row">
+        <button class="btn btn-warning" id="batchAdjust">批量调价</button>
+        <button class="btn btn-purple" id="copyAllText">复制全部文本</button>
+        <button class="btn btn-success" id="exportSchCsv">导出 CSV</button>
+        <button class="btn btn-danger" id="clearAllSch">清空全部</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 历史记录 -->
+  <div class="panel" id="panel-history">
+    <div class="card">
+      <div class="card-title">历史测算记录</div>
+      <input type="text" id="histSearch" placeholder="搜索类型或盈亏关键词..." style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:14px;box-sizing:border-box;margin-bottom:12px;">
+      <!-- 历史统计面板 -->
+      <div id="histStats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+        <div style="background:var(--primary-light);border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:11px;color:var(--text-secondary);">总记录</div>
+          <div style="font-size:18px;font-weight:700;color:var(--primary);" id="histTotal">0</div>
+        </div>
+        <div style="background:var(--success-light);border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:11px;color:var(--text-secondary);">盈利次数</div>
+          <div style="font-size:18px;font-weight:700;color:var(--success);" id="histWin">0</div>
+        </div>
+        <div style="background:var(--danger-light);border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:11px;color:var(--text-secondary);">亏损次数</div>
+          <div style="font-size:18px;font-weight:700;color:var(--danger);" id="histLose">0</div>
+        </div>
+      </div>
+      <div id="historyList"></div>
+      <div class="btn-row">
+        <button class="btn btn-success" id="exportHis">复制文本</button>
+        <button class="btn btn-danger" id="clearHis">清空记录</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-brand">多平台投产计算器 Pro</div>
+    <div class="footer-contact">
+      独立开发 · 沈栋 ｜ 合作邮箱 <a href="mailto:474400230@qq.com">474400230@qq.com</a> ｜ 电话/微信 <a href="tel:15257388897">15257388897</a>
+    </div>
+  </div>
+</div>
+
+<!-- 移动端底部固定操作栏 -->
+<div class="bottom-bar">
+  <button class="bb-btn secondary" id="bbReset">重置</button>
+  <button class="bb-btn success" id="bbSave">保存</button>
+  <button class="bb-btn primary" id="bbMore">更多 ▼</button>
+</div>
+<!-- 更多操作弹窗 -->
+<div id="moreSheet" style="display:none;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-radius:20px 20px 0 0;z-index:9998;box-shadow:0 -4px 20px rgba(0,0,0,0.15);padding:20px;transform:translateY(100%);transition:transform 0.3s ease;">
+  <div style="text-align:center;margin-bottom:16px;font-weight:600;font-size:15px;">更多操作</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+    <button class="btn btn-primary" id="bbImage" style="margin:0;">生成长图</button>
+    <button class="btn btn-warning" id="bbShare" style="margin:0;">分享赚20%</button>
+    <button class="btn btn-secondary" id="bbCopy" style="margin:0;">复制结果</button>
+    <button class="btn btn-danger" id="bbCloseMore" style="margin:0;">关闭</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+function showToast(msg) {
+  const t = $("toast");
+  t.innerText = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), 2000);
+}
+/* 数字滚动动画：从旧值平滑过渡到新值 */
+function animateNumber(el, target, decimals = 2, suffix = "") {
+  const start = parseFloat(el.dataset.val || "0") || 0;
+  if (Math.abs(start - target) < 0.001) {
+    el.innerText = target.toFixed(decimals) + suffix;
+    el.dataset.val = target;
+    return;
+  }
+  const duration = 600;
+  const startTime = performance.now();
+  function update(now) {
+    const p = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - p, 4);
+    const val = start + (target - start) * eased;
+    el.innerText = val.toFixed(decimals) + suffix;
+    if (p < 1) requestAnimationFrame(update);
+    else el.dataset.val = target;
+  }
+  requestAnimationFrame(update);
+}
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch(e) { return []; } }
+function lsSet(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+
+/* ============ 平台默认结构 ============
+   切换平台时只动「类目费率 rateSel」，其他字段保留用户当前值 */
+const PLATFORMS = {
+  pdd: {
+    name: "拼多多", color: "#e02e24", rateSel: "0.6",
+    groups: [
+      { label: "普通类目", options: [
+        { v: "0.6", t: "普通实物 0.6%" },
+        { v: "1",   t: "虚拟类 1%" },
+        { v: "0",   t: "无扣点 0%" },
+      ]},
+      { label: "百亿补贴", options: [
+        { v: "1.4", t: "百亿补贴基础 1.4%" },
+        { v: "4.4", t: "百亿补贴高类（骑行/中医保健）4.4%" },
+      ]},
+      { label: "特殊类目", options: [
+        { v: "5",   t: "特殊类目最高 5%" },
+        { v: "custom", t: "自定义费率" },
+      ]},
+    ]
+  },
+  tb: {
+    name: "淘宝", color: "#ff6a00", rateSel: "0.6",
+    groups: [
+      { label: "淘宝 C 店", options: [
+        { v: "0.6", t: "C 店基础技术服务费 0.6%" },
+        { v: "1",   t: "特殊类目 1%" },
+        { v: "0",   t: "无扣点 0%" },
+      ]},
+      { label: "天猫类目", options: [
+        { v: "2",   t: "数码家电/食品 2%" },
+        { v: "2.5", t: "服饰鞋帽 2.5%" },
+        { v: "3",   t: "母婴/家居 3%" },
+        { v: "4",   t: "化妆品 4%" },
+        { v: "5",   t: "服饰/珠宝高类 5%" },
+        { v: "custom", t: "自定义费率" },
+      ]},
+    ]
+  },
+  dy: {
+    name: "抖音", color: "#161823", rateSel: "0.6",
+    groups: [
+      { label: "货架/千川乘方", options: [
+        { v: "0.6", t: "普通实物/千川乘方 0.6%" },
+      ]},
+      { label: "内容电商类目", options: [
+        { v: "1",   t: "食品饮料 1%" },
+        { v: "2",   t: "3C 数码家电 2%" },
+        { v: "5",   t: "服饰内衣/鞋靴箱包 5%" },
+        { v: "5",   t: "美妆个护 5%" },
+        { v: "5",   t: "运动户外 5%" },
+        { v: "5",   t: "家居家装/安装服务 5%" },
+      ]},
+      { label: "其他", options: [
+        { v: "custom", t: "自定义费率" },
+      ]},
+    ]
+  },
+  xy: {
+    name: "闲鱼", color: "#ffb400", rateSel: "0.6",
+    groups: [
+      { label: "闲鱼服务费", options: [
+        { v: "0.6", t: "基础软件服务费 0.6%" },
+        { v: "1.6", t: "鱼小铺专业卖家 1.6%" },
+        { v: "1.6", t: "月销超1万部分 1.6%" },
+        { v: "0",   t: "个人闲置免佣 0%" },
+      ]},
+      { label: "其他", options: [
+        { v: "custom", t: "自定义费率" },
+      ]},
+    ]
+  },
+  ks: {
+    name: "快手", color: "#ff6600", rateSel: "2",
+    groups: [
+      { label: "普通实物类目", options: [
+        { v: "2",   t: "普通实物/食品/家居 2%" },
+        { v: "2",   t: "3C 数码家电 2%" },
+        { v: "0",   t: "虚拟类 0%" },
+      ]},
+      { label: "高佣类目", options: [
+        { v: "5",   t: "服饰内衣/鞋靴 5%" },
+        { v: "5",   t: "美妆个护 5%" },
+        { v: "5",   t: "珠宝文玩 5%" },
+      ]},
+      { label: "其他", options: [
+        { v: "custom", t: "自定义费率" },
+      ]},
+    ]
+  },
+  jd: {
+    name: "京东", color: "#e1251b", rateSel: "5",
+    groups: [
+      { label: "京东 POP 类目", options: [
+        { v: "5",   t: "普通实物 5%" },
+        { v: "8",   t: "服饰家居/食品 8%" },
+        { v: "10",  t: "美妆个护 10%" },
+      ]},
+      { label: "特殊活动", options: [
+        { v: "0.6", t: "百亿补贴 0.6%" },
+        { v: "0.6", t: "基础交易服务费 0.6%" },
+      ]},
+      { label: "其他", options: [
+        { v: "custom", t: "自定义费率" },
+      ]},
+    ]
+  },
+  sph: {
+    name: "视频号", color: "#07c160", rateSel: "1",
+    groups: [
+      { label: "视频号小店", options: [
+        { v: "1",   t: "新商家优惠 1%" },
+        { v: "5",   t: "服饰美妆 5%" },
+        { v: "0.6", t: "财付通交易手续费 0.6%" },
+      ]},
+      { label: "其他", options: [
+        { v: "0",   t: "虚拟类 0%" },
+        { v: "custom", t: "自定义费率" },
+      ]},
+    ]
+  },
+  xhs: {
+    name: "小红书", color: "#ff2442", rateSel: "5",
+    groups: [
+      { label: "小红书商城", options: [
+        { v: "5",   t: "普通实物 5%" },
+        { v: "4",   t: "美妆护肤 4%" },
+        { v: "0.6", t: "支付渠道费 0.6%" },
+      ]},
+      { label: "优惠政策", options: [
+        { v: "0",   t: "百万免佣计划 0%" },
+        { v: "0",   t: "月销1万以下免佣 0%" },
+      ]},
+      { label: "其他", options: [
+        { v: "custom", t: "自定义费率" },
+      ]},
+    ]
+  }
+};
+let curPlatform = "pdd";
+
+/* 平台主题色配置（全局） */
+const themeColors = {
+  pdd: { primary: "#e02e24", primaryLight: "#fef2f2", gradient1: "#e02e24", gradient2: "#ff6b6b" },
+  tb:  { primary: "#ff6a00", primaryLight: "#fff7ed", gradient1: "#ff6a00", gradient2: "#ff9f43" },
+  dy:  { primary: "#161823", primaryLight: "#f9fafb", gradient1: "#161823", gradient2: "#6366f1" },
+  ks:  { primary: "#ff6600", primaryLight: "#fff7ed", gradient1: "#ff6600", gradient2: "#ff9f43" },
+  xy:  { primary: "#b8860b", primaryLight: "#fefce8", gradient1: "#ffb400", gradient2: "#ffd700" },
+  jd:  { primary: "#e1251b", primaryLight: "#fef2f2", gradient1: "#e1251b", gradient2: "#ff6b6b" },
+  sph: { primary: "#07c160", primaryLight: "#f0fdf4", gradient1: "#07c160", gradient2: "#34d399" },
+  xhs: { primary: "#ff2442", primaryLight: "#fff1f2", gradient1: "#ff2442", gradient2: "#fb7185" }
+};
+
+/* 平台默认商品配置（占位符+默认参数） */
+const platformDefaults = {
+  pdd: { placeholder: "例如：打底衫SKU01", price: 29.9, costGoods: 12, costShip: 3, adCost: 2 },
+  tb:  { placeholder: "例如：沙发巾", price: 99, costGoods: 45, costShip: 5, adCost: 5 },
+  dy:  { placeholder: "例如：圣诞树", price: 79, costGoods: 30, costShip: 4, adCost: 8 },
+  ks:  { placeholder: "例如：保暖内衣", price: 39.9, costGoods: 15, costShip: 3, adCost: 3 },
+  jd:  { placeholder: "例如：家电配件", price: 199, costGoods: 90, costShip: 8, adCost: 15 },
+  sph: { placeholder: "例如：家居好物", price: 69, costGoods: 28, costShip: 4, adCost: 6 },
+  xhs: { placeholder: "例如：网红饰品", price: 129, costGoods: 55, costShip: 5, adCost: 10 },
+  xy:  { placeholder: "例如：二手闲置", price: 50, costGoods: 20, costShip: 3, adCost: 0 }
+};
+
+/* 按平台显示/隐藏字段，并重命名标签 + 切换主题色 */
+function updateFormByPlatform() {
+  const p = curPlatform;
+  // 显示/隐藏带 data-p 的字段
+  document.querySelectorAll("[data-p]").forEach(el => {
+    const platforms = el.getAttribute("data-p").split(",");
+    el.style.display = platforms.includes(p) ? "" : "none";
+  });
+  // 重命名佣金标签
+  const labels = {
+    pdd: "多多进宝佣金（%）",
+    tb: "淘宝客佣金（%）",
+    dy: "精选联盟佣金（%）",
+    ks: "快分销佣金（%）",
+    jd: "京东联盟佣金（%）",
+    sph: "视频号分销佣金（%）",
+    xhs: "蒲公英博主佣金（%）",
+    xy: "闲鱼无额外佣金（%）"
+  };
+  $("jjbLabel").innerText = labels[p] || "佣金（%）";
+  // 更新方案名称占位符
+  const def = platformDefaults[p] || platformDefaults.pdd;
+  $("schName").placeholder = def.placeholder;
+  // 闲鱼隐藏活动价测算盒和广告相关
+  const promoBox = document.querySelector(".promo-box");
+  if (promoBox) promoBox.style.display = p === "xy" ? "none" : "";
+  // 根据平台修改活动价测算标题
+  const promoTitle = document.querySelector(".promo-box-title");
+  if (promoTitle) {
+    const promoTitles = {
+      pdd: "⚡ 活动价专项测算（百亿补贴 / 秒杀）",
+      tb: "⚡ 活动价专项测算（618 / 双11）",
+      dy: "⚡ 活动价专项测算（直播秒杀 / 达人专场）",
+      ks: "⚡ 活动价专项测算（直播秒杀 / 好物节）",
+      jd: "⚡ 活动价专项测算（618 / 双11）",
+      sph: "⚡ 活动价专项测算（视频号大促）",
+      xhs: "⚡ 活动价专项测算（种草大促）",
+      xy: "⚡ 活动价专项测算"
+    };
+    promoTitle.innerText = promoTitles[p] || promoTitles.pdd;
+  }
+  // 闲鱼隐藏直播佣金（闲鱼没有直播带货）
+  const liveField = document.querySelector('[data-p-live]');
+  if (liveField) liveField.style.display = p === "xy" ? "none" : "";
+  // 闲鱼隐藏广告费（闲鱼没有付费推广）
+  const adField = document.querySelector('[data-p-ad]');
+  if (adField) adField.style.display = p === "xy" ? "none" : "";
+  // 切换平台主题色
+  const c = themeColors[p] || themeColors.pdd;
+  document.documentElement.style.setProperty("--primary", c.primary);
+  document.documentElement.style.setProperty("--primary-light", c.primaryLight);
+  // 更新 Logo 渐变色
+  const logo = document.querySelector(".header h1 .logo");
+  if (logo) logo.style.background = `linear-gradient(135deg, ${c.gradient1}, ${c.gradient2})`;
+  // 更新主按钮渐变
+  document.querySelectorAll(".btn-primary").forEach(btn => {
+    btn.style.background = `linear-gradient(135deg, ${c.gradient1}, ${c.gradient2})`;
+    btn.style.boxShadow = `0 3px 10px ${c.gradient1}55`;
+  });
+  // 更新 tab 激活态
+  document.querySelectorAll(".tab.active").forEach(tab => {
+    tab.style.background = `linear-gradient(135deg, ${c.gradient1}, ${c.gradient2})`;
+    tab.style.boxShadow = `0 4px 12px ${c.gradient1}55`;
+  });
+}
+
+/* 按平台重建类目费率下拉选项（带分组） */
+function rebuildRateOptions(p) {
+  const sel = $("rateSel");
+  const cur = sel.value;
+  sel.innerHTML = "";
+  p.groups.forEach(g => {
+    const og = document.createElement("optgroup");
+    og.label = g.label;
+    g.options.forEach(o => {
+      const opt = document.createElement("option");
+      opt.value = o.v;
+      opt.innerText = o.t;
+      og.appendChild(opt);
+    });
+    sel.appendChild(og);
+  });
+  const exists = p.groups.some(g => g.options.some(o => o.v === cur));
+  sel.value = exists ? cur : p.rateSel;
+  $("customRateWrap").style.display = sel.value === "custom" ? "block" : "none";
+}
+
+/* ============ 标签切换 ============ */
+const tabs = document.querySelectorAll(".tab");
+function switchTab(name) {
+  tabs.forEach(x => x.classList.remove("active"));
+  document.querySelector(`.tab[data-tab="${name}"]`).classList.add("active");
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  $(`panel-${name}`).classList.add("active");
+  // 清除所有 tab 内联样式，只给 active 的加平台主题色
+  document.querySelectorAll(".tab").forEach(t => {
+    t.style.background = "";
+    t.style.boxShadow = "";
+  });
+  const activeTab = document.querySelector(".tab.active");
+  if (activeTab) {
+    const c = themeColors[curPlatform] || themeColors.pdd;
+    activeTab.style.background = `linear-gradient(135deg, ${c.gradient1}, ${c.gradient2})`;
+    activeTab.style.boxShadow = `0 4px 12px ${c.gradient1}55`;
+  }
+  // 移动端底部操作栏只在单品测算页显示
+  const bb = document.querySelector(".bottom-bar");
+  if (bb) bb.classList.toggle("hidden", name !== "single");
+}
+tabs.forEach(t => t.onclick = () => switchTab(t.dataset.tab));
+
+/* ============ 深浅色（自动跟随系统 + 手动） ============ */
+const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
+let manualDark = null; // null=跟随系统, true/false=手动
+function applyDark() {
+  const isDark = manualDark === null ? darkMedia.matches : manualDark;
+  document.documentElement.classList.toggle("dark", isDark);
+}
+darkMedia.addEventListener("change", applyDark);
+applyDark();
+$("toggleDark").onclick = () => {
+  const cur = document.documentElement.classList.contains("dark");
+  manualDark = !cur;
+  applyDark();
+  showToast(manualDark ? "已切换深色模式" : "已切换浅色模式");
+};
+
+/* ============ 平台切换 ============ */
+document.querySelectorAll(".platform-btn").forEach(btn => {
+  btn.onclick = (e) => {
+    e.preventDefault();
+    try {
+      curPlatform = btn.dataset.platform;
+      document.querySelectorAll(".platform-btn").forEach(b => b.classList.toggle("active", b === btn));
+      const p = PLATFORMS[curPlatform];
+      if (!p) throw new Error("平台不存在: " + curPlatform);
+      rebuildRateOptions(p);
+      updateFormByPlatform();
+      $("curPlatformLabel").innerText = p.name;
+      // 按平台显示/隐藏模板按钮
+      document.querySelectorAll(".template-btn[data-tpl]").forEach(tplBtn => {
+        const plat = tplBtn.dataset.plat;
+        if (plat === "all" || plat === curPlatform) {
+          tplBtn.style.display = "";
+        } else {
+          tplBtn.style.display = "none";
+        }
+      });
+      // 重置选中状态为常规利润
+      document.querySelectorAll(".template-btn[data-tpl]").forEach(b => b.classList.remove("active"));
+      const normalBtn = document.querySelector('.template-btn[data-tpl="normal"]');
+      if (normalBtn) normalBtn.classList.add("active");
+      calcSingle();
+      showToast(`已切换到 ${p.name}`);
+    } catch (err) {
+      showToast("切换失败: " + err.message);
+      console.error("Platform switch error:", err);
+    }
+  };
+});
+
+/* ============ 极简模式 ============ */
+let simpleMode = false;
+$("toggleSimple").onclick = () => {
+  simpleMode = !simpleMode;
+  document.querySelectorAll(".adv-row").forEach(el => el.style.display = simpleMode ? "none" : "");
+  showToast(simpleMode ? "已开启极简模式" : "已显示全部选项");
+};
+
+/* ============ 模板 ============ */
+const templates = {
+  low: { price: 29.9, costGoods: 12, returnRate: 8, adCost: 2 },
+  normal: { price: 99, costGoods: 50, returnRate: 3, adCost: 5 },
+  highret: { price: 129, costGoods: 45, insurance: 1.5, overhead: 2, returnRate: 25, adCost: 12 },
+  bys: { price: 79, costGoods: 40, returnRate: 5, adCost: 6, rateSel: "1.4" },
+  douyin: { price: 69, costGoods: 28, returnRate: 10, adCost: 10, liveRate: 20 },
+  taobao: { price: 159, costGoods: 75, returnRate: 5, adCost: 8, jjbRate: 10 },
+  jd: { price: 299, costGoods: 140, returnRate: 3, adCost: 20, rateSel: "8" },
+  xhs: { price: 199, costGoods: 85, returnRate: 8, adCost: 15, liveRate: 15 }
+};
+
+/* ============ 滑块 ============ */
+const retSlider = $("returnRate");
+const adSlider = $("adCost");
+retSlider.oninput = () => { $("retVal").innerText = retSlider.value; calcSingle(); };
+adSlider.oninput = () => { $("adVal").innerText = adSlider.value; calcSingle(); };
+
+// 模板按钮点击事件（在滑块定义之后）
+document.querySelectorAll(".template-btn[data-tpl]").forEach(btn => {
+  btn.onclick = () => {
+    // 清除其他按钮的active状态
+    document.querySelectorAll(".template-btn[data-tpl]").forEach(b => b.classList.remove("active"));
+    // 给当前按钮加active状态
+    btn.classList.add("active");
+    // 先重置所有参数
+    $("coupon").value = 0;
+    $("insurance").value = 0;
+    $("overhead").value = 0;
+    $("costReturnBack").value = 0;
+    $("penalty").value = 0;
+    $("liveRate").value = 0;
+    $("jjbRate").value = 0;
+    $("refundQuickRate").value = 0;
+    $("customRate").value = 0;
+    $("customRateWrap").style.display = "none";
+    // 再设置模板参数
+    const t = templates[btn.dataset.tpl];
+    if (t.price != null) $("price").value = t.price;
+    if (t.costGoods != null) $("costGoods").value = t.costGoods;
+    if (t.insurance != null) $("insurance").value = t.insurance;
+    if (t.overhead != null) $("overhead").value = t.overhead;
+    if (t.rateSel != null) { $("rateSel").value = t.rateSel; }
+    if (t.returnRate != null) { retSlider.value = t.returnRate; $("retVal").innerText = t.returnRate; }
+    if (t.adCost != null) { adSlider.value = t.adCost; $("adVal").innerText = t.adCost; }
+    if (t.liveRate != null) $("liveRate").value = t.liveRate;
+    if (t.jjbRate != null) $("jjbRate").value = t.jjbRate;
+    calcSingle();
+    showToast("已加载模板：" + btn.innerText.trim());
+  };
+});
+
+function getRatePercent() {
+  if ($("rateSel").value === "custom") return Number($("customRate").value) || 0;
+  return Number($("rateSel").value);
+}
+$("rateSel").onchange = () => {
+  $("customRateWrap").style.display = $("rateSel").value === "custom" ? "block" : "none";
+  calcSingle();
+};
+
+let lastNetRoas = 0;
+let lastCalc = null; // 保存最近一次完整计算结果，供生图用
+
+/* ============ 主计算 ============ */
+/* ============ 广告投入利润曲线 ============ */
+function drawTrendChart(netSale, totalFixed, fee, jjb, liveComm, retRate, lossRetBack, baseAd) {
+  const canvas = document.getElementById("trendChart");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width = canvas.offsetWidth * 2;
+  const H = canvas.height = 180 * 2;
+  ctx.scale(2, 2);
+  const w = canvas.offsetWidth, h = 180;
+  ctx.clearRect(0, 0, w, h);
+
+  // 生成 11 个点：广告投入从 -50% 到 +100%
+  const points = [];
+  const minAd = baseAd * 0.5;
+  const maxAd = baseAd * 2;
+  for (let i = 0; i <= 10; i++) {
+    const ratio = -0.5 + (i / 10) * 1.5; // -0.5 到 1.0
+    const ad = Math.max(0, baseAd * (1 + ratio));
+    const loss = netSale * retRate;
+    const out = totalFixed + fee + jjb + liveComm + ad + loss + lossRetBack;
+    const profit = netSale - out;
+    points.push({ ratio, profit });
+  }
+
+  const profits = points.map(p => p.profit);
+  const minP = Math.min(...profits, 0);
+  const maxP = Math.max(...profits, 0);
+  const range = maxP - minP || 1;
+
+  const padL = 40, padR = 10, padT = 15, padB = 25;
+  const chartW = w - padL - padR;
+  const chartH = h - padT - padB;
+
+  // 画零线
+  const zeroY = padT + (maxP - 0) / range * chartH;
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(padL, zeroY);
+  ctx.lineTo(w - padR, zeroY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 画折线
+  ctx.strokeStyle = "#3b82f6";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  points.forEach((p, i) => {
+    const x = padL + (i / 10) * chartW;
+    const y = padT + (maxP - p.profit) / range * chartH;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // 画填充
+  ctx.lineTo(padL + chartW, zeroY);
+  ctx.lineTo(padL, zeroY);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
+  grad.addColorStop(0, "rgba(59,130,246,0.25)");
+  grad.addColorStop(1, "rgba(59,130,246,0.02)");
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // 画当前点
+  const curIdx = Math.round(0.5 / 1.5 * 10); // baseAd 对应 ratio=0
+  const curX = padL + (curIdx / 10) * chartW;
+  const curY = padT + (maxP - points[curIdx].profit) / range * chartH;
+  ctx.beginPath();
+  ctx.arc(curX, curY, 5, 0, Math.PI * 2);
+  ctx.fillStyle = "#3b82f6";
+  ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 标注
+  ctx.fillStyle = "#64748b";
+  ctx.font = "11px sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(maxP.toFixed(0), padL - 5, padT + 4);
+  ctx.fillText(minP.toFixed(0), padL - 5, h - padB);
+  ctx.textAlign = "center";
+  ctx.fillText("-50%", padL, h - 8);
+  ctx.fillText("0%", padL + chartW * 0.33, h - 8);
+  ctx.fillText("+50%", padL + chartW * 0.67, h - 8);
+  ctx.fillText("+100%", w - padR, h - 8);
+}
+
+function calcSingle() {
+  const price = Number($("price").value) || 0;
+  const coupon = Number($("coupon").value) || 0;
+  const ratePct = getRatePercent();
+  const rate = ratePct / 100;
+
+  const goods = Number($("costGoods").value) || 0;
+  const ship = Number($("costShip").value) || 0;
+  const ins = Number($("insurance").value) || 0;
+  const overhead = Number($("overhead").value) || 0;
+  const retBack = Number($("costReturnBack").value) || 0;
+  const penalty = Number($("penalty").value) || 0;
+
+  const livePct = Number($("liveRate").value) || 0;
+  const liveRate = livePct / 100;
+  const jjbPct = Number($("jjbRate").value) || 0;
+  const jjbRate = jjbPct / 100;
+
+  const retPct = Number(retSlider.value) || 0;
+  const retRate = retPct / 100;
+  const qkRefPct = Number($("refundQuickRate").value) || 0;
+  const qkRefRate = qkRefPct / 100;
+  const ad = Number(adSlider.value) || 0;
+
+  const netSale = price - coupon;
+  // 退货影响：退货的订单收不到销售额，但货品成本+运费已经花了
+  const effectiveSale = netSale * (1 - retRate); // 有效销售额（成交的订单）
+  const fee = effectiveSale * rate; // 平台扣点（只有成交的才扣）
+  const jjb = effectiveSale * jjbRate; // 淘宝客佣金（只有成交的才有）
+  const liveComm = effectiveSale * liveRate; // 达人佣金（只有成交的才有）
+
+  // 固定成本（所有订单都要花的）
+  const totalFixed = goods + ship + ins + overhead + penalty;
+  // 极速退款/先用后付服务费
+  const qkRefFee = netSale * qkRefRate;
+  // 退货额外损失：回程+返修
+  const lossRetBack = retBack * retRate;
+  // 不含广告的总成本
+  const totalCostNoAd = totalFixed + fee + jjb + liveComm + qkRefFee + lossRetBack;
+  // 毛利（不含广告）
+  const grossProfit = effectiveSale - totalCostNoAd;
+  // 净利润（扣广告）
+  const profit = grossProfit - ad;
+  const grossRate = netSale > 0 ? grossProfit / netSale : 0;
+  const adRatio = netSale > 0 ? ad / netSale : 0;
+
+  // 正确的保本ROAS：售价 / 毛利 = 1 / 毛利率
+  // 意思：花1块钱广告，需要带来多少销售额才不亏
+  let beRoas = grossProfit > 0 ? netSale / grossProfit : 0;
+  // 扣除极速退款服务费后的保本ROAS
+  const netAfterQkRef = netSale - qkRefFee;
+  let beRoasNet = grossProfit > 0 ? netAfterQkRef / grossProfit : 0;
+  lastNetRoas = beRoasNet;
+
+  lastCalc = {
+    platform: PLATFORMS[curPlatform].name,
+    name: $("schName").value || "未命名方案",
+    price, coupon, netSale, ratePct, goods, ship, ins, overhead, retBack, penalty,
+    livePct, jjbPct, retPct, ad, beRoas, beRoasNet, profit, grossRate, adRatio,
+    fee, jjb, liveComm, lossRetBack, totalFixed, totalCostNoAd,
+    realRoas: Number($("realRoas").value) || 0
+  };
+
+  // 仪表盘
+  animateNumber($("metRoas"), beRoasNet, 2);
+  animateNumber($("metProfit"), profit, 2);
+  animateNumber($("metGross"), grossRate * 100, 2, "%");
+  animateNumber($("metAdRatio"), adRatio * 100, 2, "%");
+
+  // 成本占比
+  const totalCostForBar = totalFixed + fee + jjb + liveComm + ad + lossRetBack;
+  const bars = ["barGoods", "barShip", "barFee", "barAd", "barRet"];
+  const pcts = ["costGoodsPct", "costShipPct", "costFeePct", "costAdPct", "costRetPct"];
+  const vals = [goods, ship, fee, ad, lossRetBack];
+  if (totalCostForBar > 0) {
+    bars.forEach((id, i) => {
+      $(id).style.width = (vals[i] / totalCostForBar * 100) + "%";
+    });
+    pcts.forEach((id, i) => {
+      $(id).innerText = (vals[i] / totalCostForBar * 100).toFixed(1) + "%";
+    });
+  } else {
+    bars.forEach(id => { $(id).style.width = "0%"; });
+    pcts.forEach(id => { $(id).innerText = "0%"; });
+  }
+
+  // 风险分析
+  function calcWith(retDelta, adDelta) {
+    const r2 = Math.max(0, retPct + retDelta) / 100;
+    const a2 = Math.max(0, ad + adDelta);
+    const effSale2 = netSale * (1 - r2);
+    const fee2 = effSale2 * rate;
+    const jjb2 = effSale2 * jjbRate;
+    const live2 = effSale2 * liveRate;
+    const qkRefFee2 = netSale * qkRefRate; // 极速退款扣减（按净售价算）
+    const lossRet2 = retBack * r2;
+    // 不含广告的成本
+    const costNoAd2 = totalFixed + fee2 + jjb2 + live2 + qkRefFee2 + lossRet2;
+    const gross2 = effSale2 - costNoAd2;
+    const roas = gross2 > 0 ? netSale / gross2 : 0;
+    const profit = gross2 - a2;
+    return { roas, profit };
+  }
+  const riskRetUp = calcWith(5, 0), riskRetDown = calcWith(-5, 0);
+  const riskAdUp = calcWith(0, ad * 0.2), riskAdDown = calcWith(0, -ad * 0.2);
+  $("riskRetUpRoas").innerText = riskRetUp.roas.toFixed(2);
+  $("riskRetUpProf").innerText = (riskRetUp.profit - profit).toFixed(2) + " 元";
+  $("riskRetDownRoas").innerText = riskRetDown.roas.toFixed(2);
+  $("riskRetDownProf").innerText = "+" + (riskRetDown.profit - profit).toFixed(2) + " 元";
+  $("riskAdUpRoas").innerText = riskAdUp.roas.toFixed(2);
+  $("riskAdUpProf").innerText = (riskAdUp.profit - profit).toFixed(2) + " 元";
+  $("riskAdDownRoas").innerText = riskAdDown.roas.toFixed(2);
+  $("riskAdDownProf").innerText = "+" + (riskAdDown.profit - profit).toFixed(2) + " 元";
+
+  // ROAS 档位条
+  const realRoas = Number($("realRoas").value) || 0;
+  if (beRoasNet <= 0) {
+    // 毛利为负，保本点不存在，显示特殊状态
+    $("lgBe").innerText = "无保本点";
+    $("lgOpt").innerText = "—";
+    $("lgGreat").innerText = "—";
+    $("segLoss").style.flex = "1";
+    $("segBe").style.flex = "0";
+    $("segOpt").style.flex = "0";
+    $("segGreat").style.flex = "0";
+    $("roasMarker").style.left = "0%";
+    $("roasScaleText").innerText = "成本高于售价，无法盈利";
+  } else {
+    const optLine = beRoasNet * 1.05;
+    const greatLine = beRoasNet * 1.2;
+    const maxScale = Math.max(greatLine * 1.3, 1);
+    $("lgBe").innerText = "保本 " + beRoasNet.toFixed(2);
+    $("lgOpt").innerText = "优化 " + optLine.toFixed(2);
+    $("lgGreat").innerText = "优质 " + greatLine.toFixed(2);
+    // 各段宽度占比
+    const pctBe = beRoasNet / maxScale * 100;
+    const pctOpt = (optLine - beRoasNet) / maxScale * 100;
+    const pctGreat = (greatLine - optLine) / maxScale * 100;
+    $("segLoss").style.flex = `0 0 ${Math.max(0, pctBe)}%`;
+    $("segBe").style.flex = `0 0 ${Math.max(2, pctOpt)}%`;
+    $("segOpt").style.flex = `0 0 ${Math.max(2, pctGreat)}%`;
+    $("segGreat").style.flex = "1";
+    const markerPct = Math.min(100, (realRoas / maxScale) * 100);
+    $("roasMarker").style.left = Math.max(0, markerPct) + "%";
+    $("roasScaleText").innerText = realRoas > 0 ? `当前投产 ${realRoas.toFixed(2)}` : "未填写实际投产";
+  }
+
+  // 智能异常检测
+  let smartWarnings = [];
+  if (goods > price && price > 0) {
+    smartWarnings.push(`⚠️ 货品成本（${goods}）高于售价（${price}），卖一单亏一单`);
+  }
+  if (adRatio > 0.3 && price > 0) {
+    smartWarnings.push(`⚠️ 广告占比 ${(adRatio*100).toFixed(1)}%，超过 30% 警戒线，投产压力大`);
+  }
+  if (retPct > 30) {
+    smartWarnings.push(`⚠️ 退货率 ${retPct}%，超过 30%，退货损耗严重侵蚀利润`);
+  }
+  if (price > 0 && goods > 0 && (goods / price) > 0.7) {
+    smartWarnings.push(`💡 货品成本占售价 ${(goods/price*100).toFixed(0)}%，偏高，议价空间小`);
+  }
+
+  let adviseHtml = "", level = "success";
+  if (beRoasNet <= 0) {
+    adviseHtml = `<strong>参数异常</strong><br>
+      • 毛利为负，说明成本高于售价，卖一单亏一单<br>
+      • 请检查：货品成本是否填高了？售价是否填低了？退货率是否过高？`;
+    level = "danger";
+  } else if (profit < 0) {
+    const adOver = ad - grossProfit; // 广告超出毛利多少
+    const needAd = grossProfit; // 广告最多能花多少
+    adviseHtml = `<strong>⚠️ 当前处于亏损状态</strong><br>
+      • 保本投产线：${beRoasNet.toFixed(2)}（即每花1元广告费，至少要带来${beRoasNet.toFixed(2)}元销售额）<br>
+      • 单件毛利：${grossProfit.toFixed(2)} 元，单件广告：${ad.toFixed(2)} 元，亏 ${Math.abs(profit).toFixed(2)} 元<br>
+      • 优化方案：<br>
+      &nbsp;&nbsp;1. 降低广告费：最多只能花 ${needAd.toFixed(2)} 元/单，现在超了 ${adOver.toFixed(2)} 元<br>
+      &nbsp;&nbsp;2. 提高售价：或降低拿货成本，把毛利率提到 ${(ad/netSale*100).toFixed(1)}% 以上<br>
+      &nbsp;&nbsp;3. 降低退货率：每降10%退货率，单件多赚 ${(netSale*0.1).toFixed(2)} 元`;
+    level = "danger";
+  } else if (realRoas > 0 && realRoas < beRoasNet) {
+    adviseHtml = `<strong>⚠️ 实际投产低于保本线</strong><br>
+      • 保本线：${beRoasNet.toFixed(2)}，当前实际：${realRoas.toFixed(2)}<br>
+      • 按此投产持续投放会亏损，建议立即收缩预算或优化出价<br>
+      • 重点排查：点击率、转化率、人群精准度、退货率`;
+    level = "warning";
+  } else if (realRoas > 0 && realRoas >= greatLine) {
+    adviseHtml = `<strong>✅ 优质盈利区间</strong><br>
+      • 保本线：${beRoasNet.toFixed(2)}，当前实际：${realRoas.toFixed(2)}<br>
+      • 投产已进入优质线（≥${greatLine.toFixed(2)}），可适度拖价放量<br>
+      • 建议：目标投产设置在 ${(beRoasNet * 1.05).toFixed(2)} 左右，兼顾利润与量级`;
+    level = "success";
+  } else if (realRoas > 0 && realRoas >= beRoasNet) {
+    adviseHtml = `<strong>✅ 已越过保本线</strong><br>
+      • 保本线：${beRoasNet.toFixed(2)}，当前实际：${realRoas.toFixed(2)}<br>
+      • 处于优化区间，可逐步加预算，观察退货率与广告费波动<br>
+      • 推荐目标投产：${(beRoasNet * 1.05).toFixed(2)}（预留5%安全缓冲）`;
+    level = "success";
+  } else {
+    adviseHtml = `<strong>✅ 参数就绪</strong><br>
+      • 保本线：${beRoasNet.toFixed(2)}，建议日常投产不低于此线<br>
+      • 毛利适中，放量时注意观察退货率和广告费波动<br>
+      • 推荐目标投产：${(beRoasNet * 1.05).toFixed(2)}（预留5%安全缓冲）`;
+  }
+  const smartHtml = smartWarnings.length > 0
+    ? `<div class="advice-box warning" style="margin-bottom:10px"><strong>智能检测</strong><br>${smartWarnings.map(w => "• " + w).join("<br>")}</div>`
+    : "";
+  $("adviseBox").innerHTML = smartHtml + `<div class="advice-box ${level}">${adviseHtml}</div>`;
+
+  drawTrendChart(netSale, totalFixed, fee, jjb, liveComm, retRate, lossRetBack, ad);
+  calcPromo();
+  // 历史记录防抖：1.5 秒内连续输入只记一次
+  if (window._histTimer) clearTimeout(window._histTimer);
+  window._histTimer = setTimeout(() => {
+    saveHistory({ type: "单品", netSale: netSale.toFixed(2), beRoas: beRoas.toFixed(2), beRoasNet: beRoasNet.toFixed(2), profit: profit.toFixed(2) });
+  }, 1500);
+}
+
+/* ============ 活动价专项测算 ============ */
+function calcPromo() {
+  if (!lastCalc) return;
+  const pPrice = Number($("promoPrice").value) || 0;
+  if (pPrice <= 0) {
+    $("promoBeRoas").innerText = "—";
+    $("promoProfit").innerText = "—";
+    $("promoAdvice").style.display = "none";
+    return;
+  }
+  const pCoupon = Number($("promoCoupon").value) || 0;
+  const pExtraRate = (Number($("promoExtraRate").value) || 0) / 100;
+  const pAd = Number($("promoAd").value) || 0;
+
+  const netSale = pPrice - pCoupon;
+  const rate = (lastCalc.ratePct / 100) + pExtraRate;
+  // 退货影响：有效销售额 = 净售价 × (1 - 退货率)
+  const retRate = lastCalc.retPct / 100;
+  const effectiveSale = netSale * (1 - retRate);
+  const fee = effectiveSale * rate;
+  const liveComm = effectiveSale * (lastCalc.livePct / 100);
+  const jjb = effectiveSale * (lastCalc.jjbPct / 100);
+  const retBack = Number($("costReturnBack").value) || 0;
+  const lossRetBack = retBack * retRate;
+
+  const totalFixed = lastCalc.goods + lastCalc.ship + lastCalc.ins + lastCalc.overhead + lastCalc.penalty;
+  // 不含广告的成本
+  const costNoAd = totalFixed + fee + jjb + liveComm + lossRetBack;
+  const grossProfit = effectiveSale - costNoAd;
+  const beRoas = grossProfit > 0 ? netSale / grossProfit : 0;
+  const profit = grossProfit - pAd;
+
+  $("promoBeRoas").innerText = beRoas > 0 ? beRoas.toFixed(2) : "—";
+  $("promoProfit").innerText = profit.toFixed(2);
+  const box = $("promoAdvice");
+  box.style.display = "block";
+  const costDetail = `（货品${lastCalc.goods}+快递${lastCalc.ship}+扣点${fee.toFixed(1)}+退货${lossGoods.toFixed(1)}）`;
+  if (grossProfit <= 0) {
+    box.className = "advice-box danger";
+    box.innerHTML = `<strong>❌ 活动价无法盈利</strong><br>
+      活动价 ${pPrice} 元，成本 ${costNoAd.toFixed(1)} 元<br>
+      毛利 ${grossProfit.toFixed(2)} 元，成本高于售价<br>
+      建议：提高活动价或降低拿货成本`;
+  } else if (profit >= 0) {
+    box.className = "advice-box success";
+    box.innerHTML = `<strong>✅ 活动期可承接</strong><br>
+      活动价 ${pPrice} 元，成本 ${costDetail}<br>
+      毛利 ${grossProfit.toFixed(2)} 元，扣广告后利润 ${profit.toFixed(2)} 元<br>
+      保本投产 ${beRoas.toFixed(2)}，建议活动期广告投产不低于 ${(beRoas * 1.05).toFixed(2)}`;
+  } else {
+    box.className = "advice-box warning";
+    box.innerHTML = `<strong>⚠️ 活动期广告投入过高</strong><br>
+      活动价 ${pPrice} 元，毛利 ${grossProfit.toFixed(2)} 元<br>
+      广告 ${pAd} 元，亏 ${Math.abs(profit).toFixed(2)} 元<br>
+      保本投产 ${beRoas.toFixed(2)}，广告投产至少要做到此线才能不亏`;
+  }
+}
+["promoPrice", "promoExtraRate", "promoCoupon", "promoAd"].forEach(id => $(id).oninput = calcPromo);
+
+/* ============ 复制 ============ */
+$("copyTargetRoas").onclick = () => {
+  const recommend = (lastNetRoas * 1.05).toFixed(2);
+  navigator.clipboard.writeText(recommend);
+  showToast(`已复制推荐投产：${recommend}`);
+};
+$("copyRes").onclick = () => {
+  const profit = Number($("metProfit").innerText);
+  const roas = $("metRoas").innerText;
+  const gross = $("metGross").innerText;
+  const txt = `【投产测算结果 · ${PLATFORMS[curPlatform].name}】
+方案：${$("schName").value || "未命名"}
+保本投产（净成交）：${roas}
+单条净利润：${profit.toFixed(2)} 元
+毛利率：${gross}
+建议全站目标投产：${(lastNetRoas * 1.05).toFixed(2)}
+运营建议：日常投放维持在保本线以上，放量期预留5~10%缓冲空间`;
+  navigator.clipboard.writeText(txt);
+  showToast("运营话术已复制");
+};
+
+/* ============ 出价助手 ============ */
+function calcBid() {
+  const price = Number($("bidPrice").value) || 0;
+  const roas = Number($("bidRoas").value) || 0;
+  const cvr = (Number($("bidCvr").value) || 0) / 100;
+  const ctr = (Number($("bidCtr").value) || 0) / 100;
+  // 用毛利算：广告费最多只能花毛利那么多
+  // OCPX出价 = 每成交一单最多能花的广告费
+  // 这里用简化估算：假设毛利率20%，毛利 = price * 0.2
+  const grossMargin = lastCalc ? (lastCalc.grossRate || 0.2) : 0.2;
+  const grossPerOrder = price * grossMargin;
+  const ocpxBid = roas > 0 ? grossPerOrder / roas : 0;
+  // CPC出价 = OCPX出价 × 转化率
+  const cpcBid = (cvr > 0 && roas > 0) ? ocpxBid * cvr : 0;
+  $("bidOcpx").innerText = ocpxBid.toFixed(2);
+  $("bidCpc").innerText = cpcBid.toFixed(2);
+}
+["bidPrice", "bidRoas", "bidCvr", "bidCtr"].forEach(id => $(id).oninput = calcBid);
+
+/* ============ 目标拆解 ============ */
+function calcTarget() {
+  const dayProfit = Number($("dayTargetProfit").value) || 0;
+  const unitProf = Number($("unitProfit").value) || 0;
+  const roas = Number($("targetRoas").value) || 0;
+  const price = Number($("targetPrice").value) || 0;
+  // 订单数 = 日利润 / 单件利润
+  const orders = unitProf > 0 ? Math.ceil(dayProfit / unitProf) : 0;
+  // 销售额 = 订单数 × 售价
+  const sales = orders * price;
+  // 广告花费 = 销售额 / 目标ROAS
+  const adCost = roas > 0 ? sales / roas : 0;
+  // 点击数 = 销售额 / 售价 / 转化率（简化估算）
+  const clicks = orders; // 简化：假设100%转化
+  // 千次展现成本
+  const cpm = clicks > 0 ? (adCost / clicks) * 1000 : 0;
+  $("tgOrders").innerText = orders;
+  $("tgSales").innerText = sales.toFixed(0);
+  $("tgAd").innerText = adCost.toFixed(0);
+}
+["dayTargetProfit", "unitProfit", "targetRoas", "targetPrice"].forEach(id => $(id).oninput = calcTarget);
+
+/* ============ CSV 导入推广报表 ============ */
+$("importCsv").onclick = () => $("csvFile").click();
+$("csvFile").onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const text = ev.target.result;
+      parseCsvReport(text);
+    } catch (err) {
+      showToast("CSV 解析失败：" + err.message);
+    }
+  };
+  reader.readAsText(file, "utf-8");
+  e.target.value = "";
+};
+
+function parseCsvReport(text) {
+  // 去掉 BOM
+  text = text.replace(/^\ufeff/, "");
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) throw new Error("行数不足");
+  const headers = lines[0].split(/[,，\t]/).map(h => h.trim().replace(/^["']|["']$/g, ""));
+  // 找列索引
+  let idxAd = -1, idxSales = -1, idxOrd = -1, idxRoas = -1;
+  headers.forEach((h, i) => {
+    if (/(花费|消耗|支出|广告成本)/.test(h)) idxAd = i;
+    else if (/(成交金额|支付金额|GMV|成交额|销售额)/.test(h)) idxSales = i;
+    else if (/(订单数|成交订单|订单量)/.test(h)) idxOrd = i;
+    else if (/(ROI|ROAS|投产比|投产)/.test(h)) idxRoas = i;
+  });
+  if (idxAd < 0 && idxSales < 0) throw new Error("未找到花费/成交金额列");
+  let totalAd = 0, totalSales = 0, totalOrd = 0;
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split(/[,，\t]/).map(c => c.trim().replace(/^["']|["']$/g, ""));
+    if (idxAd >= 0) totalAd += parseFloat(cols[idxAd]) || 0;
+    if (idxSales >= 0) totalSales += parseFloat(cols[idxSales]) || 0;
+    if (idxOrd >= 0) totalOrd += parseFloat(cols[idxOrd]) || 0;
+  }
+  // 填到表单
+  $("planAd").value = totalAd.toFixed(2);
+  $("planSales").value = totalSales.toFixed(2);
+  if (totalOrd > 0) $("planOrd").value = totalOrd;
+  calcPlan();
+  const roas = totalAd > 0 ? totalSales / totalAd : 0;
+  $("planSummary").innerText = `已导入 ${lines.length - 1} 天数据`;
+  showToast(`导入成功：花费 ${totalAd.toFixed(2)}，成交 ${totalSales.toFixed(2)}，ROAS ${roas.toFixed(2)}`);
+}
+
+/* ============ 分享链接 ============ */
+function doShare() {
+  const params = new URLSearchParams();
+  params.set("p", $("price").value);
+  params.set("c", $("costGoods").value);
+  params.set("s", $("costShip").value);
+  params.set("r", $("rateSel").value);
+  params.set("a", $("adCost").value);
+  params.set("ret", $("returnRate").value);
+  params.set("plat", curPlatform);
+  params.set("ref", "yueshen0413"); // 推广人
+  const url = location.origin + location.pathname + "#" + params.toString();
+  navigator.clipboard.writeText(url).then(() => {
+    showToast("分享链接已复制！朋友购买你拿20%提成，加微信 yueshen0413 结算");
+  }).catch(() => {
+    prompt("复制链接发给朋友：", url);
+  });
+}
+// 分享按钮事件（在底部栏更多弹窗里）
+$("bbShare").onclick = () => { $("bbCloseMore").click(); switchTab("single"); doShare(); };
+
+/* 打开时读取 URL 参数自动填充 */
+(function() {
+  if (!location.hash) return;
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (params.get("price")) $("price").value = params.get("price");
+  if (params.get("c")) $("costGoods").value = params.get("c");
+  if (params.get("s")) $("costShip").value = params.get("s");
+  if (params.get("r")) { $("rateSel").value = params.get("r"); rebuildRateOptions(PLATFORMS[curPlatform]); }
+  if (params.get("a")) { $("adCost").value = params.get("a"); $("adVal").innerText = params.get("a"); }
+  if (params.get("ret")) { $("returnRate").value = params.get("ret"); $("retVal").innerText = params.get("ret"); }
+  if (params.get("plat") && PLATFORMS[params.get("plat")]) {
+    curPlatform = params.get("plat");
+    document.querySelectorAll(".platform-btn").forEach(b => b.classList.toggle("active", b.dataset.platform === curPlatform));
+    rebuildRateOptions(PLATFORMS[curPlatform]);
+    updateFormByPlatform();
+  }
+  calcSingle();
+})();
+
+/* ============ 激活验证 ============ */
+(function() {
+  const ACTIVATED_KEY = "td_calculator_activated";
+  const TRIES_KEY = "td_calculator_tries";
+  const MAX_TRIES = 3;
+  const VALID_CODES = [
+    "TD-8888-2024", "TD-6666-2024", "TD-9999-2024", "TD-5201-314",
+    "TD-1111-2024", "TD-2222-2024", "TD-3333-2024", "TD-7777-2024",
+    "TD-1234-5678", "TD-8888-6666"
+  ];
+  
+  const overlay = document.getElementById("activOverlay");
+  const msg = document.getElementById("activMsg");
+  
+  function isActivated() {
+    try {
+      if (localStorage.getItem(ACTIVATED_KEY) === "true") return true;
+      if (document.cookie.includes(ACTIVATED_KEY + "=true")) return true;
+      return false;
+    } catch(e) { return false; }
+  }
+  function setActivated() {
+    try {
+      localStorage.setItem(ACTIVATED_KEY, "true");
+      document.cookie = ACTIVATED_KEY + "=true;path=/;max-age=31536000";
+    } catch(e) {}
+  }
+  function getTries() {
+    try {
+      let t = parseInt(localStorage.getItem(TRIES_KEY) || "0");
+      if (t === 0) {
+        const m = document.cookie.match(/td_calculator_tries=(\d+)/);
+        if (m) t = parseInt(m[1]);
+      }
+      return t;
+    } catch(e) { return 0; }
+  }
+  function incTries() {
+    try {
+      const t = getTries() + 1;
+      localStorage.setItem(TRIES_KEY, String(t));
+      document.cookie = TRIES_KEY + "=" + t + ";path=/;max-age=2592000";
+    } catch(e) {}
+  }
+  function show() { overlay.style.display = "flex"; }
+  function hide() { overlay.style.display = "none"; }
+  
+  // 激活按钮
+  document.getElementById("activBtn").onclick = function() {
+    const code = document.getElementById("activCode").value.trim().toUpperCase();
+    if (!code) { msg.innerText = "请输入激活码"; return; }
+    if (VALID_CODES.includes(code)) {
+      setActivated();
+      // 生成带激活状态的链接，方便用户收藏
+      const shareUrl = location.origin + location.pathname + "#activated=true&code=" + code;
+      try { navigator.clipboard.writeText(shareUrl); } catch(e) {}
+      hide();
+      showToast("激活成功！链接已复制，请到微信收藏打开，下次免激活");
+    } else {
+      msg.innerText = "激活码无效，请检查后重试";
+    }
+  };
+  
+  // 试用按钮
+  document.getElementById("trialBtn").onclick = function() {
+    incTries();
+    hide();
+    showToast("试用中，剩余 " + (MAX_TRIES - getTries()) + " 次");
+  };
+  
+  // 回车触发激活
+  document.getElementById("activCode").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") document.getElementById("activBtn").click();
+  });
+  
+  // 从 URL hash 读取激活状态（收藏链接法）
+  (function() {
+    if (!location.hash) return;
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (params.get("activated") === "true" && params.get("code")) {
+      const code = params.get("code").toUpperCase();
+      if (VALID_CODES.includes(code)) {
+        setActivated();
+      }
+    }
+  })();
+  
+  // 未激活时显示弹窗
+  if (!isActivated()) {
+    const tries = getTries();
+    if (tries < MAX_TRIES) {
+      // 还有试用次数
+      document.getElementById("trialBox").style.display = "block";
+      document.getElementById("trialText").innerText = `🎁 免费试用（剩余 ${MAX_TRIES - tries} 次）`;
+      document.getElementById("trialBtn").style.display = "block";
+      document.getElementById("trialBtn").innerText = `免费试用（剩余 ${MAX_TRIES - tries} 次）`;
+      document.getElementById("activSubtitle").innerText = "试用期间可正常计算，激活后永久使用";
+    } else {
+      // 试用次数用完
+      document.getElementById("trialBox").style.display = "none";
+      document.getElementById("trialBtn").style.display = "none";
+      document.getElementById("activSubtitle").innerText = "试用次数已用完，请输入激活码";
+    }
+    show();
+  }
+})();
+
+/* ============ 快捷键提示 ============ */
+document.addEventListener("keydown", (e) => {
+  if (e.key === "?" && !e.target.matches("input, select, textarea")) {
+    showToast("快捷键：1-7 切换Tab | R 重置 | D 深色 | S 保存 | B 长图 | C 复制 | E 导出 | ? 提示");
+  }
+  if (e.target.matches("input, select, textarea")) return;
+  if (e.key === "1") switchTab("single");
+  if (e.key === "2") switchTab("bid");
+  if (e.key === "3") switchTab("target");
+  if (e.key === "4") switchTab("plan");
+  if (e.key === "5") switchTab("compare");
+  if (e.key === "6") switchTab("scheme");
+  if (e.key === "7") switchTab("history");
+  if (e.key.toLowerCase() === "r") doReset();
+  if (e.key.toLowerCase() === "d") toggleDark();
+  if (e.key.toLowerCase() === "b") genResultImage();
+  if (e.key.toLowerCase() === "e") $("exportSchCsv").click();
+});
+
+/* ============ 投放大盘 ============ */
+function calcPlan() {
+  const sales = Number($("planSales").value) || 0;
+  const ord = Number($("planOrd").value) || 0;
+  const ad = Number($("planAd").value) || 0;
+  const g = Number($("planGoods").value) || 0;
+  const oth = Number($("planOther").value) || 0;
+  const rPct = Number($("planRate").value) || 0;
+  const r = rPct / 100;
+  const roas = ad > 0 ? sales / ad : 0;
+  const totalCost = ord * (g + oth);
+  const fee = sales * r;
+  const gross = sales - totalCost - fee;
+  const net = gross - ad;
+  $("planRoas").innerText = roas.toFixed(2);
+  $("planGross").innerText = gross.toFixed(2);
+  $("planNet").innerText = net.toFixed(2);
+}
+["planSales", "planOrd", "planAd", "planGoods", "planOther", "planRate"].forEach(id => $(id).oninput = calcPlan);
+
+/* ============ AB对比 ============ */
+function calcCompare() {
+  function one(p, g, sh, rPct, ad) {
+    const r = rPct / 100;
+    return p - (g + sh + p * r + ad);
+  }
+  const pa = Number($("caPriceA").value) || 0, ga = Number($("caGoodsA").value) || 0;
+  const sa = Number($("caShipA").value) || 0, ra = Number($("caRateA").value) || 0, ada = Number($("caAdA").value) || 0;
+  const pb = Number($("caPriceB").value) || 0, gb = Number($("caGoodsB").value) || 0;
+  const sb = Number($("caShipB").value) || 0, rb = Number($("caRateB").value) || 0, adb = Number($("caAdB").value) || 0;
+  $("resA").innerText = one(pa, ga, sa, ra, ada).toFixed(2);
+  $("resB").innerText = one(pb, gb, sb, rb, adb).toFixed(2);
+}
+["caPriceA", "caGoodsA", "caShipA", "caRateA", "caAdA", "caPriceB", "caGoodsB", "caShipB", "caRateB", "caAdB"]
+  .forEach(id => $(id).oninput = calcCompare);
+
+/* ============ 输入验证 ============ */
+["price", "costGoods", "costShip", "adCost"].forEach(id => {
+  $(id).addEventListener("input", function() {
+    const v = Number(this.value);
+    if (v < 0) {
+      this.style.borderColor = "#ef4444";
+      this.style.boxShadow = "0 0 0 3px rgba(239,68,68,0.1)";
+    } else if (v > 100000) {
+      this.style.borderColor = "#f59e0b";
+      this.style.boxShadow = "0 0 0 3px rgba(245,158,11,0.1)";
+    } else {
+      this.style.borderColor = "";
+      this.style.boxShadow = "";
+    }
+  });
+});
+
+/* ============ 输入绑定 ============ */
+["price", "coupon", "costGoods", "costShip", "insurance", "overhead", "costReturnBack", "penalty",
+ "liveRate", "jjbRate", "refundQuickRate", "customRate", "realRoas"]
+  .forEach(id => $(id).oninput = calcSingle);
+
+/* ============ 重置 ============ */
+function doReset() {
+  // 所有业务字段清空/归零，rateSel 回到当前平台默认
+  $("schName").value = "";
+  $("price").value = "";
+  $("coupon").value = "0";
+  $("customRate").value = "";
+  $("customRateWrap").style.display = "none";
+  $("costGoods").value = "";
+  $("costShip").value = "";
+  $("insurance").value = "0";
+  $("overhead").value = "0";
+  $("costReturnBack").value = "0";
+  $("penalty").value = "0";
+  $("liveRate").value = "0";
+  $("jjbRate").value = "0";
+  retSlider.value = 0; $("retVal").innerText = 0;
+  $("refundQuickRate").value = "0";
+  adSlider.value = 0; $("adVal").innerText = 0;
+  $("realRoas").value = "";
+  $("promoPrice").value = "";
+  $("promoExtraRate").value = "0";
+  $("promoCoupon").value = "0";
+  $("promoAd").value = "0";
+  // 重建类目费率为当前平台默认
+  rebuildRateOptions(PLATFORMS[curPlatform]);
+  calcSingle();
+  showToast("已重置清空");
+}
+$("resetSingle").onclick = doReset;
+
+/* ============ 方案：保存/搜索/排序/渲染 ============ */
+function schemeMetrics(s) {
+  const netSale = Number(s.price) - Number(s.coupon);
+  const rate = (s.rateSel === "custom" ? Number(s.customRate) : Number(s.rateSel)) / 100;
+  const totalFixed = Number(s.costGoods) + Number(s.costShip) + Number(s.insurance || 0) + Number(s.overhead || 0);
+  const retRate = (Number(s.returnRate) || 0) / 100;
+  const lossGoods = netSale * retRate;
+  const ad = Number(s.adCost) || 0;
+  const fee = netSale * rate;
+  const jjb = netSale * (Number(s.jjbRate || 0) / 100);
+  const liveComm = netSale * (Number(s.liveRate || 0) / 100);
+  // 不含广告的成本
+  const costNoAd = totalFixed + fee + jjb + liveComm + lossGoods;
+  const grossProfit = netSale - costNoAd;
+  const roas = grossProfit > 0 ? netSale / grossProfit : 0;
+  const profit = grossProfit - ad;
+  return { roas, profit };
+}
+
+$("saveSch").onclick = () => {
+  const name = $("schName").value.trim();
+  if (!name) return showToast("请填写方案名称");
+  const arr = lsGet("pddSchemes");
+  arr.push({
+    platform: curPlatform,
+    name,
+    price: $("price").value, coupon: $("coupon").value,
+    rateSel: $("rateSel").value, customRate: $("customRate").value,
+    costGoods: $("costGoods").value, costShip: $("costShip").value,
+    insurance: $("insurance").value, overhead: $("overhead").value,
+    costReturnBack: $("costReturnBack").value, penalty: $("penalty").value,
+    liveRate: $("liveRate").value, jjbRate: $("jjbRate").value,
+    returnRate: retSlider.value, refundQuickRate: $("refundQuickRate").value,
+    adCost: adSlider.value
+  });
+  lsSet("pddSchemes", arr);
+  renderSchemes();
+  showToast("方案保存成功");
+};
+
+let searchKw = "", sortMode = "default";
+$("schemeSearch").oninput = e => { searchKw = e.target.value.trim().toLowerCase(); renderSchemes(); };
+$("schemeSort").onchange = e => { sortMode = e.target.value; renderSchemes(); };
+
+function renderSchemes() {
+  let list = lsGet("pddSchemes").map((s, i) => ({ s, i, m: schemeMetrics(s) }));
+  if (searchKw) list = list.filter(x => x.s.name.toLowerCase().includes(searchKw));
+  if (sortMode === "name-asc") list.sort((a, b) => a.s.name.localeCompare(b.s.name, "zh"));
+  if (sortMode === "roas-asc") list.sort((a, b) => a.m.roas - b.m.roas);
+  if (sortMode === "roas-desc") list.sort((a, b) => b.m.roas - a.m.roas);
+  if (sortMode === "profit-desc") list.sort((a, b) => b.m.profit - a.m.profit);
+  if (sortMode === "profit-asc") list.sort((a, b) => a.m.profit - b.m.profit);
+
+  const all = lsGet("pddSchemes");
+  $("schemeCount").innerText = all.length + " 个";
+  // 统计：总利润、平均保本ROAS
+  const totalProfit = all.reduce((sum, s) => sum + schemeMetrics(s).profit, 0);
+  const avgRoas = all.length > 0 ? all.reduce((sum, s) => sum + schemeMetrics(s).roas, 0) / all.length : 0;
+  const profitCount = all.filter(s => schemeMetrics(s).profit >= 0).length;
+  // 利润分布条形图
+  const maxProfit = Math.max(...all.map(s => Math.abs(schemeMetrics(s).profit)), 1);
+  const barsHtml = all.slice(0, 10).map(s => {
+    const m = schemeMetrics(s);
+    const w = Math.abs(m.profit) / maxProfit * 100;
+    const color = m.profit >= 0 ? "#10b981" : "#ef4444";
+    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;">
+      <div style="width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.name || "未命名"}</div>
+      <div style="flex:1;height:16px;background:var(--bg);border-radius:4px;overflow:hidden;">
+        <div style="height:100%;width:${w}%;background:${color};border-radius:4px;transition:width 0.5s ease;"></div>
+      </div>
+      <div style="width:60px;text-align:right;font-weight:600;color:${color};">${m.profit >= 0 ? "+" : ""}${m.profit.toFixed(1)}</div>
+    </div>`;
+  }).join("");
+  let summaryHtml = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">
+    <div style="padding:10px;background:var(--primary-light);border-radius:10px;text-align:center">
+      <div style="font-size:11px;color:var(--text-secondary)">SKU 数</div>
+      <div style="font-size:18px;font-weight:700;color:var(--primary)">${all.length}</div>
+    </div>
+    <div style="padding:10px;background:var(--success-light);border-radius:10px;text-align:center">
+      <div style="font-size:11px;color:var(--text-secondary)">盈利 SKU</div>
+      <div style="font-size:18px;font-weight:700;color:var(--success)">${profitCount}</div>
+    </div>
+    <div style="padding:10px;background:var(--warning-light);border-radius:10px;text-align:center">
+      <div style="font-size:11px;color:var(--text-secondary)">平均保本 ROAS</div>
+      <div style="font-size:18px;font-weight:700;color:var(--warning)">${avgRoas.toFixed(2)}</div>
+    </div>
+  </div>`;
+  if (all.length > 0) {
+    summaryHtml += `<div style="padding:12px;background:var(--card);border-radius:10px;margin-bottom:12px;border:1px solid var(--border);">
+      <div style="font-size:13px;font-weight:600;margin-bottom:10px;">📊 利润分布（前10）</div>
+      ${barsHtml}
+    </div>`;
+  }
+  const box = $("schemeList");
+  box.innerHTML = summaryHtml;
+  if (list.length === 0) {
+    box.innerHTML += '<div class="empty-state">暂无匹配的方案</div>';
+    return;
+  }
+  list.forEach(({ s, i, m }) => {
+    const div = document.createElement("div");
+    div.className = "scheme-item";
+    const platName = PLATFORMS[s.platform] ? PLATFORMS[s.platform].name : "拼多多";
+    const platKey = s.platform || "pdd";
+    const profitTag = m.profit >= 0
+      ? `<span class="tag tag-profit-pos">利润 +${m.profit.toFixed(2)}</span>`
+      : `<span class="tag tag-profit-neg">利润 ${m.profit.toFixed(2)}</span>`;
+    div.innerHTML = `
+      <div class="scheme-info">
+        <div class="scheme-name">${s.name} <span class="platform-tag ${platKey}">${platName}</span></div>
+        <div class="scheme-meta">
+          <span>售价 ${s.price} 元</span>
+          <span>成本 ${s.costGoods} 元</span>
+          <span class="tag tag-roas">保本ROAS ${m.roas.toFixed(2)}</span>
+          ${profitTag}
+        </div>
+      </div>
+      <div class="scheme-actions">
+        <button data-i="${i}" data-a="load">载入</button>
+        <button data-i="${i}" data-a="loadA" style="color:#3b82f6;border-color:#3b82f6">载入A</button>
+        <button data-i="${i}" data-a="loadB" style="color:#10b981;border-color:#10b981">载入B</button>
+        <button data-i="${i}" data-a="copy">复制</button>
+        <button data-i="${i}" data-a="del">删除</button>
+      </div>`;
+    box.appendChild(div);
+  });
+  box.querySelectorAll(".scheme-actions button").forEach(b => b.onclick = () => {
+    const idx = Number(b.dataset.i);
+    const arr = lsGet("pddSchemes");
+    const s = arr[idx];
+    const act = b.dataset.a;
+    if (act === "load") {
+      if (s.platform && PLATFORMS[s.platform]) {
+        curPlatform = s.platform;
+        document.querySelectorAll(".platform-btn").forEach(x => x.classList.toggle("active", x.dataset.platform === curPlatform));
+        $("curPlatformLabel").innerText = PLATFORMS[curPlatform].name;
+        rebuildRateOptions(PLATFORMS[curPlatform]);
+      }
+      $("schName").value = s.name;
+      $("price").value = s.price;
+      $("coupon").value = s.coupon;
+      $("rateSel").value = s.rateSel;
+      $("customRate").value = s.customRate;
+      $("costGoods").value = s.costGoods;
+      $("costShip").value = s.costShip;
+      $("insurance").value = s.insurance || 0;
+      $("overhead").value = s.overhead || 1;
+      $("costReturnBack").value = s.costReturnBack || "0";
+      $("penalty").value = s.penalty || "0";
+      $("liveRate").value = s.liveRate || 0;
+      $("jjbRate").value = s.jjbRate;
+      retSlider.value = s.returnRate || 3; $("retVal").innerText = s.returnRate || 3;
+      $("refundQuickRate").value = s.refundQuickRate || "0";
+      adSlider.value = s.adCost || 3; $("adVal").innerText = s.adCost || 3;
+      $("customRateWrap").style.display = s.rateSel === "custom" ? "block" : "none";
+      calcSingle();
+      switchTab("single");
+      showToast("载入方案成功");
+    } else if (act === "loadA") {
+      // 载入到AB对比的A组
+      $("caPriceA").value = s.price;
+      $("caGoodsA").value = s.costGoods;
+      $("caShipA").value = s.costShip;
+      $("caRateA").value = s.rateSel === "custom" ? s.customRate : s.rateSel;
+      $("caAdA").value = s.adCost;
+      switchTab("compare");
+      showToast("已载入A组");
+    } else if (act === "loadB") {
+      // 载入到AB对比的B组
+      $("caPriceB").value = s.price;
+      $("caGoodsB").value = s.costGoods;
+      $("caShipB").value = s.costShip;
+      $("caRateB").value = s.rateSel === "custom" ? s.customRate : s.rateSel;
+      $("caAdB").value = s.adCost;
+      switchTab("compare");
+      showToast("已载入B组");
+    } else if (act === "copy") {
+      arr.splice(idx + 1, 0, { ...s, name: s.name + " 副本" });
+      lsSet("pddSchemes", arr); renderSchemes(); showToast("已复制方案");
+    } else if (act === "rename") {
+      const newName = prompt("新方案名称：", s.name);
+      if (newName && newName.trim()) { arr[idx].name = newName.trim(); lsSet("pddSchemes", arr); renderSchemes(); }
+    } else if (act === "del") {
+      arr.splice(idx, 1); lsSet("pddSchemes", arr); renderSchemes(); showToast("已删除");
+    }
+  });
+}
+
+/* 批量调价：展开面板 */
+$("batchAdjust").onclick = () => {
+  const list = lsGet("pddSchemes");
+  if (list.length === 0) return showToast("暂无方案");
+  $("batchPanel").style.display = "block";
+  $("bjPct").focus();
+};
+$("bjCancel").onclick = () => { $("batchPanel").style.display = "none"; };
+$("bjApply").onclick = () => {
+  const list = lsGet("pddSchemes");
+  if (list.length === 0) return showToast("暂无方案");
+  const v = parseFloat($("bjPct").value);
+  if (isNaN(v) || v === 0) return showToast("请输入非零百分比");
+  const doCost = $("bjCost").checked;
+  const doShip = $("bjShip").checked;
+  const doAd = $("bjAd").checked;
+  if (!doCost && !doShip && !doAd) return showToast("至少勾选一项");
+  list.forEach(s => {
+    if (doCost) s.costGoods = (Number(s.costGoods) * (1 + v / 100)).toFixed(2);
+    if (doShip) s.costShip = (Number(s.costShip) * (1 + v / 100)).toFixed(2);
+    if (doAd) s.adCost = (Number(s.adCost || 0) * (1 + v / 100)).toFixed(2);
+  });
+  lsSet("pddSchemes", list);
+  renderSchemes();
+  const fields = [doCost && "成本", doShip && "快递", doAd && "广告"].filter(Boolean).join("/");
+  showToast(`已${v > 0 ? "上涨" : "下降"} ${Math.abs(v)}%（${fields}）`);
+  $("batchPanel").style.display = "none";
+};
+
+/* 复制全部方案为文本（发微信） */
+$("copyAllText").onclick = () => {
+  const list = lsGet("pddSchemes");
+  if (list.length === 0) return showToast("暂无方案");
+  const date = new Date().toLocaleDateString();
+  let txt = `【SKU 投产表 ${date}】\n`;
+  list.forEach((s, i) => {
+    const m = schemeMetrics(s);
+    const platName = PLATFORMS[s.platform] ? PLATFORMS[s.platform].name : "拼多多";
+    const profitStr = m.profit >= 0 ? `+${m.profit.toFixed(2)}` : m.profit.toFixed(2);
+    txt += `${i + 1}. ${s.name} [${platName}] 售价${s.price} 成本${s.costGoods} 保本ROAS${m.roas.toFixed(2)} 利润${profitStr}\n`;
+  });
+  navigator.clipboard.writeText(txt);
+  showToast("全部方案文本已复制");
+};
+
+/* 导出 CSV */
+$("exportSchCsv").onclick = () => {
+  const list = lsGet("pddSchemes");
+  if (list.length === 0) return showToast("暂无方案可导出");
+  let csv = "方案名称,平台,售价,券后价,货品成本,快递包装,保本ROAS,单条利润\n";
+  list.forEach(s => {
+    const m = schemeMetrics(s);
+    const netSale = Number(s.price) - Number(s.coupon);
+    csv += `${s.name},${PLATFORMS[s.platform] ? PLATFORMS[s.platform].name : "拼多多"},${s.price},${netSale},${s.costGoods},${s.costShip},${m.roas.toFixed(2)},${m.profit.toFixed(2)}\n`;
+  });
+  const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "SKU保本投产表.csv"; a.click();
+  URL.revokeObjectURL(url);
+  showToast("CSV 文件已导出");
+};
+
+$("clearAllSch").onclick = () => {
+  if (confirm("确定清空全部 SKU 方案？")) {
+    lsSet("pddSchemes", []); renderSchemes(); showToast("全部清空");
+  }
+};
+
+/* ============ 历史记录 ============ */
+function saveHistory(item) {
+  let h = lsGet("pddHist");
+  h.unshift({ time: new Date().toLocaleString(), ...item });
+  if (h.length > 100) h.length = 100;
+  lsSet("pddHist", h);
+  renderHist();
+}
+function renderHist(filter = "") {
+  let h = lsGet("pddHist");
+  // 更新统计
+  const allWin = h.filter(x => Number(x.profit) >= 0).length;
+  const allLose = h.length - allWin;
+  $("histTotal").innerText = h.length;
+  $("histWin").innerText = allWin;
+  $("histLose").innerText = allLose;
+  // 筛选
+  if (filter) h = h.filter(x => (x.type || "").includes(filter) || (x.profit || "").includes(filter));
+  const box = $("historyList");
+  box.innerHTML = "";
+  if (h.length === 0) { box.innerHTML = '<div class="empty-state">暂无历史记录</div>'; return; }
+  h.forEach((x, i) => {
+    const realIdx = lsGet("pddHist").indexOf(x);
+    const div = document.createElement("div");
+    div.className = "history-item";
+    div.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+    div.innerHTML = `<div style="flex:1;min-width:0;">
+      <div class="history-time">${x.time}</div>
+      ${x.type}｜实付:${x.netSale}｜保本ROAS:${x.beRoasNet}｜盈亏:${x.profit}
+    </div>
+    <button class="hist-del" data-idx="${realIdx}" style="padding:6px 10px;border:none;border-radius:6px;background:#fee2e2;color:#dc2626;font-size:12px;cursor:pointer;margin-left:8px;flex-shrink:0;">删除</button>`;
+    box.appendChild(div);
+  });
+  // 绑定删除按钮
+  box.querySelectorAll(".hist-del").forEach(btn => {
+    btn.onclick = () => {
+      const idx = parseInt(btn.dataset.idx);
+      const all = lsGet("pddHist");
+      all.splice(idx, 1);
+      lsSet("pddHist", all);
+      renderHist($("histSearch").value);
+      showToast("已删除");
+    };
+  });
+}
+$("clearHis").onclick = () => {
+  if (confirm("清空历史记录？")) { lsSet("pddHist", []); renderHist(); showToast("历史清空"); }
+};
+$("histSearch").oninput = (e) => renderHist(e.target.value);
+$("exportHis").onclick = () => {
+  const txt = lsGet("pddHist").map(x => `${x.time},${x.type},${x.netSale},${x.beRoas},${x.beRoasNet},${x.profit}`).join("\n");
+  navigator.clipboard.writeText(txt);
+  showToast("历史已复制到剪贴板");
+};
+
+/* ============ 生成结果长图（Canvas） ============ */
+function genResultImage() {
+  if (!lastCalc) return;
+  const c = lastCalc;
+  const pPrice = Number($("promoPrice").value) || 0;
+  const hasPromo = pPrice > 0;
+  const W = 750;
+  const H = hasPromo ? 1380 : 1180;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  const isDark = document.documentElement.classList.contains("dark");
+  const bg = isDark ? "#1e293b" : "#ffffff";
+  const text = isDark ? "#f1f5f9" : "#1a1f36";
+  const sub = isDark ? "#94a3b8" : "#64748b";
+  const cardBg = isDark ? "#0f172a" : "#f8fafc";
+  const primary = "#3b82f6", success = "#10b981", danger = "#ef4444", warning = "#f59e0b", purple = "#8b5cf6";
+
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  // 顶部渐变条
+  const grad = ctx.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, "#3b82f6");
+  grad.addColorStop(0.5, "#6366f1");
+  grad.addColorStop(1, "#8b5cf6");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, 8);
+
+  let y = 50;
+  ctx.fillStyle = text;
+  ctx.font = "bold 32px -apple-system, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("投产测算结果", 40, y);
+  y += 38;
+  ctx.fillStyle = sub;
+  ctx.font = "14px -apple-system, sans-serif";
+  ctx.fillText(`${c.platform} · ${c.name} · ${new Date().toLocaleString()}`, 40, y);
+  y += 30;
+
+  const metrics = [
+    { label: "保本投产 ROAS", val: c.beRoasNet.toFixed(2), color: primary, sub: "净成交口径" },
+    { label: "单品净利润", val: c.profit.toFixed(2) + " 元", color: c.profit >= 0 ? success : danger, sub: "元 / 单" },
+    { label: "毛利率", val: (c.grossRate * 100).toFixed(2) + "%", color: primary, sub: "扣平台扣点" },
+    { label: "广告占比", val: (c.adRatio * 100).toFixed(2) + "%", color: warning, sub: "营收占比" }
+  ];
+  const mW = (W - 80 - 20) / 2, mH = 120;
+  metrics.forEach((m, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = 40 + col * (mW + 20);
+    const yy = y + row * (mH + 14);
+    // 卡片阴影
+    ctx.fillStyle = "rgba(0,0,0,0.05)";
+    roundRect(ctx, x + 2, yy + 3, mW, mH, 16); ctx.fill();
+    ctx.fillStyle = cardBg;
+    roundRect(ctx, x, yy, mW, mH, 16); ctx.fill();
+    // 左侧彩色条
+    ctx.fillStyle = m.color;
+    roundRect(ctx, x, yy, 4, mH, 2); ctx.fill();
+    ctx.fillStyle = sub; ctx.font = "13px -apple-system, sans-serif";
+    ctx.fillText(m.label, x + 20, yy + 30);
+    ctx.fillStyle = m.color; ctx.font = "bold 36px -apple-system, sans-serif";
+    ctx.fillText(m.val, x + 20, yy + 78);
+    ctx.fillStyle = sub; ctx.font = "12px -apple-system, sans-serif";
+    ctx.fillText(m.sub, x + 20, yy + 100);
+  });
+  y += 2 * (mH + 14) + 10;
+
+  // ROAS 档位
+  const optLine = c.beRoasNet * 1.05, greatLine = c.beRoasNet * 1.2;
+  ctx.fillStyle = cardBg; roundRect(ctx, 40, y, W - 80, 130, 12); ctx.fill();
+  ctx.fillStyle = text; ctx.font = "bold 16px -apple-system, sans-serif";
+  ctx.fillText("投产档位对照", 56, y + 30);
+  const barX = 56, barW = W - 112, barY = y + 50, barH = 22;
+  const maxS = Math.max(greatLine * 1.3, 1);
+  const segLossW = c.beRoasNet / maxS * barW;
+  const segBeW = (optLine - c.beRoasNet) / maxS * barW;
+  const segOptW = (greatLine - optLine) / maxS * barW;
+  ctx.fillStyle = danger; ctx.fillRect(barX, barY, Math.max(0, segLossW), barH);
+  ctx.fillStyle = warning; ctx.fillRect(barX + segLossW, barY, segBeW, barH);
+  ctx.fillStyle = primary; ctx.fillRect(barX + segLossW + segBeW, barY, segOptW, barH);
+  ctx.fillStyle = success; ctx.fillRect(barX + segLossW + segBeW + segOptW, barY, barW - segLossW - segBeW - segOptW, barH);
+  if (c.realRoas > 0) {
+    const mx = barX + Math.min(1, c.realRoas / maxS) * barW;
+    ctx.fillStyle = text; ctx.fillRect(mx - 1.5, barY - 6, 3, barH + 12);
+  }
+  ctx.fillStyle = sub; ctx.font = "11px -apple-system, sans-serif";
+  ctx.fillText(`保本 ${c.beRoasNet.toFixed(2)}`, barX, barY + 44);
+  ctx.fillText(`优化 ${optLine.toFixed(2)}`, barX + segLossW, barY + 44);
+  ctx.fillText(`优质 ${greatLine.toFixed(2)}`, barX + segLossW + segBeW, barY + 44);
+  ctx.fillText(`实际投产 ${c.realRoas > 0 ? c.realRoas.toFixed(2) : "未填写"}`, barX, barY + 64);
+  y += 150;
+
+  // 成本明细
+  ctx.fillStyle = cardBg; roundRect(ctx, 40, y, W - 80, 150, 12); ctx.fill();
+  ctx.fillStyle = text; ctx.font = "bold 16px -apple-system, sans-serif";
+  ctx.fillText("成本明细（元/单）", 56, y + 30);
+  const costLines = [
+    ["货品成本", c.goods, primary],
+    ["快递包装", c.ship, success],
+    ["平台扣点", c.fee, warning],
+    ["广告花费", c.ad, danger],
+    ["退货损耗", c.lossRetBack, purple]
+  ];
+  costLines.forEach((it, i) => {
+    const yy = y + 58 + i * 20;
+    ctx.fillStyle = sub; ctx.font = "13px -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(it[0], 56, yy);
+    ctx.fillStyle = it[2];
+    ctx.textAlign = "right";
+    ctx.fillText(it[1].toFixed(2) + " 元", W - 56, yy);
+  });
+  ctx.textAlign = "left";
+  y += 170;
+
+  // 活动价测算（如果填了）
+  if (hasPromo && lastCalc) {
+    const pCoupon = Number($("promoCoupon").value) || 0;
+    const pExtraRate = (Number($("promoExtraRate").value) || 0) / 100;
+    const pAd = Number($("promoAd").value) || 0;
+    const pNet = pPrice - pCoupon;
+    const pRate = (c.ratePct / 100) + pExtraRate;
+    const pFee = pNet * pRate;
+    const pLive = pNet * (c.livePct / 100);
+    const pJjb = pNet * (c.jjbPct / 100);
+    const pRet = c.retPct / 100;
+    const pLossGoods = pNet * pRet;
+    const pRetBack = Number($("costReturnBack").value) || 0;
+    const pLossRetBack = pRetBack * pRet;
+    const pOut = c.totalFixed + pFee + pJjb + pLive + pAd + pLossGoods + pLossRetBack;
+    const pBe = pOut > 0 ? pNet / pOut : 0;
+    const pProfit = pNet - pOut;
+    ctx.fillStyle = cardBg; roundRect(ctx, 40, y, W - 80, 130, 12); ctx.fill();
+    ctx.fillStyle = purple; ctx.font = "bold 16px -apple-system, sans-serif";
+    ctx.fillText("⚡ 活动期专项测算", 56, y + 30);
+    ctx.fillStyle = sub; ctx.font = "13px -apple-system, sans-serif";
+    ctx.fillText(`活动价 ${pPrice} 元（券后 ${pNet.toFixed(2)}）`, 56, y + 56);
+    ctx.fillStyle = text; ctx.font = "bold 20px -apple-system, sans-serif";
+    ctx.fillText(`保本 ROAS：${pBe.toFixed(2)}`, 56, y + 88);
+    ctx.fillStyle = pProfit >= 0 ? success : danger;
+    ctx.fillText(`单条利润：${pProfit.toFixed(2)} 元`, 400, y + 88);
+    ctx.fillStyle = sub; ctx.font = "12px -apple-system, sans-serif";
+    ctx.fillText(`活动额外扣点 ${(pExtraRate * 100).toFixed(1)}% · 活动广告费 ${pAd.toFixed(2)} 元`, 56, y + 112);
+    y += 150;
+  }
+
+  // 建议
+  ctx.fillStyle = c.profit >= 0 ? success : danger;
+  roundRect(ctx, 40, y, W - 80, 70, 12); ctx.fill();
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 15px -apple-system, sans-serif";
+  ctx.fillText(c.profit >= 0 ? "✅ 当前可盈利，建议投产不低于保本线 5% 以上" : "❌ 当前亏损，优先压广告费、退货率或提价", 56, y + 30);
+  ctx.font = "13px -apple-system, sans-serif";
+  ctx.fillText(`推荐目标投产：${(c.beRoasNet * 1.05).toFixed(2)}（预留 5% 安全缓冲）`, 56, y + 54);
+
+  ctx.fillStyle = sub; ctx.font = "11px -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("多平台投产计算器 Pro 生成", W / 2, H - 24);
+
+  canvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `投产测算_${c.name}_${Date.now()}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("结果长图已生成下载");
+  }, "image/png");
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+$("genImage").onclick = genResultImage;
+
+/* ============ 移动端底部栏 ============ */
+$("bbReset").onclick = () => { switchTab("single"); doReset(); };
+$("bbSave").onclick = () => { switchTab("single"); $("saveSch").click(); };
+// 更多操作弹窗
+$("bbMore").onclick = () => {
+  const sheet = $("moreSheet");
+  sheet.style.display = "block";
+  setTimeout(() => sheet.style.transform = "translateY(0)", 10);
+};
+$("bbCloseMore").onclick = () => {
+  const sheet = $("moreSheet");
+  sheet.style.transform = "translateY(100%)";
+  setTimeout(() => sheet.style.display = "none", 300);
+};
+$("bbImage").onclick = () => { $("bbCloseMore").click(); switchTab("single"); genResultImage(); };
+$("bbCopy").onclick = () => { $("bbCloseMore").click(); switchTab("single"); $("copyRes").click(); };
+
+/* ============ 快捷键 ============ */
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const k = e.key.toLowerCase();
+  if (k === "s") { e.preventDefault(); $("saveSch").click(); }
+  else if (k === "r") { e.preventDefault(); doReset(); }
+  else if (k === "c") {
+    // 焦点在输入框/文本域时，让浏览器正常复制选中文字，不拦截
+    const ae = document.activeElement;
+    const inInput = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA");
+    if (inInput) return;
+    const sel = window.getSelection().toString();
+    if (!sel) { e.preventDefault(); $("copyRes").click(); }
+  }
+});
+
+/* ============ 数据备份 / 导入 ============ */
+$("exportData").onclick = () => {
+  const data = {
+    version: 1,
+    exportTime: new Date().toISOString(),
+    schemes: lsGet("pddSchemes"),
+    history: lsGet("pddHist")
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `投产计算器备份_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("备份文件已导出");
+};
+$("importData").onclick = () => $("importFile").click();
+$("importFile").onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.schemes) lsSet("pddSchemes", data.schemes);
+      if (data.history) lsSet("pddHist", data.history);
+      renderSchemes(); renderHist();
+      showToast("数据导入成功");
+    } catch (err) {
+      showToast("导入失败：文件格式错误");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+};
+
+/* ============ 数字输入框上下箭头微调 ============ */
+document.addEventListener("keydown", e => {
+  const ae = document.activeElement;
+  if (!ae || ae.tagName !== "INPUT" || ae.type !== "number") return;
+  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+  // 只在未同时按 Ctrl/Shift 时微调，避免和浏览器缩放冲突
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  const step = parseFloat(ae.step) || 1;
+  const cur = parseFloat(ae.value) || 0;
+  const next = e.key === "ArrowUp" ? cur + step : cur - step;
+  ae.value = Math.round(next * 100) / 100;
+  ae.dispatchEvent(new Event("input"));
+});
+
+/* ============ 自动保存/恢复上次参数 ============ */
+const AUTO_SAVE_KEY = "td_calculator_auto_save";
+function saveParams() {
+  const params = {
+    schName: $("schName").value,
+    price: $("price").value,
+    coupon: $("coupon").value,
+    costGoods: $("costGoods").value,
+    costShip: $("costShip").value,
+    insurance: $("insurance").value,
+    overhead: $("overhead").value,
+    costReturnBack: $("costReturnBack").value,
+    penalty: $("penalty").value,
+    liveRate: $("liveRate").value,
+    jjbRate: $("jjbRate").value,
+    returnRate: retSlider.value,
+    adCost: adSlider.value,
+    refundQuickRate: $("refundQuickRate").value,
+    curPlatform: curPlatform,
+    realRoas: $("realRoas").value
+  };
+  try { localStorage.setItem(AUTO_SAVE_KEY, JSON.stringify(params)); } catch(e) {}
+}
+function loadParams() {
+  try {
+    const raw = localStorage.getItem(AUTO_SAVE_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (p.schName) $("schName").value = p.schName;
+    if (p.price) $("price").value = p.price;
+    if (p.coupon !== undefined) $("coupon").value = p.coupon;
+    if (p.costGoods) $("costGoods").value = p.costGoods;
+    if (p.costShip) $("costShip").value = p.costShip;
+    if (p.insurance !== undefined) $("insurance").value = p.insurance;
+    if (p.overhead !== undefined) $("overhead").value = p.overhead;
+    if (p.costReturnBack !== undefined) $("costReturnBack").value = p.costReturnBack;
+    if (p.penalty !== undefined) $("penalty").value = p.penalty;
+    if (p.liveRate !== undefined) $("liveRate").value = p.liveRate;
+    if (p.jjbRate !== undefined) $("jjbRate").value = p.jjbRate;
+    if (p.returnRate !== undefined) retSlider.value = p.returnRate;
+    if (p.adCost !== undefined) adSlider.value = p.adCost;
+    if (p.refundQuickRate !== undefined) $("refundQuickRate").value = p.refundQuickRate;
+    if (p.realRoas !== undefined) $("realRoas").value = p.realRoas;
+    if (p.curPlatform && PLATFORMS[p.curPlatform]) {
+      curPlatform = p.curPlatform;
+      // 更新平台按钮激活态
+      document.querySelectorAll("[data-platform]").forEach(b => {
+        b.classList.toggle("active", b.dataset.platform === curPlatform);
+      });
+      rebuildRateOptions(PLATFORMS[curPlatform]);
+    }
+  } catch(e) {}
+}
+// 监听输入自动保存
+document.querySelectorAll("input, select").forEach(el => {
+  el.addEventListener("input", () => {
+    if (window._autoSaveTimer) clearTimeout(window._autoSaveTimer);
+    window._autoSaveTimer = setTimeout(saveParams, 500);
+  });
+});
+// 页面加载时恢复
+loadParams();
+
+/* ============ 初始化 ============ */
+rebuildRateOptions(PLATFORMS[curPlatform]);
+updateFormByPlatform();
+// 按平台显示/隐藏模板按钮
+document.querySelectorAll(".template-btn[data-tpl]").forEach(tplBtn => {
+  const plat = tplBtn.dataset.plat;
+  if (plat === "all" || plat === curPlatform) {
+    tplBtn.style.display = "";
+  } else {
+    tplBtn.style.display = "none";
+  }
+});
+renderSchemes();
+renderHist();
+calcSingle();
+calcBid();
+calcTarget();
+calcPlan();
+calcCompare();
+// 自动聚焦到售价输入框
+setTimeout(() => { const priceInput = $("price"); if (priceInput) priceInput.focus(); }, 100);
+</script>
+</body>
+</html>
