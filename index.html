@@ -2000,109 +2000,110 @@ $("bbShare").onclick = () => { $("bbCloseMore").click(); switchTab("single"); do
 })();
 
 /* ============ 激活验证 ============ */
-(function() {
-  const ACTIVATED_KEY = "td_calculator_activated";
-  const TRIES_KEY = "td_calculator_tries";
-  const MAX_TRIES = 3;
-  const VALID_CODES = [
-    "TD-8888-2024", "TD-6666-2024", "TD-9999-2024", "TD-5201-314",
-    "TD-1111-2024", "TD-2222-2024", "TD-3333-2024", "TD-7777-2024",
-    "TD-1234-5678", "TD-8888-6666"
-  ];
-  
-  const overlay = document.getElementById("activOverlay");
-  const msg = document.getElementById("activMsg");
-  
-  function isActivated() {
-    try {
-      if (localStorage.getItem(ACTIVATED_KEY) === "true") return true;
-      if (document.cookie.includes(ACTIVATED_KEY + "=true")) return true;
-      return false;
-    } catch(e) { return false; }
+(async function() {
+  const endpoint = "https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/roas-activation";
+  const legacyKey = "td_calculator_activated";
+  const browserKey = "roas_activation_browser";
+  const triesKey = "td_calculator_tries";
+  const maxTries = 3;
+  const overlay = $("activOverlay");
+  const message = $("activMsg");
+  const activate = $("activBtn");
+  const trial = $("trialBtn");
+
+  function read(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
   }
-  function setActivated() {
-    try {
-      localStorage.setItem(ACTIVATED_KEY, "true");
-      document.cookie = ACTIVATED_KEY + "=true;path=/;max-age=31536000";
-    } catch(e) {}
+
+  function cookie(key) {
+    return document.cookie.split(";").map(part => part.trim())
+      .find(part => part.startsWith(key + "="))?.slice(key.length + 1);
   }
-  function getTries() {
+
+  function tries() {
+    return Number(read(triesKey) || cookie(triesKey)) || 0;
+  }
+
+  async function check(browser, code) {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({browser, code}),
+    });
+    if (response.status === 400 || response.status === 409) return false;
+    if (!response.ok) throw new Error("Activation service unavailable");
+    return (await response.json()).ok === true;
+  }
+
+  activate.onclick = async () => {
+    const code = $("activCode").value.trim().toUpperCase();
+    if (!code) { message.innerText = "请输入激活码"; return; }
+    activate.disabled = true;
+    message.innerText = "正在验证…";
     try {
-      let t = parseInt(localStorage.getItem(TRIES_KEY) || "0");
-      if (t === 0) {
-        const m = document.cookie.match(/td_calculator_tries=(\d+)/);
-        if (m) t = parseInt(m[1]);
+      let browser = read(browserKey);
+      if (!browser) {
+        browser = Array.from(crypto.getRandomValues(new Uint8Array(32)),
+          byte => byte.toString(16).padStart(2, "0")).join("");
+        localStorage.setItem(browserKey, browser);
       }
-      return t;
-    } catch(e) { return 0; }
-  }
-  function incTries() {
-    try {
-      const t = getTries() + 1;
-      localStorage.setItem(TRIES_KEY, String(t));
-      document.cookie = TRIES_KEY + "=" + t + ";path=/;max-age=2592000";
-    } catch(e) {}
-  }
-  function show() { overlay.style.display = "flex"; }
-  function hide() { overlay.style.display = "none"; }
-  
-  // 激活按钮
-  document.getElementById("activBtn").onclick = function() {
-    const code = document.getElementById("activCode").value.trim().toUpperCase();
-    if (!code) { msg.innerText = "请输入激活码"; return; }
-    if (VALID_CODES.includes(code)) {
-      setActivated();
-      // 生成带激活状态的链接，方便用户收藏
-      const shareUrl = location.origin + location.pathname + "#activated=true&code=" + code;
-      try { navigator.clipboard.writeText(shareUrl); } catch(e) {}
-      hide();
-      showToast("激活成功！链接已复制，请到微信收藏打开，下次免激活");
-    } else {
-      msg.innerText = "激活码无效，请检查后重试";
+      if (await check(browser, code)) {
+        overlay.style.display = "none";
+        showToast("激活成功，下次请继续用当前浏览器打开");
+      } else {
+        message.innerText = "激活码无效或已被使用";
+      }
+    } catch {
+      message.innerText = "无法验证激活。请确认网络正常，且浏览器允许保存网站数据后重试。";
+    } finally {
+      activate.disabled = false;
     }
   };
-  
-  // 试用按钮
-  document.getElementById("trialBtn").onclick = function() {
-    incTries();
-    hide();
-    showToast("试用中，剩余 " + (MAX_TRIES - getTries()) + " 次");
+
+  trial.onclick = () => {
+    const used = tries() + 1;
+    if (used > maxTries) return;
+    try { localStorage.setItem(triesKey, String(used)); } catch {}
+    document.cookie = triesKey + "=" + used + ";path=/;max-age=2592000;SameSite=Lax";
+    overlay.style.display = "none";
+    showToast("试用中，剩余 " + (maxTries - used) + " 次");
   };
-  
-  // 回车触发激活
-  document.getElementById("activCode").addEventListener("keydown", function(e) {
-    if (e.key === "Enter") document.getElementById("activBtn").click();
+
+  $("activCode").addEventListener("keydown", event => {
+    if (event.key === "Enter") activate.click();
   });
-  
-  // 从 URL hash 读取激活状态（收藏链接法）
-  (function() {
-    if (!location.hash) return;
-    const params = new URLSearchParams(location.hash.slice(1));
-    if (params.get("activated") === "true" && params.get("code")) {
-      const code = params.get("code").toUpperCase();
-      if (VALID_CODES.includes(code)) {
-        setActivated();
+
+  if (read(legacyKey) === "true" || cookie(legacyKey) === "true") return;
+
+  overlay.style.display = "flex";
+  trial.style.display = "none";
+  $("trialBox").style.display = "none";
+  const browser = read(browserKey);
+  if (browser) {
+    activate.disabled = true;
+    message.innerText = "正在检查激活状态…";
+    try {
+      if (await check(browser)) {
+        overlay.style.display = "none";
+        return;
       }
+      message.innerText = "";
+    } catch {
+      message.innerText = "暂时无法验证激活状态，请检查网络后重新打开。";
+    } finally {
+      activate.disabled = false;
     }
-  })();
-  
-  // 未激活时显示弹窗
-  if (!isActivated()) {
-    const tries = getTries();
-    if (tries < MAX_TRIES) {
-      // 还有试用次数
-      document.getElementById("trialBox").style.display = "block";
-      document.getElementById("trialText").innerText = `🎁 免费试用（剩余 ${MAX_TRIES - tries} 次）`;
-      document.getElementById("trialBtn").style.display = "block";
-      document.getElementById("trialBtn").innerText = `免费试用（剩余 ${MAX_TRIES - tries} 次）`;
-      document.getElementById("activSubtitle").innerText = "试用期间可正常计算，激活后永久使用";
-    } else {
-      // 试用次数用完
-      document.getElementById("trialBox").style.display = "none";
-      document.getElementById("trialBtn").style.display = "none";
-      document.getElementById("activSubtitle").innerText = "试用次数已用完，请输入激活码";
-    }
-    show();
+  }
+
+  const remaining = maxTries - tries();
+  if (remaining > 0) {
+    $("trialBox").style.display = "block";
+    $("trialText").innerText = "🎁 免费试用（剩余 " + remaining + " 次）";
+    trial.style.display = "block";
+    trial.innerText = "免费试用（剩余 " + remaining + " 次）";
+    $("activSubtitle").innerText = "输入一次性激活码，激活当前浏览器";
+  } else {
+    $("activSubtitle").innerText = "试用次数已用完，请输入一次性激活码";
   }
 })();
 
