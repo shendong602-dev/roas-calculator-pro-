@@ -491,6 +491,11 @@ html.dark .advice-box.danger { color: #fecaca; }
 .slider-wrap #returnRate::-moz-range-thumb { width: 17px; height: 17px; cursor: grab; }
 .slider-wrap #returnRate:active::-webkit-slider-thumb { cursor: grabbing; }
 .slider-wrap #returnRate:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
+
+.meter-amounts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; color: var(--text-secondary); }
+#meterNet[data-outcome="loss"] { color: var(--danger); }
+#meterNet[data-outcome="gain"] { color: var(--success); }
+@media (max-width: 640px) { .meter-amounts { flex-basis: 100%; justify-content: flex-start; font-size: .8125rem; } }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -526,7 +531,7 @@ html.dark .advice-box.danger { color: #fecaca; }
     <h1><span class="logo">📊</span>多平台投产计算器 Pro</h1>
     <div class="header-actions">
       <div class="meter-contact">
-        <strong>中国态势&amp;智慧决策</strong>
+        <strong>中国电商&amp;智慧决策</strong>
         <span>开发者微信：<b>yueshen0413</b></span>
         <small>请购买正版，感谢您的支持</small>
       </div>
@@ -597,7 +602,7 @@ html.dark .advice-box.danger { color: #fecaca; }
       </div>
 
       <section class="meter-module">
-        <div class="meter-heading"><strong>单单成本结构透视</strong><span id="meterMargin">—</span></div>
+        <div class="meter-heading"><strong>单单成本结构透视</strong><div class="meter-amounts"><span id="meterMargin">—</span><span id="meterAdAmount" hidden></span><strong id="meterNet" hidden></strong></div></div>
         <div class="meter-cost-track" aria-hidden="true"><span id="barGoods" style="--cost-color:#22cfe2"></span><span id="barShip" style="--cost-color:#a78bfa"></span><span id="barFee" style="--cost-color:#fbbf24"></span><span id="barAd" style="--cost-color:#a3e635"></span><span id="barRet" style="--cost-color:#fb7185"></span></div>
         <div class="meter-cost-legend"><span style="--cost-color:#22cfe2">货品 <b id="costGoodsPct">—</b></span><span style="--cost-color:#a78bfa">固定费用 <b id="costShipPct">—</b></span><span style="--cost-color:#fbbf24">扣点与佣金 <b id="costFeePct">—</b></span><span style="--cost-color:#a3e635">广告 <b id="costAdPct">—</b></span><span style="--cost-color:#fb7185">退货费用 <b id="costRetPct">—</b></span></div>
       </section>
@@ -1688,6 +1693,12 @@ function calcSingle(preview = false) {
   animateNumber($("metAdRatio"), adRatio * 100, 2, "%", live);
   $("metProfit").dataset.outcome = profit < 0 ? "loss" : "gain";
   $("meterMargin").innerText = "单件毛利（扣广告前）：" + grossProfit.toFixed(2) + " 元";
+  const amount = $("meterAdAmount");
+  const net = $("meterNet");
+  amount.hidden = net.hidden = !(ad > 0);
+  amount.textContent = "每单广告费：" + ad.toFixed(2) + " 元";
+  net.textContent = "单件净利润：" + profit.toFixed(2) + " 元";
+  net.dataset.outcome = profit < 0 ? "loss" : "gain";
   if (live) return;
 
   const totalCostForBar = totalCostNoAd + ad;
