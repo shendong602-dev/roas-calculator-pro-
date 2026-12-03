@@ -255,7 +255,6 @@ body {
   box-shadow: 0 2px 8px rgba(59,130,246,0.15);
 }
 .compact-mode .adv-row:not(#customRateWrap) { display: none !important; }
-#toggleSimple[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: white; }
 .template-btn.active:hover { filter: brightness(1.05); transform: translateY(-1px); }
 
 .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
@@ -1423,6 +1422,7 @@ let simpleMode = false;
 $("toggleSimple").onclick = () => {
   simpleMode = !simpleMode;
   $("toggleSimple").setAttribute("aria-pressed", String(simpleMode));
+  $("toggleSimple").classList.toggle("active", simpleMode);
   document.documentElement.classList.toggle("compact-mode", simpleMode);
   showToast(simpleMode ? "已开启极简模式" : "已显示全部选项");
 };
