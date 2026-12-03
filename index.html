@@ -602,7 +602,7 @@ html.dark .advice-box.danger { color: #fecaca; }
       </div>
 
       <section class="meter-module">
-        <div class="meter-heading"><strong>单单成本结构透视</strong><div class="meter-amounts"><span id="meterMargin">—</span><span id="meterAdAmount" hidden></span><strong id="meterNet" hidden></strong></div></div>
+        <div class="meter-heading"><strong>单单成本结构透视</strong><div class="meter-amounts"><strong id="meterNet">—</strong><span id="meterAdAmount" hidden></span></div></div>
         <div class="meter-cost-track" aria-hidden="true"><span id="barGoods" style="--cost-color:#22cfe2"></span><span id="barShip" style="--cost-color:#a78bfa"></span><span id="barFee" style="--cost-color:#fbbf24"></span><span id="barAd" style="--cost-color:#a3e635"></span><span id="barRet" style="--cost-color:#fb7185"></span></div>
         <div class="meter-cost-legend"><span style="--cost-color:#22cfe2">货品 <b id="costGoodsPct">—</b></span><span style="--cost-color:#a78bfa">固定费用 <b id="costShipPct">—</b></span><span style="--cost-color:#fbbf24">扣点与佣金 <b id="costFeePct">—</b></span><span style="--cost-color:#a3e635">广告 <b id="costAdPct">—</b></span><span style="--cost-color:#fb7185">退货费用 <b id="costRetPct">—</b></span></div>
       </section>
@@ -1692,11 +1692,10 @@ function calcSingle(preview = false) {
   animateNumber($("metGross"), grossRate * 100, 2, "%", live);
   animateNumber($("metAdRatio"), adRatio * 100, 2, "%", live);
   $("metProfit").dataset.outcome = profit < 0 ? "loss" : "gain";
-  $("meterMargin").innerText = "单件毛利（扣广告前）：" + grossProfit.toFixed(2) + " 元";
   const amount = $("meterAdAmount");
   const net = $("meterNet");
-  amount.hidden = net.hidden = !(ad > 0);
-  amount.textContent = "每单广告费：" + ad.toFixed(2) + " 元";
+  amount.hidden = !(ad > 0);
+  amount.textContent = "已扣广告费 " + ad.toFixed(2) + " 元/单";
   net.textContent = "单件净利润：" + profit.toFixed(2) + " 元";
   net.dataset.outcome = profit < 0 ? "loss" : "gain";
   if (live) return;
