@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ROAS OS — 3D 全息多平台投产计算器 Pro</title>
+  <title>ROAS OS — 星际全息多平台投产计算器 Pro</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -13,564 +13,523 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-void: #03050a;
-      --neon-lime: #a3e635;
-      --neon-cyan: #22d3ee;
-      --neon-violet: #a855f7;
-      --neon-rose: #fb7185;
-      --neon-amber: #fbbf24;
+      --bg-void: #02040a;
+      --glass-bg: rgba(10, 15, 28, 0.74);
+      --glass-border: rgba(148, 163, 184, 0.14);
+      --cyan: #38bdf8;
+      --mint: #34d399;
+      --violet: #a78bfa;
+      --amber: #fbbf24;
+      --rose: #fb7185;
     }
+    * { box-sizing: border-box; }
     body {
+      margin: 0;
       background-color: var(--bg-void);
       color: #e2e8f0;
-      background-image:
-        radial-gradient(75% 45% at 50% -12%, rgba(34, 211, 238, 0.16), transparent 60%),
-        radial-gradient(45% 38% at 92% 8%, rgba(168, 85, 247, 0.14), transparent 55%),
-        radial-gradient(40% 35% at 8% 88%, rgba(163, 230, 53, 0.10), transparent 55%),
-        linear-gradient(rgba(34, 211, 238, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(34, 211, 238, 0.035) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
       font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    }
-    body.lite-mode {
-      background-image: none;
-    }
-    body.lite-mode .holo-shimmer::before,
-    body.lite-mode .pulse-dot {
-      animation: none !important;
-    }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    .holo-panel {
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      background: linear-gradient(155deg, rgba(15, 23, 42, 0.78) 0%, rgba(7, 11, 22, 0.9) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px rgba(255, 255, 255, 0.07);
-      position: relative;
-    }
-    .holo-shimmer {
-      overflow: hidden;
-    }
-    .holo-shimmer::before {
-      content: "";
-      pointer-events: none;
-      position: absolute;
-      top: 0;
-      left: -60%;
-      width: 55%;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #22d3ee, #a3e635, transparent);
-      animation: topSweep 6s ease-in-out infinite;
-    }
-    @keyframes topSweep {
-      0% { opacity: 0; left: -55%; }
-      20% { opacity: 1; }
-      80% { opacity: 1; }
-      100% { opacity: 0; left: 115%; }
-    }
-    .reticle {
-      position: relative;
-    }
-    .reticle::after {
-      content: "";
-      position: absolute;
-      inset: -1px;
-      border-radius: inherit;
-      pointer-events: none;
-      opacity: 0.72;
       background-image:
-        linear-gradient(90deg, #22d3ee 2px, transparent 2px),
-        linear-gradient(#22d3ee 2px, transparent 2px),
-        linear-gradient(270deg, #a3e635 2px, transparent 2px),
-        linear-gradient(#a3e635 2px, transparent 2px),
-        linear-gradient(90deg, #a855f7 2px, transparent 2px),
-        linear-gradient(0deg, #a855f7 2px, transparent 2px),
-        linear-gradient(270deg, #22d3ee 2px, transparent 2px),
-        linear-gradient(0deg, #22d3ee 2px, transparent 2px);
-      background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
-      background-size: 14px 14px;
-      background-repeat: no-repeat;
+        radial-gradient(60% 40% at 18% 0%, rgba(56, 189, 248, 0.10), transparent 65%),
+        radial-gradient(50% 35% at 85% 5%, rgba(139, 92, 246, 0.10), transparent 65%);
     }
-    .nav-btn {
-      border-left: 2px solid transparent;
-      transition: all 0.18s ease;
+    body.lite-mode { background-image: none; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
-    .nav-btn:hover {
+    .hud-pill {
+      background: rgba(4, 8, 18, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .hud-pill:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+      transform: translateY(-1px);
+    }
+    .top-tab {
+      color: #94a3b8;
+      transition: all 0.16s ease;
+    }
+    .top-tab:hover {
       color: #f8fafc;
-      background: rgba(34, 211, 238, 0.08);
+      background: rgba(255, 255, 255, 0.05);
     }
-    .nav-btn.active {
+    .top-tab.active {
       color: #ffffff;
-      background: linear-gradient(90deg, rgba(34, 211, 238, 0.2) 0%, rgba(163, 230, 53, 0.05) 100%);
-      border-left-color: #a3e635;
-      box-shadow: inset 0 0 16px rgba(34, 211, 238, 0.09);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(52, 211, 153, 0.14));
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.16);
     }
-    .neon-cta {
-      color: #03050a;
-      background: linear-gradient(135deg, #a3e635 0%, #22d3ee 100%);
+    .primary-cta {
+      color: #02040a;
+      background: linear-gradient(135deg, #34d399 0%, #38bdf8 100%);
       font-weight: 800;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.28);
       transition: all 0.18s ease;
-      box-shadow: 0 0 20px rgba(34, 211, 238, 0.28);
     }
-    .neon-cta:hover {
+    .primary-cta:hover {
       filter: brightness(1.08);
-      box-shadow: 0 0 26px rgba(163, 230, 53, 0.45);
+      box-shadow: 0 0 32px rgba(52, 211, 153, 0.42);
     }
-    .holo-input {
-      background: rgba(2, 6, 23, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      color: #f8fafc;
-      transition: border-color 0.16s, box-shadow 0.16s;
-    }
-    .holo-input:focus {
-      outline: none;
-      border-color: #22d3ee;
-      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
-    }
-    .plat-pill {
-      transition: all 0.16s ease;
+    .pro-input {
+      background: rgba(2, 6, 18, 0.8);
       border: 1px solid rgba(148, 163, 184, 0.2);
-      background: rgba(15, 23, 42, 0.65);
+      color: #f8fafc;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .plat-pill:hover {
-      border-color: rgba(34, 211, 238, 0.5);
-      color: #fff;
+    .pro-input:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
     }
-    .plat-pill.active {
-      background: linear-gradient(135deg, rgba(34, 211, 238, 0.24), rgba(163, 230, 53, 0.16));
-      border-color: #22d3ee;
-      color: #ffffff;
-      box-shadow: 0 0 14px rgba(34, 211, 238, 0.25);
-    }
-    .tpl-pill {
-      transition: all 0.16s ease;
-      border: 1px solid rgba(148, 163, 184, 0.18);
+    .plat-btn {
+      border: 1px solid rgba(148, 163, 184, 0.16);
       background: rgba(15, 23, 42, 0.55);
+      color: #cbd5e1;
+      transition: all 0.15s ease;
     }
-    .tpl-pill.active {
-      border-color: #a3e635;
-      background: rgba(163, 230, 53, 0.14);
-      color: #d9f99d;
+    .plat-btn:hover { border-color: rgba(56, 189, 248, 0.45); color: #fff; }
+    .plat-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(167, 139, 250, 0.18));
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
     }
-    .compact-mode .adv-field {
-      display: none !important;
+    .tpl-btn {
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(15, 23, 42, 0.45);
+      color: #94a3b8;
+      transition: all 0.15s ease;
     }
-    .pulse-dot {
-      animation: pulseDot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    .tpl-btn:hover { color: #e2e8f0; border-color: rgba(148, 163, 184, 0.32); }
+    .tpl-btn.active {
+      border-color: rgba(52, 211, 153, 0.6);
+      background: rgba(52, 211, 153, 0.14);
+      color: #a7f3d0;
     }
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.8); }
-    }
-    .fade-in {
-      animation: fadeIn 0.22s ease-out;
-    }
+    .compact-mode .adv-field { display: none !important; }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    input[type="range"] {
-      accent-color: #22d3ee;
-    }
+    input[type="range"] { accent-color: #38bdf8; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #03050a; }
+    ::-webkit-scrollbar-track { background: #02040a; }
     ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden text-sm">
+<body class="min-h-screen overflow-x-hidden text-sm selection:bg-sky-500/30 selection:text-white">
 
-  <!-- Mobile Header -->
-  <header class="lg:hidden bg-[#050811]/95 backdrop-blur-xl border-b border-slate-800/80 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
-    <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-lime-400 to-cyan-400 text-slate-950 flex items-center justify-center font-black text-xs">RO</div>
-      <div>
-        <div class="text-[11px] tracking-[0.18em] text-cyan-400 font-bold uppercase">ORBITAL ROAS OS</div>
-        <div class="text-sm font-extrabold text-white leading-tight">多平台投产计算器 Pro</div>
+  <!-- Sleek Floating Top Navigation Bar -->
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-[#02040a]/85 backdrop-blur-2xl">
+    <div class="max-w-[1480px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 via-sky-400 to-violet-500 text-slate-950 flex items-center justify-center font-black shadow-lg shadow-sky-500/20">
+          <i data-lucide="orbit" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold tracking-[0.2em] text-sky-400 uppercase leading-none">ORBITAL ROAS OS</div>
+          <h1 class="text-sm sm:text-base font-extrabold text-white tracking-tight mt-0.5">多平台投产计算器 Pro</h1>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Pills -->
+      <nav id="desktopNav" class="hidden xl:flex items-center gap-1 bg-white/[0.03] border border-white/[0.07] rounded-xl p-1">
+        <button type="button" data-tab="single" class="top-tab active whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="globe-2" class="w-3.5 h-3.5"></i>单品测算
+        </button>
+        <button type="button" data-tab="bid" class="top-tab whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>出价助手
+        </button>
+        <button type="button" data-tab="target" class="top-tab whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="target" class="w-3.5 h-3.5"></i>目标拆解
+        </button>
+        <button type="button" data-tab="plan" class="top-tab whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>投放大盘
+        </button>
+        <button type="button" data-tab="compare" class="top-tab whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="scale" class="w-3.5 h-3.5"></i>AB 对比
+        </button>
+        <button type="button" data-tab="scheme" class="top-tab whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="package" class="w-3.5 h-3.5"></i>方案库
+          <span id="badgeSchemeCount" class="px-1.5 py-0.5 rounded bg-white/10 text-[11px] tabular-nums">0</span>
+        </button>
+        <button type="button" data-tab="history" class="top-tab whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>历史
+          <span id="badgeHistCount" class="px-1.5 py-0.5 rounded bg-white/10 text-[11px] tabular-nums">0</span>
+        </button>
+      </nav>
+
+      <!-- Global Quick Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="toggleLiteBtn" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-sky-300">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>3D 视效</span>
+        </button>
+        <button id="genImgBtn" type="button" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-violet-300">
+          <i data-lucide="image-down" class="w-3.5 h-3.5"></i>生成长图
+        </button>
+        <button id="shareLinkBtn" type="button" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-emerald-300">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>分享链接
+        </button>
+        <button id="copyRoasBtn" type="button" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>复制投产
+        </button>
+        <button id="saveSchemeTopBtn" type="button" class="primary-cta px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
+          <i data-lucide="save" class="w-3.5 h-3.5"></i>保存方案
+        </button>
+        <button id="mobileMenuBtn" type="button" class="xl:hidden p-2 rounded-lg text-slate-300 hover:bg-white/10" aria-label="切换菜单">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
       </div>
     </div>
-    <div class="flex items-center gap-2">
-      <button id="mobileLiteBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/90 text-cyan-300 border border-cyan-500/30">3D 全息</button>
-      <button id="mobileMenuBtn" type="button" class="p-2 rounded-lg text-slate-300 hover:bg-slate-800" aria-label="打开菜单">
-        <i data-lucide="menu" class="w-5 h-5"></i>
-      </button>
+
+    <!-- Mobile / Tablet Nav Drawer -->
+    <div id="mobileNav" class="hidden xl:hidden border-t border-white/10 px-4 py-2.5 bg-[#030612]/95">
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" data-tab="single" class="top-tab active px-3 py-1.5 rounded-lg text-xs font-semibold">单品测算</button>
+        <button type="button" data-tab="bid" class="top-tab px-3 py-1.5 rounded-lg text-xs font-semibold">出价助手</button>
+        <button type="button" data-tab="target" class="top-tab px-3 py-1.5 rounded-lg text-xs font-semibold">目标拆解</button>
+        <button type="button" data-tab="plan" class="top-tab px-3 py-1.5 rounded-lg text-xs font-semibold">投放大盘</button>
+        <button type="button" data-tab="compare" class="top-tab px-3 py-1.5 rounded-lg text-xs font-semibold">AB 对比</button>
+        <button type="button" data-tab="scheme" class="top-tab px-3 py-1.5 rounded-lg text-xs font-semibold">方案库</button>
+        <button type="button" data-tab="history" class="top-tab px-3 py-1.5 rounded-lg text-xs font-semibold">历史记录</button>
+      </div>
     </div>
   </header>
 
-  <!-- Sidebar Navigation -->
-  <aside id="sidebar" class="hidden lg:flex flex-col w-full lg:w-64 bg-[#050811]/92 backdrop-blur-xl border-r border-slate-800/70 shrink-0 lg:sticky lg:top-0 lg:h-screen z-30">
-    <div class="px-5 py-4 border-b border-slate-800/70 hidden lg:flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-lime-400 via-cyan-400 to-violet-500 text-slate-950 flex items-center justify-center font-black shadow-lg shadow-cyan-500/20">
-        <i data-lucide="orbit" class="w-5 h-5"></i>
-      </div>
-      <div class="min-w-0">
-        <div class="text-[11px] uppercase tracking-[0.18em] text-cyan-400 font-bold">ORBITAL ROAS OS</div>
-        <h1 class="text-sm font-black text-white tracking-tight truncate">多平台投产计算器 Pro</h1>
-      </div>
-    </div>
-
-    <nav id="sidebarNav" class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-      <div>
-        <div class="px-3 mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">01 · 核心测算引擎</div>
-        <div class="space-y-1">
-          <button type="button" data-tab="single" class="nav-btn active w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-300 text-left">
-            <span class="flex items-center gap-2.5"><i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i>单品投产测算</span>
-            <span class="px-1.5 py-0.5 rounded text-[11px] bg-cyan-500/15 text-cyan-300 font-bold">3D</span>
-          </button>
-          <button type="button" data-tab="bid" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-300 text-left">
-            <i data-lucide="crosshair" class="w-4 h-4 text-lime-400"></i>出价助手 (OCPX/CPC)
-          </button>
-          <button type="button" data-tab="target" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-300 text-left">
-            <i data-lucide="target" class="w-4 h-4 text-violet-400"></i>日利润目标拆解
-          </button>
-        </div>
-      </div>
-
-      <div>
-        <div class="px-3 mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">02 · 宏观与决策对比</div>
-        <div class="space-y-1">
-          <button type="button" data-tab="plan" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-300 text-left">
-            <i data-lucide="trending-up" class="w-4 h-4 text-cyan-400"></i>投放大盘 & CSV导入
-          </button>
-          <button type="button" data-tab="compare" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-300 text-left">
-            <i data-lucide="scale" class="w-4 h-4 text-amber-400"></i>A / B 方案对比
-          </button>
-        </div>
-      </div>
-
-      <div>
-        <div class="px-3 mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">03 · 资产沉淀</div>
-        <div class="space-y-1">
-          <button type="button" data-tab="scheme" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-300 text-left">
-            <span class="flex items-center gap-2.5"><i data-lucide="package" class="w-4 h-4 text-lime-400"></i>SKU 方案库</span>
-            <span id="badgeSchemeCount" class="px-1.5 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300 font-bold tabular-nums">0</span>
-          </button>
-          <button type="button" data-tab="history" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-300 text-left">
-            <span class="flex items-center gap-2.5"><i data-lucide="history" class="w-4 h-4 text-slate-400"></i>测算历史记录</span>
-            <span id="badgeHistCount" class="px-1.5 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300 font-bold tabular-nums">0</span>
-          </button>
-        </div>
-      </div>
-    </nav>
-
-    <div class="p-4 border-t border-slate-800/70 space-y-2.5">
-      <div class="flex items-center justify-between text-xs">
-        <span class="text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-lime-400 pulse-dot"></span>全息视觉引擎</span>
-        <button id="toggleLiteBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25">极速切换</button>
-      </div>
-      <div class="text-xs text-slate-500 leading-relaxed">
-        支持 8 大国内平台扣点库 · 全本地零延迟实时测算
-      </div>
-    </div>
-  </aside>
-
-  <!-- Main Workspace -->
-  <main class="flex-1 min-w-0 p-4 sm:p-6 space-y-5 max-w-[1600px] mx-auto w-full">
-
-    <!-- Top Status Ribbon -->
-    <div class="holo-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-3">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
-          <i data-lucide="radio" class="w-3.5 h-3.5"></i>当前平台：<span id="curPlatformLabel">拼多多</span>
-        </span>
-        <span id="topStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-lime-500/15 border border-lime-500/30 text-lime-300 text-xs font-semibold">
-          状态：盈利健康
-        </span>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="toggleSimpleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-200 flex items-center gap-1.5">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>极简模式
-        </button>
-        <button id="copyRoasBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-cyan-300 flex items-center gap-1.5">
-          <i data-lucide="copy" class="w-3.5 h-3.5"></i>复制推荐投产
-        </button>
-        <button id="saveSchemeTopBtn" type="button" class="neon-cta px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
-          <i data-lucide="save" class="w-3.5 h-3.5"></i>保存当前方案
-        </button>
-      </div>
-    </div>
+  <main class="max-w-[1480px] mx-auto px-4 sm:px-6 py-5 space-y-6">
 
     <!-- ==================== TAB 1: SINGLE SKU ==================== -->
-    <section id="panel-single" class="view-panel space-y-5 fade-in">
+    <section id="panel-single" class="view-panel space-y-6 fade-in">
 
-      <!-- Platform & Template Selector -->
-      <div class="holo-panel rounded-2xl p-4 space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="text-xs font-bold uppercase tracking-[0.14em] text-cyan-400">PLATFORM MATRIX · 8 大电商平台费率库</div>
-          <button id="resetSingleBtn" type="button" class="text-xs text-slate-400 hover:text-rose-300 flex items-center gap-1">
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>一键重置参数
-          </button>
-        </div>
-        <div id="platformBar" class="flex flex-wrap gap-2">
-          <button type="button" data-platform="pdd" class="plat-pill active px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200">拼多多</button>
-          <button type="button" data-platform="tb" class="plat-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300">淘宝 / 天猫</button>
-          <button type="button" data-platform="dy" class="plat-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300">抖音</button>
-          <button type="button" data-platform="ks" class="plat-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300">快手</button>
-          <button type="button" data-platform="jd" class="plat-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300">京东</button>
-          <button type="button" data-platform="sph" class="plat-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300">视频号</button>
-          <button type="button" data-platform="xhs" class="plat-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300">小红书</button>
-          <button type="button" data-platform="xy" class="plat-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300">闲鱼</button>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800/70">
-          <span class="text-xs text-slate-400 font-semibold mr-1">快捷场景：</span>
-          <button type="button" data-tpl="normal" class="tpl-pill active px-2.5 py-1 rounded-md text-xs text-slate-300">常规利润</button>
-          <button type="button" data-tpl="low" class="tpl-pill px-2.5 py-1 rounded-md text-xs text-slate-300">低价走量</button>
-          <button type="button" data-tpl="highret" class="tpl-pill px-2.5 py-1 rounded-md text-xs text-slate-300">高退服饰</button>
-          <button type="button" data-tpl="bys" class="tpl-pill px-2.5 py-1 rounded-md text-xs text-slate-300">百亿补贴</button>
-          <button type="button" data-tpl="douyin" class="tpl-pill px-2.5 py-1 rounded-md text-xs text-slate-300">抖音直播</button>
-          <button type="button" data-tpl="taobao" class="tpl-pill px-2.5 py-1 rounded-md text-xs text-slate-300">淘宝客</button>
-          <button type="button" data-tpl="jd" class="tpl-pill px-2.5 py-1 rounded-md text-xs text-slate-300">京东家电</button>
-          <button type="button" data-tpl="xhs" class="tpl-pill px-2.5 py-1 rounded-md text-xs text-slate-300">小红书种草</button>
+      <!-- CINEMATIC FULL-WIDTH 3D EARTH + NEBULA HERO STAGE -->
+      <div class="relative rounded-3xl overflow-hidden border border-white/10 bg-[#010308] shadow-2xl">
+        <div id="holoStage" class="relative w-full h-[330px] sm:h-[370px] lg:h-[400px]">
+          <canvas id="roas3dCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+          <!-- Top Overlay Bar inside Space Panorama -->
+          <div class="pointer-events-none absolute top-4 left-4 right-4 flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-sky-400/25 text-xs">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span class="text-sky-300 font-semibold" id="curPlatformLabel">拼多多</span>
+                <span class="text-slate-500">·</span>
+                <span id="topStatusBadge" class="text-emerald-300 font-semibold">盈利健康</span>
+              </div>
+              <h2 class="text-lg sm:text-2xl font-black text-white tracking-tight drop-shadow">星际轨道投产驾驶舱</h2>
+            </div>
+
+            <div class="pointer-events-auto flex items-center gap-2">
+              <div class="px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-xs text-slate-300">
+                推荐目标 ROAS <strong id="coreTargetRoas" class="text-emerald-300 font-black ml-1 tabular-nums">2.81</strong>
+              </div>
+              <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-xs text-slate-400">
+                <i data-lucide="move" class="w-3.5 h-3.5 text-sky-400"></i>拖拽 360° 旋转
+              </span>
+            </div>
+          </div>
+
+          <!-- Bottom Floating Cockpit KPI HUD -->
+          <div class="absolute bottom-4 left-4 right-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="hud-pill rounded-2xl px-4 py-3">
+              <div class="text-xs text-slate-400">保本 ROAS（净）</div>
+              <div class="flex items-baseline justify-between mt-1">
+                <span id="metRoas" class="text-2xl sm:text-3xl font-black text-sky-300 tabular-nums">2.67</span>
+                <span class="text-xs text-slate-500">回本线</span>
+              </div>
+            </div>
+            <div class="hud-pill rounded-2xl px-4 py-3">
+              <div class="text-xs text-slate-400">单件净利润</div>
+              <div class="flex items-baseline justify-between mt-1">
+                <span id="metProfit" class="text-2xl sm:text-3xl font-black text-emerald-300 tabular-nums">+25.04</span>
+                <span class="text-xs text-slate-500">元 / 单</span>
+              </div>
+            </div>
+            <div class="hud-pill rounded-2xl px-4 py-3">
+              <div class="text-xs text-slate-400">不含广告毛利率</div>
+              <div class="flex items-baseline justify-between mt-1">
+                <span id="metGross" class="text-2xl sm:text-3xl font-black text-violet-300 tabular-nums">37.4%</span>
+                <span id="metGrossYuan" class="text-xs text-slate-400 tabular-nums">37.04元</span>
+              </div>
+            </div>
+            <div class="hud-pill rounded-2xl px-4 py-3">
+              <div class="text-xs text-slate-400">广告费占比</div>
+              <div class="flex items-baseline justify-between mt-1">
+                <span id="metAdRatio" class="text-2xl sm:text-3xl font-black text-amber-300 tabular-nums">12.1%</span>
+                <span class="text-xs text-slate-500">警戒 ≤30%</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Hero Row: 3D Holographic ROAS Core + 4 KPI Orbs -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <!-- 3D WebGL Holographic Profit Core -->
-        <div class="xl:col-span-5 holo-panel holo-shimmer reticle rounded-2xl p-4 flex flex-col justify-between space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-400">THREE.JS WEBGL · 3D REALISTIC EARTH &amp; NEBULA</div>
-              <h2 class="text-base font-black text-white">3D 真实星际地球 · 星云行星轨道态势</h2>
+      <!-- PLATFORM & PRESET BAR -->
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="platformBar" class="flex flex-wrap gap-2">
+            <button type="button" data-platform="pdd" class="plat-btn active px-3.5 py-1.5 rounded-xl text-xs font-semibold">拼多多</button>
+            <button type="button" data-platform="tb" class="plat-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold">淘宝 / 天猫</button>
+            <button type="button" data-platform="dy" class="plat-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold">抖音</button>
+            <button type="button" data-platform="ks" class="plat-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold">快手</button>
+            <button type="button" data-platform="jd" class="plat-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold">京东</button>
+            <button type="button" data-platform="sph" class="plat-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold">视频号</button>
+            <button type="button" data-platform="xhs" class="plat-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold">小红书</button>
+            <button type="button" data-platform="xy" class="plat-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold">闲鱼</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="toggleSimpleBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200">极简模式</button>
+            <button id="resetSingleBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 text-slate-400 hover:text-rose-300">重置</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-2.5 border-t border-white/[0.06]">
+          <span class="text-xs text-slate-400 font-medium mr-1">场景预设：</span>
+          <button type="button" data-tpl="normal" class="tpl-btn active px-2.5 py-1 rounded-lg text-xs">常规利润</button>
+          <button type="button" data-tpl="low" class="tpl-btn px-2.5 py-1 rounded-lg text-xs">低价走量</button>
+          <button type="button" data-tpl="highret" class="tpl-btn px-2.5 py-1 rounded-lg text-xs">高退服饰</button>
+          <button type="button" data-tpl="bys" class="tpl-btn px-2.5 py-1 rounded-lg text-xs">百亿补贴</button>
+          <button type="button" data-tpl="douyin" class="tpl-btn px-2.5 py-1 rounded-lg text-xs">抖音直播</button>
+          <button type="button" data-tpl="taobao" class="tpl-btn px-2.5 py-1 rounded-lg text-xs">淘宝客</button>
+          <button type="button" data-tpl="jd" class="tpl-btn px-2.5 py-1 rounded-lg text-xs">京东家电</button>
+          <button type="button" data-tpl="xhs" class="tpl-btn px-2.5 py-1 rounded-lg text-xs">小红书种草</button>
+        </div>
+      </div>
+
+      <!-- TWO-COLUMN WORKBENCH -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- LEFT: PARAMETERS (7 cols) -->
+        <div class="xl:col-span-7 space-y-5">
+          <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.07]">
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-sky-400"></i>单品成本与投放参数
+              </h3>
+              <input id="schName" type="text" placeholder="给当前方案命名（如：爆款护肤套装）" class="pro-input rounded-xl px-3.5 py-1.5 text-xs w-60 max-w-full" />
             </div>
-            <span class="px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/25 text-xs">可拖拽旋转</span>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">商品售价 (元)</label>
+                <input id="price" type="number" step="0.1" value="99" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold tabular-nums" />
+              </div>
+              <div class="adv-field">
+                <label class="block text-xs text-slate-400 mb-1.5">优惠券 / 满减 (元)</label>
+                <input id="coupon" type="number" step="0.1" value="0" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">货品成本 (元)</label>
+                <input id="costGoods" type="number" step="0.1" value="50" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">平台扣点类目</label>
+                <select id="rateSel" class="pro-input w-full rounded-xl px-3 py-2.5 text-sm"></select>
+              </div>
+              <div id="customRateWrap" class="hidden">
+                <label class="block text-xs text-sky-300 mb-1.5">自定义扣点 (%)</label>
+                <input id="customRate" type="number" step="0.1" value="2" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">快递运费 (元)</label>
+                <input id="costShip" type="number" step="0.1" value="4" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+              </div>
+              <div class="adv-field">
+                <label class="block text-xs text-slate-400 mb-1.5">运费险 (元)</label>
+                <input id="insurance" type="number" step="0.1" value="0.8" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+              </div>
+              <div class="adv-field">
+                <label class="block text-xs text-slate-400 mb-1.5">包装/人工杂费 (元)</label>
+                <input id="overhead" type="number" step="0.1" value="1.5" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+              </div>
+              <div class="adv-field">
+                <label class="block text-xs text-slate-400 mb-1.5">退货回程/返修 (元)</label>
+                <input id="costReturnBack" type="number" step="0.1" value="3" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+              </div>
+              <div class="adv-field">
+                <label class="block text-xs text-slate-400 mb-1.5">达人/直播佣金 (%)</label>
+                <input id="liveRate" type="number" step="0.5" value="0" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+              </div>
+              <div class="adv-field">
+                <label class="block text-xs text-slate-400 mb-1.5">淘宝客/推广佣金 (%)</label>
+                <input id="jjbRate" type="number" step="0.5" value="0" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+              </div>
+              <div class="adv-field">
+                <label class="block text-xs text-slate-400 mb-1.5">极速退款服务费 (%)</label>
+                <input id="refundQuickRate" type="number" step="0.1" value="0" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+              </div>
+              <div class="adv-field">
+                <label class="block text-xs text-slate-400 mb-1.5">罚款/其他损耗 (元)</label>
+                <input id="penalty" type="number" step="0.1" value="0" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs text-amber-300 mb-1.5">实际 ROAS（选填诊断）</label>
+                <input id="realRoas" type="number" step="0.1" placeholder="如：3.2" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+              </div>
+            </div>
+
+            <!-- Tactile Sliders -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-white/[0.07]">
+              <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5 space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="text-slate-300 font-semibold">预估退货率</span>
+                  <span class="text-rose-300 text-base font-black tabular-nums"><span id="retVal">5</span>%</span>
+                </div>
+                <input id="returnRate" type="range" min="0" max="60" step="1" value="5" class="w-full" />
+              </div>
+              <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5 space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="text-slate-300 font-semibold">单件广告费</span>
+                  <span class="text-sky-300 text-base font-black tabular-nums"><span id="adVal">12</span> 元</span>
+                </div>
+                <input id="adCost" type="range" min="0" max="150" step="1" value="12" class="w-full" />
+              </div>
+            </div>
           </div>
 
-          <div id="holoStage" class="relative rounded-xl bg-[#020409] border border-cyan-500/20 overflow-hidden h-60 sm:h-64">
-            <canvas id="roas3dCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
-            <div class="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-slate-950/75 border border-cyan-500/25 text-xs">
-              <span class="text-slate-400">推荐目标 ROAS：</span>
-              <span id="coreTargetRoas" class="text-lime-300 font-black tabular-nums">2.65</span>
-            </div>
-            <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs bg-slate-950/75 border border-slate-800/80 rounded-lg px-3 py-1.5">
-              <span class="text-slate-400">核心状态</span>
-              <span id="coreStatusText" class="font-bold text-lime-300">盈利稳定 · 轨道正常</span>
-            </div>
-          </div>
+          <!-- Promo War-Room Card -->
+          <div class="glass-card rounded-2xl overflow-hidden border border-violet-500/25">
+            <div class="h-1 w-full bg-gradient-to-r from-violet-500 via-sky-400 to-emerald-400"></div>
+            <div class="p-5 sm:p-6 space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-xl bg-violet-500/15 border border-violet-400/30 text-violet-300 flex items-center justify-center">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <div class="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-300">PROMO WAR-ROOM</div>
+                    <h3 class="text-base font-bold text-white leading-tight">大促 / 活动价专项测算</h3>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs text-slate-400 mr-1">快捷折扣：</span>
+                  <button type="button" data-promo-disc="0.9" class="tpl-btn px-2.5 py-1 rounded-lg text-xs">9 折</button>
+                  <button type="button" data-promo-disc="0.85" class="tpl-btn px-2.5 py-1 rounded-lg text-xs">85 折</button>
+                  <button type="button" data-promo-disc="0.8" class="tpl-btn active px-2.5 py-1 rounded-lg text-xs">8 折</button>
+                  <button type="button" data-promo-disc="0.7" class="tpl-btn px-2.5 py-1 rounded-lg text-xs">7 折</button>
+                </div>
+              </div>
 
-          <!-- ROAS Gauge Bar -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-slate-400">ROAS 安全档位（保本线 vs 实际投产）</span>
-              <span id="roasGaugeLabel" class="font-bold text-cyan-300 tabular-nums">未填写实际投产</span>
-            </div>
-            <div class="h-2.5 rounded-full bg-slate-900 border border-slate-800 overflow-hidden relative">
-              <div id="roasGaugeFill" class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-lime-400 transition-all duration-300" style="width: 55%"></div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1.5">大促活动价 (元)</label>
+                  <input id="promoPrice" type="number" step="0.1" value="79" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1.5">叠加活动券 (元)</label>
+                  <input id="promoCoupon" type="number" step="0.1" value="0" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1.5">额外活动扣点 (%)</label>
+                  <input id="promoExtraRate" type="number" step="0.5" value="0" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1.5">活动单件广告 (元)</label>
+                  <input id="promoAd" type="number" step="0.5" value="10" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div class="rounded-2xl bg-sky-500/[0.07] border border-sky-400/20 p-4">
+                  <div class="text-xs text-slate-400">活动保本 ROAS</div>
+                  <div class="flex items-baseline justify-between mt-1.5">
+                    <span id="promoBeRoas" class="text-2xl font-black text-sky-300 tabular-nums">—</span>
+                    <span id="promoRoasDelta" class="text-xs text-slate-400 tabular-nums">对比日常</span>
+                  </div>
+                </div>
+                <div class="rounded-2xl bg-emerald-500/[0.07] border border-emerald-400/20 p-4">
+                  <div class="text-xs text-slate-400">活动单件净利</div>
+                  <div class="flex items-baseline justify-between mt-1.5">
+                    <span id="promoProfit" class="text-2xl font-black text-emerald-300 tabular-nums">—</span>
+                    <span id="promoProfitDelta" class="text-xs text-slate-400 tabular-nums">对比日常</span>
+                  </div>
+                </div>
+                <div class="rounded-2xl bg-violet-500/[0.08] border border-violet-400/25 p-4 flex flex-col justify-between">
+                  <div class="text-xs text-slate-400">大促投放判定</div>
+                  <div id="promoVerdict" class="text-sm font-bold text-emerald-300 mt-1.5">可盈利 · 适合冲量</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Right: 4 KPI Cards + Smart Diagnosis -->
-        <div class="xl:col-span-7 flex flex-col gap-4">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            <div class="holo-panel reticle rounded-xl p-4 space-y-1">
-              <div class="text-xs text-slate-400 font-medium">保本 ROAS（净）</div>
-              <div id="metRoas" class="text-2xl sm:text-3xl font-black text-cyan-300 tabular-nums">0.00</div>
-              <div class="text-xs text-slate-500">每1元广告需回款</div>
-            </div>
-            <div class="holo-panel reticle rounded-xl p-4 space-y-1">
-              <div class="text-xs text-slate-400 font-medium">单件净利润</div>
-              <div id="metProfit" class="text-2xl sm:text-3xl font-black text-lime-300 tabular-nums">0.00</div>
-              <div class="text-xs text-slate-500">扣除广告后净赚(元)</div>
-            </div>
-            <div class="holo-panel rounded-xl p-4 space-y-1">
-              <div class="text-xs text-slate-400 font-medium">不含广告毛利率</div>
-              <div id="metGross" class="text-2xl sm:text-3xl font-black text-violet-300 tabular-nums">0.0%</div>
-              <div class="text-xs text-slate-500">有效成交毛利占比</div>
-            </div>
-            <div class="holo-panel rounded-xl p-4 space-y-1">
-              <div class="text-xs text-slate-400 font-medium">广告费占比</div>
-              <div id="metAdRatio" class="text-2xl sm:text-3xl font-black text-amber-300 tabular-nums">0.0%</div>
-              <div class="text-xs text-slate-500">警戒线建议 ≤ 30%</div>
-            </div>
-          </div>
-
-          <!-- Cost Structure Stacked Bar -->
-          <div class="holo-panel rounded-2xl p-4 space-y-3">
+        <!-- RIGHT: INSIGHTS & VISUALS (5 cols) -->
+        <div class="xl:col-span-5 space-y-5">
+          <!-- AI Tactical Verdict -->
+          <div id="adviceBox" class="glass-card rounded-2xl p-5 border-l-4 border-l-emerald-400 space-y-2.5">
             <div class="flex items-center justify-between">
-              <div class="text-xs font-bold uppercase tracking-[0.14em] text-slate-300">单单成本结构透视</div>
-              <div class="text-xs text-slate-400 tabular-nums">单件毛利：<span id="metGrossYuan" class="text-white font-bold">0.00 元</span></div>
-            </div>
-            <div class="h-3 rounded-full bg-slate-900 overflow-hidden flex">
-              <div id="barGoods" class="bg-cyan-400 transition-all duration-300" style="width:45%" title="货品成本"></div>
-              <div id="barShip" class="bg-violet-400 transition-all duration-300" style="width:15%" title="运费固定"></div>
-              <div id="barFee" class="bg-amber-400 transition-all duration-300" style="width:10%" title="平台扣点"></div>
-              <div id="barAd" class="bg-lime-400 transition-all duration-300" style="width:20%" title="广告费"></div>
-              <div id="barRet" class="bg-rose-400 transition-all duration-300" style="width:10%" title="退货损耗"></div>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-400"></span>货品 <span id="costGoodsPct" class="font-bold text-slate-200 tabular-nums">0%</span></div>
-              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-violet-400"></span>固定 <span id="costShipPct" class="font-bold text-slate-200 tabular-nums">0%</span></div>
-              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>扣点 <span id="costFeePct" class="font-bold text-slate-200 tabular-nums">0%</span></div>
-              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-lime-400"></span>广告 <span id="costAdPct" class="font-bold text-slate-200 tabular-nums">0%</span></div>
-              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-400"></span>退货 <span id="costRetPct" class="font-bold text-slate-200 tabular-nums">0%</span></div>
-            </div>
-          </div>
-
-          <!-- AI Tactical Advice -->
-          <div id="adviceBox" class="holo-panel rounded-2xl p-4 border-l-4 border-l-lime-400 space-y-2 flex-1">
-            <div class="flex items-center justify-between">
-              <div class="text-xs font-bold uppercase tracking-[0.14em] text-lime-300 flex items-center gap-1.5">
+              <div class="text-xs font-bold tracking-[0.12em] uppercase text-emerald-300 flex items-center gap-1.5">
                 <i data-lucide="shield-check" class="w-4 h-4"></i>智能投放诊断与建议
               </div>
-              <button id="copyAdviceBtn" type="button" class="text-xs text-cyan-300 hover:underline">复制话术</button>
+              <button id="copyAdviceBtn" type="button" class="text-xs text-sky-300 hover:underline">复制话术</button>
             </div>
-            <div id="adviceContent" class="text-xs sm:text-sm text-slate-200 leading-relaxed space-y-1"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Main Parameter Form + Sensitivity Chart -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <!-- Left: Input Controls -->
-        <div class="xl:col-span-7 holo-panel rounded-2xl p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/70">
-            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-cyan-400"></i>单品成本与投放参数
-            </h3>
-            <input id="schName" type="text" placeholder="方案名称（如：爆款护肤套装）" class="holo-input rounded-lg px-3 py-1.5 text-xs w-56 max-w-full" />
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">商品售价 (元)</label>
-              <input id="price" type="number" step="0.1" value="99" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div class="adv-field">
-              <label class="block text-xs text-slate-400 mb-1">优惠券 / 满减 (元)</label>
-              <input id="coupon" type="number" step="0.1" value="0" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">货品成本 (元)</label>
-              <input id="costGoods" type="number" step="0.1" value="50" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">平台扣点类目</label>
-              <select id="rateSel" class="holo-input w-full rounded-lg px-3 py-2 text-sm"></select>
-            </div>
-            <div id="customRateWrap" class="hidden">
-              <label class="block text-xs text-cyan-300 mb-1">自定义扣点 (%)</label>
-              <input id="customRate" type="number" step="0.1" value="2" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">快递运费 (元)</label>
-              <input id="costShip" type="number" step="0.1" value="4" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div class="adv-field">
-              <label class="block text-xs text-slate-400 mb-1">运费险 (元)</label>
-              <input id="insurance" type="number" step="0.1" value="0.8" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div class="adv-field">
-              <label class="block text-xs text-slate-400 mb-1">包装/人工杂费 (元)</label>
-              <input id="overhead" type="number" step="0.1" value="1.5" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div class="adv-field">
-              <label class="block text-xs text-slate-400 mb-1">退货回程/返修 (元)</label>
-              <input id="costReturnBack" type="number" step="0.1" value="3" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div class="adv-field">
-              <label class="block text-xs text-slate-400 mb-1">达人/直播佣金 (%)</label>
-              <input id="liveRate" type="number" step="0.5" value="0" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div class="adv-field">
-              <label class="block text-xs text-slate-400 mb-1">淘宝客/推广佣金 (%)</label>
-              <input id="jjbRate" type="number" step="0.5" value="0" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div class="adv-field">
-              <label class="block text-xs text-slate-400 mb-1">极速退款/先用后付 (%)</label>
-              <input id="refundQuickRate" type="number" step="0.1" value="0" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div class="adv-field">
-              <label class="block text-xs text-slate-400 mb-1">罚款/其他损耗 (元)</label>
-              <input id="penalty" type="number" step="0.1" value="0" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-            <div>
-              <label class="block text-xs text-amber-300 mb-1">当前实际 ROAS（选填诊断）</label>
-              <input id="realRoas" type="number" step="0.1" placeholder="如：3.2" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-            </div>
-          </div>
-
-          <!-- Interactive Sliders -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-800/70">
-            <div class="space-y-1.5">
+            <div id="adviceContent" class="text-xs sm:text-sm text-slate-200 leading-relaxed space-y-1.5"></div>
+            <div class="pt-2 space-y-1.5">
               <div class="flex justify-between text-xs">
-                <span class="text-slate-300 font-semibold">预估退货率</span>
-                <span class="text-rose-300 font-black tabular-nums"><span id="retVal">5</span>%</span>
+                <span class="text-slate-400">ROAS 安全区间</span>
+                <span id="roasGaugeLabel" class="font-semibold text-sky-300 tabular-nums">保本 2.67 · 推荐 2.81</span>
               </div>
-              <input id="returnRate" type="range" min="0" max="60" step="1" value="5" class="w-full" />
-            </div>
-            <div class="space-y-1.5">
-              <div class="flex justify-between text-xs">
-                <span class="text-slate-300 font-semibold">单件广告费</span>
-                <span class="text-cyan-300 font-black tabular-nums"><span id="adVal">12</span> 元</span>
+              <div class="h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div id="roasGaugeFill" class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-300" style="width: 72%"></div>
               </div>
-              <input id="adCost" type="range" min="0" max="150" step="1" value="12" class="w-full" />
             </div>
           </div>
-        </div>
 
-        <!-- Right: Profit Sensitivity Chart + Risk Matrix + Promo Sub-calc -->
-        <div class="xl:col-span-5 space-y-5">
-          <div class="holo-panel rounded-2xl p-4 space-y-3">
+          <!-- Cost Breakdown -->
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <div class="text-xs font-bold tracking-[0.12em] uppercase text-slate-300">单单成本结构占比</div>
+            <div class="h-2.5 rounded-full bg-slate-900 overflow-hidden flex">
+              <div id="barGoods" class="bg-sky-400 transition-all duration-300" style="width:45%"></div>
+              <div id="barShip" class="bg-violet-400 transition-all duration-300" style="width:15%"></div>
+              <div id="barFee" class="bg-amber-400 transition-all duration-300" style="width:10%"></div>
+              <div id="barAd" class="bg-emerald-400 transition-all duration-300" style="width:20%"></div>
+              <div id="barRet" class="bg-rose-400 transition-all duration-300" style="width:10%"></div>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 text-xs text-slate-300">
+              <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span>货品 <strong id="costGoodsPct" class="tabular-nums">0%</strong></div>
+              <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-violet-400"></span>固定 <strong id="costShipPct" class="tabular-nums">0%</strong></div>
+              <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>扣点 <strong id="costFeePct" class="tabular-nums">0%</strong></div>
+              <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>广告 <strong id="costAdPct" class="tabular-nums">0%</strong></div>
+              <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-400"></span>退货 <strong id="costRetPct" class="tabular-nums">0%</strong></div>
+            </div>
+          </div>
+
+          <!-- Profit Sensitivity Curve -->
+          <div class="glass-card rounded-2xl p-5 space-y-3">
             <div class="flex items-center justify-between">
-              <div>
-                <div class="text-[11px] font-bold uppercase tracking-[0.15em] text-cyan-400">PROFIT SENSITIVITY CURVE</div>
-                <h3 class="text-sm font-bold text-white">广告投入变动（-50% ~ +100%）利润曲线</h3>
-              </div>
+              <h3 class="text-sm font-bold text-white">广告投入变动（-50% ~ +100%）利润曲线</h3>
             </div>
-            <div class="relative h-52">
+            <div class="relative h-48">
               <canvas id="trendChart"></canvas>
             </div>
           </div>
 
           <!-- Risk Stress Test -->
-          <div class="holo-panel rounded-2xl p-4 space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-[0.14em] text-slate-300">风险压力测试（退货率 ±5% / 广告费 ±20%）</h3>
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <h3 class="text-xs font-bold tracking-[0.12em] uppercase text-slate-300">风险压力测试</h3>
             <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div class="rounded-xl bg-rose-500/10 border border-rose-500/25 p-3">
+              <div class="rounded-xl bg-rose-500/[0.08] border border-rose-500/20 p-3">
                 <div class="text-rose-300 font-semibold">退货率 +5%</div>
-                <div class="mt-1 text-slate-300 tabular-nums">保本 <span id="riskRetUpRoas" class="font-bold text-white">0</span> · 利变 <span id="riskRetUpProf" class="text-rose-300 font-bold">0</span></div>
+                <div class="mt-1 text-slate-300 tabular-nums">保本 <strong id="riskRetUpRoas" class="text-white">0</strong> · 利变 <strong id="riskRetUpProf" class="text-rose-300">0</strong></div>
               </div>
-              <div class="rounded-xl bg-lime-500/10 border border-lime-500/25 p-3">
-                <div class="text-lime-300 font-semibold">退货率 -5%</div>
-                <div class="mt-1 text-slate-300 tabular-nums">保本 <span id="riskRetDownRoas" class="font-bold text-white">0</span> · 利变 <span id="riskRetDownProf" class="text-lime-300 font-bold">0</span></div>
+              <div class="rounded-xl bg-emerald-500/[0.08] border border-emerald-500/20 p-3">
+                <div class="text-emerald-300 font-semibold">退货率 -5%</div>
+                <div class="mt-1 text-slate-300 tabular-nums">保本 <strong id="riskRetDownRoas" class="text-white">0</strong> · 利变 <strong id="riskRetDownProf" class="text-emerald-300">0</strong></div>
               </div>
-              <div class="rounded-xl bg-amber-500/10 border border-amber-500/25 p-3">
+              <div class="rounded-xl bg-amber-500/[0.08] border border-amber-500/20 p-3">
                 <div class="text-amber-300 font-semibold">广告费 +20%</div>
-                <div class="mt-1 text-slate-300 tabular-nums">保本 <span id="riskAdUpRoas" class="font-bold text-white">0</span> · 利变 <span id="riskAdUpProf" class="text-amber-300 font-bold">0</span></div>
+                <div class="mt-1 text-slate-300 tabular-nums">保本 <strong id="riskAdUpRoas" class="text-white">0</strong> · 利变 <strong id="riskAdUpProf" class="text-amber-300">0</strong></div>
               </div>
-              <div class="rounded-xl bg-cyan-500/10 border border-cyan-500/25 p-3">
-                <div class="text-cyan-300 font-semibold">广告费 -20%</div>
-                <div class="mt-1 text-slate-300 tabular-nums">保本 <span id="riskAdDownRoas" class="font-bold text-white">0</span> · 利变 <span id="riskAdDownProf" class="text-cyan-300 font-bold">0</span></div>
+              <div class="rounded-xl bg-sky-500/[0.08] border border-sky-500/20 p-3">
+                <div class="text-sky-300 font-semibold">广告费 -20%</div>
+                <div class="mt-1 text-slate-300 tabular-nums">保本 <strong id="riskAdDownRoas" class="text-white">0</strong> · 利变 <strong id="riskAdDownProf" class="text-sky-300">0</strong></div>
               </div>
-            </div>
-          </div>
-
-          <!-- Promo Price Mini Calculator -->
-          <div class="holo-panel rounded-2xl p-4 space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-[0.14em] text-violet-300">大促 / 活动价专项测算</h3>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">活动价</label>
-                <input id="promoPrice" type="number" step="0.1" placeholder="79" class="holo-input w-full rounded-lg px-2.5 py-1.5 text-xs tabular-nums" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">活动券</label>
-                <input id="promoCoupon" type="number" step="0.1" value="0" class="holo-input w-full rounded-lg px-2.5 py-1.5 text-xs tabular-nums" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">额外扣点%</label>
-                <input id="promoExtraRate" type="number" step="0.5" value="0" class="holo-input w-full rounded-lg px-2.5 py-1.5 text-xs tabular-nums" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">活动广告</label>
-                <input id="promoAd" type="number" step="0.5" value="10" class="holo-input w-full rounded-lg px-2.5 py-1.5 text-xs tabular-nums" />
-              </div>
-            </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-800/70 text-xs">
-              <span>活动保本 ROAS：<strong id="promoBeRoas" class="text-cyan-300 text-sm tabular-nums">—</strong></span>
-              <span>活动单件净利：<strong id="promoProfit" class="text-lime-300 text-sm tabular-nums">—</strong></span>
             </div>
           </div>
         </div>
@@ -578,144 +537,75 @@
     </section>
 
     <!-- ==================== TAB 2: BID ASSISTANT ==================== -->
-    <section id="panel-bid" class="view-panel hidden space-y-5 fade-in">
-      <div class="holo-panel reticle rounded-2xl p-6 space-y-5">
+    <section id="panel-bid" class="view-panel hidden fade-in">
+      <div class="glass-card rounded-3xl p-6 space-y-6">
         <div>
-          <div class="text-[11px] font-bold uppercase tracking-[0.16em] text-lime-400">OCPX / CPC BID TELEMETRY</div>
-          <h2 class="text-lg font-black text-white mt-0.5">智能出价助手（联动单品毛利率）</h2>
+          <div class="text-xs font-bold tracking-[0.16em] uppercase text-emerald-400">OCPX / CPC BID ENGINE</div>
+          <h2 class="text-xl font-black text-white mt-1">智能出价助手（实时联动单品毛利率）</h2>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">商品客单价 (元)</label>
-            <input id="bidPrice" type="number" value="99" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">目标 ROAS</label>
-            <input id="bidRoas" type="number" step="0.1" value="3.0" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">预估转化率 CVR (%)</label>
-            <input id="bidCvr" type="number" step="0.1" value="4.5" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">预估点击率 CTR (%)</label>
-            <input id="bidCtr" type="number" step="0.1" value="3.2" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">商品客单价 (元)</label><input id="bidPrice" type="number" value="99" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">目标 ROAS</label><input id="bidRoas" type="number" step="0.1" value="3.0" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">预估转化率 CVR (%)</label><input id="bidCvr" type="number" step="0.1" value="4.5" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">预估点击率 CTR (%)</label><input id="bidCtr" type="number" step="0.1" value="3.2" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-          <div class="holo-panel rounded-xl p-4">
-            <div class="text-xs text-slate-400">建议最高 OCPX 成交出价</div>
-            <div id="bidOcpx" class="text-3xl font-black text-cyan-300 mt-1 tabular-nums">0.00 元</div>
-          </div>
-          <div class="holo-panel rounded-xl p-4">
-            <div class="text-xs text-slate-400">建议最高 CPC 点击出价</div>
-            <div id="bidCpc" class="text-3xl font-black text-lime-300 mt-1 tabular-nums">0.00 元</div>
-          </div>
-          <div class="holo-panel rounded-xl p-4">
-            <div class="text-xs text-slate-400">参考单品毛利率</div>
-            <div id="bidGrossRef" class="text-3xl font-black text-violet-300 mt-1 tabular-nums">0.0%</div>
-          </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="hud-pill rounded-2xl p-5"><div class="text-xs text-slate-400">建议最高 OCPX 成交出价</div><div id="bidOcpx" class="text-3xl font-black text-sky-300 mt-1.5 tabular-nums">0.00 元</div></div>
+          <div class="hud-pill rounded-2xl p-5"><div class="text-xs text-slate-400">建议最高 CPC 点击出价</div><div id="bidCpc" class="text-3xl font-black text-emerald-300 mt-1.5 tabular-nums">0.00 元</div></div>
+          <div class="hud-pill rounded-2xl p-5"><div class="text-xs text-slate-400">联动单品毛利率</div><div id="bidGrossRef" class="text-3xl font-black text-violet-300 mt-1.5 tabular-nums">0.0%</div></div>
         </div>
       </div>
     </section>
 
     <!-- ==================== TAB 3: TARGET BREAKDOWN ==================== -->
-    <section id="panel-target" class="view-panel hidden space-y-5 fade-in">
-      <div class="holo-panel reticle rounded-2xl p-6 space-y-5">
+    <section id="panel-target" class="view-panel hidden fade-in">
+      <div class="glass-card rounded-3xl p-6 space-y-6">
         <div>
-          <div class="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-400">MISSION TARGET DECOMPOSITION</div>
-          <h2 class="text-lg font-black text-white mt-0.5">日利润目标拆解引擎</h2>
+          <div class="text-xs font-bold tracking-[0.16em] uppercase text-violet-400">TARGET DECOMPOSITION</div>
+          <h2 class="text-xl font-black text-white mt-1">日利润目标拆解引擎</h2>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">日目标净利润 (元)</label>
-            <input id="dayTargetProfit" type="number" value="3000" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">单件净利润 (元)</label>
-            <input id="unitProfit" type="number" step="0.5" value="20" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">预期投放 ROAS</label>
-            <input id="targetRoas" type="number" step="0.1" value="3.5" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">商品售价 (元)</label>
-            <input id="targetPrice" type="number" value="99" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">日目标净利润 (元)</label><input id="dayTargetProfit" type="number" value="3000" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">单件净利润 (元)</label><input id="unitProfit" type="number" step="0.5" value="20" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">预期投放 ROAS</label><input id="targetRoas" type="number" step="0.1" value="3.5" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">商品售价 (元)</label><input id="targetPrice" type="number" value="99" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-          <div class="holo-panel rounded-xl p-4">
-            <div class="text-xs text-slate-400">每日需成交订单</div>
-            <div id="tgOrders" class="text-3xl font-black text-cyan-300 mt-1 tabular-nums">0 单</div>
-          </div>
-          <div class="holo-panel rounded-xl p-4">
-            <div class="text-xs text-slate-400">每日目标 GMV</div>
-            <div id="tgSales" class="text-3xl font-black text-lime-300 mt-1 tabular-nums">0 元</div>
-          </div>
-          <div class="holo-panel rounded-xl p-4">
-            <div class="text-xs text-slate-400">每日需配广告预算</div>
-            <div id="tgAd" class="text-3xl font-black text-amber-300 mt-1 tabular-nums">0 元</div>
-          </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="hud-pill rounded-2xl p-5"><div class="text-xs text-slate-400">每日需成交订单</div><div id="tgOrders" class="text-3xl font-black text-sky-300 mt-1.5 tabular-nums">0 单</div></div>
+          <div class="hud-pill rounded-2xl p-5"><div class="text-xs text-slate-400">每日目标 GMV</div><div id="tgSales" class="text-3xl font-black text-emerald-300 mt-1.5 tabular-nums">0 元</div></div>
+          <div class="hud-pill rounded-2xl p-5"><div class="text-xs text-slate-400">每日需配广告预算</div><div id="tgAd" class="text-3xl font-black text-amber-300 mt-1.5 tabular-nums">0 元</div></div>
         </div>
       </div>
     </section>
 
     <!-- ==================== TAB 4: OVERALL PLAN & CSV ==================== -->
-    <section id="panel-plan" class="view-panel hidden space-y-5 fade-in">
-      <div class="holo-panel reticle rounded-2xl p-6 space-y-5">
+    <section id="panel-plan" class="view-panel hidden fade-in">
+      <div class="glass-card rounded-3xl p-6 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div class="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-400">MACRO CAMPAIGN DASHBOARD</div>
-            <h2 class="text-lg font-black text-white mt-0.5">全盘投放核算 & CSV 报表导入</h2>
+            <div class="text-xs font-bold tracking-[0.16em] uppercase text-sky-400">MACRO CAMPAIGN LEDGER</div>
+            <h2 class="text-xl font-black text-white mt-1">全盘投放核算 &amp; CSV 报表导入</h2>
           </div>
           <div>
             <input id="csvFile" type="file" accept=".csv" class="hidden" />
-            <button id="importCsvBtn" type="button" class="neon-cta px-4 py-2 rounded-lg text-xs flex items-center gap-1.5">
+            <button id="importCsvBtn" type="button" class="primary-cta px-4 py-2 rounded-xl text-xs flex items-center gap-1.5">
               <i data-lucide="upload" class="w-4 h-4"></i>导入 CSV 推广报表
             </button>
           </div>
         </div>
-        <div id="planSummary" class="text-xs text-cyan-300">支持导入含「花费 / 成交」列的推广 CSV 自动汇总</div>
+        <div id="planSummary" class="text-xs text-sky-300">支持导入含「花费 / 成交」列的推广 CSV 自动汇总</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">总销售额 GMV (元)</label>
-            <input id="planSales" type="number" value="50000" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">总订单数 (单)</label>
-            <input id="planOrd" type="number" value="500" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">总广告花费 (元)</label>
-            <input id="planAd" type="number" value="12000" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">总货品成本 (元)</label>
-            <input id="planGoods" type="number" value="22000" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">总运费/杂费 (元)</label>
-            <input id="planOther" type="number" value="3500" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">综合平台扣点 (%)</label>
-            <input id="planRate" type="number" step="0.1" value="2.5" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" />
-          </div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">总销售额 GMV (元)</label><input id="planSales" type="number" value="50000" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">总订单数 (单)</label><input id="planOrd" type="number" value="500" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">总广告花费 (元)</label><input id="planAd" type="number" value="12000" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">总货品成本 (元)</label><input id="planGoods" type="number" value="22000" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">总运费/杂费 (元)</label><input id="planOther" type="number" value="3500" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1.5">综合平台扣点 (%)</label><input id="planRate" type="number" step="0.1" value="2.5" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums" /></div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-          <div class="holo-panel rounded-xl p-4">
-            <div class="text-xs text-slate-400">全盘净利润</div>
-            <div id="planNetProfit" class="text-3xl font-black text-lime-300 mt-1 tabular-nums">0 元</div>
-          </div>
-          <div class="holo-panel rounded-xl p-4">
-            <div class="text-xs text-slate-400">大盘整体 ROAS</div>
-            <div id="planRoas" class="text-3xl font-black text-cyan-300 mt-1 tabular-nums">0.00</div>
-          </div>
-          <div class="holo-panel rounded-xl p-4">
-            <div class="text-xs text-slate-400">全盘净利率</div>
-            <div id="planMargin" class="text-3xl font-black text-violet-300 mt-1 tabular-nums">0.0%</div>
-          </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="hud-pill rounded-2xl p-5"><div class="text-xs text-slate-400">全盘净利润</div><div id="planNetProfit" class="text-3xl font-black text-emerald-300 mt-1.5 tabular-nums">0 元</div></div>
+          <div class="hud-pill rounded-2xl p-5"><div class="text-xs text-slate-400">大盘整体 ROAS</div><div id="planRoas" class="text-3xl font-black text-sky-300 mt-1.5 tabular-nums">0.00</div></div>
+          <div class="hud-pill rounded-2xl p-5"><div class="text-xs text-slate-400">全盘净利率</div><div id="planMargin" class="text-3xl font-black text-violet-300 mt-1.5 tabular-nums">0.0%</div></div>
         </div>
       </div>
     </section>
@@ -723,68 +613,95 @@
     <!-- ==================== TAB 5: A/B COMPARE ==================== -->
     <section id="panel-compare" class="view-panel hidden space-y-5 fade-in">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div id="cardCompA" class="holo-panel reticle rounded-2xl p-5 space-y-3.5">
+        <div class="glass-card rounded-3xl p-6 space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-black text-cyan-300">A 方案 · 基准定价</h3>
-            <span id="badgeWinA" class="hidden px-2 py-0.5 rounded bg-lime-500/20 text-lime-300 text-xs font-bold">胜出方案</span>
+            <h3 class="text-base font-black text-sky-300">A 方案 · 基准定价</h3>
+            <span id="badgeWinA" class="hidden px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">胜出方案</span>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-xs text-slate-400 mb-1">售价</label><input id="caPriceA" type="number" value="99" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" /></div>
-            <div><label class="block text-xs text-slate-400 mb-1">货品成本</label><input id="caGoodsA" type="number" value="48" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" /></div>
-            <div><label class="block text-xs text-slate-400 mb-1">运费杂费</label><input id="caShipA" type="number" value="5" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" /></div>
-            <div><label class="block text-xs text-slate-400 mb-1">扣点(%)</label><input id="caRateA" type="number" step="0.1" value="2" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" /></div>
-            <div class="col-span-2"><label class="block text-xs text-slate-400 mb-1">单件广告费</label><input id="caAdA" type="number" value="15" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" /></div>
+          <div class="grid grid-cols-2 gap-3.5">
+            <div><label class="block text-xs text-slate-400 mb-1">售价</label><input id="caPriceA" type="number" value="99" class="pro-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">货品成本</label><input id="caGoodsA" type="number" value="48" class="pro-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">运费杂费</label><input id="caShipA" type="number" value="5" class="pro-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">扣点(%)</label><input id="caRateA" type="number" step="0.1" value="2" class="pro-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" /></div>
+            <div class="col-span-2"><label class="block text-xs text-slate-400 mb-1">单件广告费</label><input id="caAdA" type="number" value="15" class="pro-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" /></div>
           </div>
-          <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+          <div class="pt-3 border-t border-white/10 flex items-center justify-between">
             <span class="text-xs text-slate-400">单件预估净利</span>
-            <span id="resA" class="text-2xl font-black text-cyan-300 tabular-nums">0.00 元</span>
+            <span id="resA" class="text-2xl font-black text-sky-300 tabular-nums">0.00 元</span>
           </div>
         </div>
 
-        <div id="cardCompB" class="holo-panel reticle rounded-2xl p-5 space-y-3.5">
+        <div class="glass-card rounded-3xl p-6 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-black text-violet-300">B 方案 · 调价/降本测试</h3>
-            <span id="badgeWinB" class="hidden px-2 py-0.5 rounded bg-lime-500/20 text-lime-300 text-xs font-bold">胜出方案</span>
+            <span id="badgeWinB" class="hidden px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">胜出方案</span>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-xs text-slate-400 mb-1">售价</label><input id="caPriceB" type="number" value="119" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" /></div>
-            <div><label class="block text-xs text-slate-400 mb-1">货品成本</label><input id="caGoodsB" type="number" value="52" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" /></div>
-            <div><label class="block text-xs text-slate-400 mb-1">运费杂费</label><input id="caShipB" type="number" value="5" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" /></div>
-            <div><label class="block text-xs text-slate-400 mb-1">扣点(%)</label><input id="caRateB" type="number" step="0.1" value="2" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" /></div>
-            <div class="col-span-2"><label class="block text-xs text-slate-400 mb-1">单件广告费</label><input id="caAdB" type="number" value="20" class="holo-input w-full rounded-lg px-3 py-2 text-sm tabular-nums" /></div>
+          <div class="grid grid-cols-2 gap-3.5">
+            <div><label class="block text-xs text-slate-400 mb-1">售价</label><input id="caPriceB" type="number" value="119" class="pro-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">货品成本</label><input id="caGoodsB" type="number" value="52" class="pro-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">运费杂费</label><input id="caShipB" type="number" value="5" class="pro-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">扣点(%)</label><input id="caRateB" type="number" step="0.1" value="2" class="pro-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" /></div>
+            <div class="col-span-2"><label class="block text-xs text-slate-400 mb-1">单件广告费</label><input id="caAdB" type="number" value="20" class="pro-input w-full rounded-xl px-3 py-2 text-sm tabular-nums" /></div>
           </div>
-          <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+          <div class="pt-3 border-t border-white/10 flex items-center justify-between">
             <span class="text-xs text-slate-400">单件预估净利</span>
             <span id="resB" class="text-2xl font-black text-violet-300 tabular-nums">0.00 元</span>
           </div>
         </div>
       </div>
-      <div id="compareDiffBox" class="holo-panel rounded-xl px-5 py-3.5 text-sm text-slate-200 font-semibold text-center"></div>
+      <div id="compareDiffBox" class="glass-card rounded-2xl px-5 py-4 text-sm text-white font-semibold text-center"></div>
     </section>
 
     <!-- ==================== TAB 6: SKU SCHEMES ==================== -->
-    <section id="panel-scheme" class="view-panel hidden space-y-4 fade-in">
-      <div class="holo-panel rounded-2xl p-5 space-y-4">
+    <section id="panel-scheme" class="view-panel hidden fade-in">
+      <div class="glass-card rounded-3xl p-6 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="text-base font-black text-white">已保存 SKU 测算方案库</h2>
+          <h2 class="text-lg font-black text-white">已保存 SKU 测算方案库</h2>
           <div class="flex flex-wrap items-center gap-2">
-            <input id="schemeSearch" type="text" placeholder="搜索方案名/平台..." class="holo-input rounded-lg px-3 py-1.5 text-xs w-44" />
-            <button id="exportSchemesCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25">导出 CSV</button>
-            <button id="clearSchemesBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">清空全部</button>
+            <input id="schemeSearch" type="text" placeholder="搜索方案名/平台..." class="pro-input rounded-xl px-3 py-1.5 text-xs w-44" />
+            <select id="schemeSort" class="pro-input rounded-xl px-2.5 py-1.5 text-xs">
+              <option value="newest">最新保存</option>
+              <option value="profitDesc">单利从高到低</option>
+              <option value="roasAsc">保本ROAS从低到高</option>
+            </select>
+            <button id="toggleBatchBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-500/15 text-violet-300 border border-violet-500/30 hover:bg-violet-500/25">批量调价</button>
+            <button id="copyAllSchemesBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.06] text-slate-200 border border-white/10 hover:bg-white/[0.12]">复制全部文本</button>
+            <button id="exportSchemesCsvBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25">导出 CSV</button>
+            <button id="exportBackupBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25">导出备份</button>
+            <input id="importBackupFile" type="file" accept=".json" class="hidden" />
+            <button id="importBackupBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25">导入备份</button>
+            <button id="clearSchemesBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">清空全部</button>
           </div>
         </div>
-        <div id="schemeList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+        <!-- Batch Adjust Panel -->
+        <div id="batchAdjustBox" class="hidden rounded-2xl bg-violet-500/[0.07] border border-violet-400/25 p-4 space-y-3">
+          <div class="text-xs font-bold text-violet-300">批量调价 / 调成本（对所有已保存 SKU 方案生效）</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div><label class="block text-xs text-slate-400 mb-1">售价变动 (%)</label><input id="bjPct" type="number" step="1" value="0" class="pro-input w-full rounded-lg px-2.5 py-1.5 text-xs tabular-nums" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">货品成本增减 (元)</label><input id="bjCost" type="number" step="0.5" value="0" class="pro-input w-full rounded-lg px-2.5 py-1.5 text-xs tabular-nums" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">运费增减 (元)</label><input id="bjShip" type="number" step="0.5" value="0" class="pro-input w-full rounded-lg px-2.5 py-1.5 text-xs tabular-nums" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">广告费增减 (元)</label><input id="bjAd" type="number" step="0.5" value="0" class="pro-input w-full rounded-lg px-2.5 py-1.5 text-xs tabular-nums" /></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="applyBatchBtn" type="button" class="primary-cta px-3.5 py-1.5 rounded-lg text-xs">应用批量调整</button>
+            <button id="cancelBatchBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs bg-white/[0.06] text-slate-300">取消</button>
+          </div>
+        </div>
+
+        <div id="schemeList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
       </div>
     </section>
 
     <!-- ==================== TAB 7: HISTORY ==================== -->
-    <section id="panel-history" class="view-panel hidden space-y-4 fade-in">
-      <div class="holo-panel rounded-2xl p-5 space-y-4">
+    <section id="panel-history" class="view-panel hidden fade-in">
+      <div class="glass-card rounded-3xl p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="text-base font-black text-white">自动测算历史快照</h2>
+          <h2 class="text-lg font-black text-white">自动测算历史快照</h2>
           <div class="flex items-center gap-2">
-            <input id="histSearch" type="text" placeholder="筛选历史记录..." class="holo-input rounded-lg px-3 py-1.5 text-xs w-44" />
-            <button id="clearHistBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">清空记录</button>
+            <input id="histSearch" type="text" placeholder="筛选历史记录..." class="pro-input rounded-xl px-3 py-1.5 text-xs w-48" />
+            <button id="copyHistBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.06] text-slate-200 border border-white/10 hover:bg-white/[0.12]">复制文本</button>
+            <button id="clearHistBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">清空记录</button>
           </div>
         </div>
         <div id="histList" class="space-y-2.5"></div>
@@ -793,8 +710,7 @@
 
   </main>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-cyan-400/50 text-cyan-200 text-xs font-semibold shadow-2xl opacity-0 pointer-events-none transition-all duration-200 translate-y-2"></div>
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-sky-400/40 text-sky-200 text-xs font-semibold shadow-2xl opacity-0 pointer-events-none transition-all duration-200 translate-y-2"></div>
 
   <script>
     const $ = id => document.getElementById(id);
@@ -803,112 +719,50 @@
       pdd: {
         name: "拼多多", rateSel: "0.6",
         groups: [
-          { label: "普通类目", options: [
-            { v: "0.6", t: "普通实物 0.6%" },
-            { v: "1", t: "虚拟类 1%" },
-            { v: "0", t: "无扣点 0%" }
-          ]},
-          { label: "百亿补贴", options: [
-            { v: "1.4", t: "百亿补贴基础 1.4%" },
-            { v: "4.4", t: "百亿补贴高类 4.4%" }
-          ]},
-          { label: "特殊类目", options: [
-            { v: "5", t: "特殊类目最高 5%" },
-            { v: "custom", t: "自定义费率" }
-          ]}
+          { label: "普通类目", options: [{ v: "0.6", t: "普通实物 0.6%" }, { v: "1", t: "虚拟类 1%" }, { v: "0", t: "无扣点 0%" }] },
+          { label: "百亿补贴", options: [{ v: "1.4", t: "百亿补贴基础 1.4%" }, { v: "4.4", t: "百亿补贴高类 4.4%" }] },
+          { label: "特殊类目", options: [{ v: "5", t: "特殊类目最高 5%" }, { v: "custom", t: "自定义费率" }] }
         ]
       },
       tb: {
         name: "淘宝 / 天猫", rateSel: "0.6",
         groups: [
-          { label: "淘宝 C 店", options: [
-            { v: "0.6", t: "C 店基础技术服务费 0.6%" },
-            { v: "1", t: "特殊类目 1%" },
-            { v: "0", t: "无扣点 0%" }
-          ]},
-          { label: "天猫类目", options: [
-            { v: "2", t: "数码家电/食品 2%" },
-            { v: "2.5", t: "服饰鞋帽 2.5%" },
-            { v: "3", t: "母婴/家居 3%" },
-            { v: "4", t: "化妆品 4%" },
-            { v: "5", t: "服饰/珠宝高类 5%" },
-            { v: "custom", t: "自定义费率" }
-          ]}
+          { label: "淘宝 C 店", options: [{ v: "0.6", t: "C 店基础服务费 0.6%" }, { v: "1", t: "特殊类目 1%" }, { v: "0", t: "无扣点 0%" }] },
+          { label: "天猫类目", options: [{ v: "2", t: "数码家电/食品 2%" }, { v: "2.5", t: "服饰鞋帽 2.5%" }, { v: "3", t: "母婴/家居 3%" }, { v: "4", t: "化妆品 4%" }, { v: "5", t: "服饰/珠宝高类 5%" }, { v: "custom", t: "自定义费率" }] }
         ]
       },
       dy: {
         name: "抖音", rateSel: "0.6",
         groups: [
-          { label: "货架/千川乘方", options: [{ v: "0.6", t: "普通实物/千川乘方 0.6%" }] },
-          { label: "内容电商类目", options: [
-            { v: "1", t: "食品饮料 1%" },
-            { v: "2", t: "3C 数码家电 2%" },
-            { v: "5", t: "服饰/美妆/家居/运动 5%" }
-          ]},
-          { label: "其他", options: [{ v: "custom", t: "自定义费率" }] }
+          { label: "货架/千川", options: [{ v: "0.6", t: "普通实物/千川乘方 0.6%" }] },
+          { label: "内容电商", options: [{ v: "1", t: "食品饮料 1%" }, { v: "2", t: "3C 数码家电 2%" }, { v: "5", t: "服饰/美妆/家居/运动 5%" }, { v: "custom", t: "自定义费率" }] }
         ]
       },
       ks: {
         name: "快手", rateSel: "2",
         groups: [
-          { label: "普通类目", options: [
-            { v: "2", t: "普通实物/食品/3C 2%" },
-            { v: "0", t: "虚拟类 0%" }
-          ]},
-          { label: "高佣类目", options: [
-            { v: "5", t: "服饰/美妆/珠宝 5%" },
-            { v: "custom", t: "自定义费率" }
-          ]}
+          { label: "普通类目", options: [{ v: "2", t: "普通实物/食品/3C 2%" }, { v: "0", t: "虚拟类 0%" }] },
+          { label: "高佣类目", options: [{ v: "5", t: "服饰/美妆/珠宝 5%" }, { v: "custom", t: "自定义费率" }] }
         ]
       },
       jd: {
         name: "京东", rateSel: "5",
         groups: [
-          { label: "京东 POP 类目", options: [
-            { v: "5", t: "普通实物 5%" },
-            { v: "8", t: "服饰家居/食品 8%" },
-            { v: "10", t: "美妆个护 10%" }
-          ]},
-          { label: "特殊活动", options: [
-            { v: "0.6", t: "百亿补贴 / 基础服务费 0.6%" },
-            { v: "custom", t: "自定义费率" }
-          ]}
+          { label: "京东 POP", options: [{ v: "5", t: "普通实物 5%" }, { v: "8", t: "服饰家居/食品 8%" }, { v: "10", t: "美妆个护 10%" }] },
+          { label: "活动费率", options: [{ v: "0.6", t: "百亿补贴 / 基础服务费 0.6%" }, { v: "custom", t: "自定义费率" }] }
         ]
       },
       sph: {
         name: "视频号", rateSel: "1",
-        groups: [
-          { label: "视频号小店", options: [
-            { v: "1", t: "新商家优惠 1%" },
-            { v: "5", t: "服饰美妆 5%" },
-            { v: "0.6", t: "财付通交易手续费 0.6%" },
-            { v: "0", t: "虚拟类 0%" },
-            { v: "custom", t: "自定义费率" }
-          ]}
-        ]
+        groups: [{ label: "视频号小店", options: [{ v: "1", t: "新商家优惠 1%" }, { v: "5", t: "服饰美妆 5%" }, { v: "0.6", t: "财付通手续费 0.6%" }, { v: "0", t: "虚拟类 0%" }, { v: "custom", t: "自定义费率" }] }]
       },
       xhs: {
         name: "小红书", rateSel: "5",
-        groups: [
-          { label: "小红书商城", options: [
-            { v: "5", t: "普通实物 5%" },
-            { v: "4", t: "美妆护肤 4%" },
-            { v: "0.6", t: "支付渠道费 0.6%" },
-            { v: "0", t: "百万免佣/月销1万以下 0%" },
-            { v: "custom", t: "自定义费率" }
-          ]}
-        ]
+        groups: [{ label: "小红书商城", options: [{ v: "5", t: "普通实物 5%" }, { v: "4", t: "美妆护肤 4%" }, { v: "0.6", t: "支付渠道费 0.6%" }, { v: "0", t: "百万免佣/月销1万以下 0%" }, { v: "custom", t: "自定义费率" }] }]
       },
       xy: {
         name: "闲鱼", rateSel: "0.6",
-        groups: [
-          { label: "闲鱼服务费", options: [
-            { v: "0.6", t: "基础软件服务费 0.6%" },
-            { v: "1.6", t: "鱼小铺/超1万部分 1.6%" },
-            { v: "0", t: "个人闲置免佣 0%" },
-            { v: "custom", t: "自定义费率" }
-          ]}
-        ]
+        groups: [{ label: "闲鱼服务费", options: [{ v: "0.6", t: "基础软件服务费 0.6%" }, { v: "1.6", t: "鱼小铺/超1万部分 1.6%" }, { v: "0", t: "个人闲置免佣 0%" }, { v: "custom", t: "自定义费率" }] }]
       }
     };
 
@@ -927,14 +781,10 @@
     let lastCalc = null;
     let trendChartInst = null;
     let histTimer = null;
-    let holoStateColor = 0xa3e635;
+    let holoStateColor = 0x34d399;
 
-    function lsGet(k, def) {
-      try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; }
-    }
-    function lsSet(k, v) {
-      try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
-    }
+    function lsGet(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 
     let toastTimer = null;
     function showToast(msg) {
@@ -942,25 +792,18 @@
       el.textContent = msg;
       el.classList.remove("opacity-0", "translate-y-2");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        el.classList.add("opacity-0", "translate-y-2");
-      }, 2400);
+      toastTimer = setTimeout(() => el.classList.add("opacity-0", "translate-y-2"), 2400);
     }
 
     function copyText(text, successMsg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
-      } else {
-        fallbackCopy(text, successMsg);
-      }
+      } else fallbackCopy(text, successMsg);
     }
     function fallbackCopy(text, successMsg) {
       const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
       try { document.execCommand("copy"); showToast(successMsg); } catch { showToast("复制失败，请手动复制"); }
       document.body.removeChild(ta);
     }
@@ -973,8 +816,7 @@
         og.label = g.label;
         g.options.forEach(o => {
           const opt = document.createElement("option");
-          opt.value = o.v;
-          opt.textContent = o.t;
+          opt.value = o.v; opt.textContent = o.t;
           og.appendChild(opt);
         });
         sel.appendChild(og);
@@ -988,24 +830,15 @@
     }
 
     function updateTrendChart(netSale, totalFixed, rate, jjbRate, liveRate, qkRefRate, retRate, retBack, baseAd) {
-      const labels = [];
-      const data = [];
-      const effectiveSale = netSale * (1 - retRate);
-      const fee = effectiveSale * rate;
-      const jjb = effectiveSale * jjbRate;
-      const liveComm = effectiveSale * liveRate;
-      const qkRefFee = netSale * qkRefRate;
-      const lossRetBack = retBack * retRate;
-      const grossProfit = effectiveSale - (totalFixed + fee + jjb + liveComm + qkRefFee + lossRetBack);
-
+      const labels = [], data = [];
+      const eff = netSale * (1 - retRate);
+      const grossProfit = eff - (totalFixed + eff * (rate + jjbRate + liveRate) + netSale * qkRefRate + retBack * retRate);
       const safeBase = Math.max(baseAd, 2);
       for (let i = -5; i <= 10; i++) {
         const pct = i * 10;
-        const adTest = safeBase * (1 + pct / 100);
         labels.push((pct >= 0 ? "+" : "") + pct + "%");
-        data.push(Number((grossProfit - adTest).toFixed(2)));
+        data.push(Number((grossProfit - safeBase * (1 + pct / 100)).toFixed(2)));
       }
-
       const ctx = $("trendChart").getContext("2d");
       if (trendChartInst) {
         trendChartInst.data.labels = labels;
@@ -1013,6 +846,9 @@
         trendChartInst.update("none");
         return;
       }
+      const grad = ctx.createLinearGradient(0, 0, 0, 190);
+      grad.addColorStop(0, "rgba(56, 189, 248, 0.28)");
+      grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
       trendChartInst = new Chart(ctx, {
         type: "line",
         data: {
@@ -1020,13 +856,13 @@
           datasets: [{
             label: "单件净利润 (元)",
             data,
-            borderColor: "#22d3ee",
-            backgroundColor: "rgba(34, 211, 238, 0.14)",
+            borderColor: "#38bdf8",
+            backgroundColor: grad,
             borderWidth: 2.5,
             pointRadius: 3,
-            pointBackgroundColor: "#a3e635",
+            pointBackgroundColor: "#34d399",
             fill: true,
-            tension: 0.3
+            tension: 0.35
           }]
         },
         options: {
@@ -1034,17 +870,11 @@
           maintainAspectRatio: false,
           plugins: {
             legend: { display: false },
-            tooltip: {
-              backgroundColor: "rgba(3, 5, 10, 0.92)",
-              borderColor: "rgba(34, 211, 238, 0.4)",
-              borderWidth: 1,
-              titleColor: "#22d3ee",
-              bodyColor: "#f8fafc"
-            }
+            tooltip: { backgroundColor: "rgba(2, 4, 10, 0.94)", borderColor: "rgba(56, 189, 248, 0.4)", borderWidth: 1 }
           },
           scales: {
-            x: { ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { color: "rgba(148,163,184,0.08)" } },
-            y: { ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { color: "rgba(148,163,184,0.12)" } }
+            x: { ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { color: "rgba(255,255,255,0.04)" } },
+            y: { ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { color: "rgba(255,255,255,0.07)" } }
           }
         }
       });
@@ -1079,8 +909,7 @@
       const totalFixed = goods + ship + ins + overhead + penalty;
       const qkRefFee = netSale * qkRefRate;
       const lossRetBack = retBack * retRate;
-      const totalCostNoAd = totalFixed + fee + jjb + liveComm + qkRefFee + lossRetBack;
-      const grossProfit = effectiveSale - totalCostNoAd;
+      const grossProfit = effectiveSale - (totalFixed + fee + jjb + liveComm + qkRefFee + lossRetBack);
       const profit = grossProfit - ad;
       const grossRate = netSale > 0 ? grossProfit / netSale : 0;
       const adRatio = netSale > 0 ? ad / netSale : 0;
@@ -1098,33 +927,27 @@
         livePct, jjbPct, retPct, qkRefPct, ad, beRoasNet, recRoas, profit, grossProfit, grossRate, adRatio, realRoas
       };
 
-      // Update KPIs
       $("metRoas").textContent = beRoasNet > 0 ? beRoasNet.toFixed(2) : "∞";
       $("metProfit").textContent = (profit >= 0 ? "+" : "") + profit.toFixed(2);
-      $("metProfit").className = "text-2xl sm:text-3xl font-black tabular-nums " + (profit >= 0 ? "text-lime-300" : "text-rose-400");
+      $("metProfit").className = "text-2xl sm:text-3xl font-black tabular-nums " + (profit >= 0 ? "text-emerald-300" : "text-rose-400");
       $("metGross").textContent = (grossRate * 100).toFixed(1) + "%";
       $("metAdRatio").textContent = (adRatio * 100).toFixed(1) + "%";
-      $("metGrossYuan").textContent = grossProfit.toFixed(2) + " 元";
+      $("metGrossYuan").textContent = grossProfit.toFixed(2) + "元";
       $("coreTargetRoas").textContent = recRoas > 0 ? recRoas.toFixed(2) : "—";
 
-      // Cost stacked bar
-      const totalBar = goods + (ship + ins + overhead + penalty) + (fee + jjb + liveComm + qkRefFee) + ad + lossRetBack;
       const barVals = [goods, ship + ins + overhead + penalty, fee + jjb + liveComm + qkRefFee, ad, lossRetBack];
-      const barIds = ["barGoods", "barShip", "barFee", "barAd", "barRet"];
-      const pctIds = ["costGoodsPct", "costShipPct", "costFeePct", "costAdPct", "costRetPct"];
-      barIds.forEach((id, idx) => {
+      const totalBar = barVals.reduce((a, b) => a + b, 0);
+      ["barGoods", "barShip", "barFee", "barAd", "barRet"].forEach((id, idx) => {
         const pct = totalBar > 0 ? (barVals[idx] / totalBar) * 100 : 0;
         $(id).style.width = pct.toFixed(1) + "%";
-        $(pctIds[idx]).textContent = pct.toFixed(1) + "%";
+        $(["costGoodsPct", "costShipPct", "costFeePct", "costAdPct", "costRetPct"][idx]).textContent = pct.toFixed(1) + "%";
       });
 
-      // Risk Stress Test
       function calcWith(retDelta, adDelta) {
         const r2 = Math.max(0, retPct + retDelta) / 100;
         const a2 = Math.max(0, ad + adDelta);
         const eff2 = netSale * (1 - r2);
-        const c2 = totalFixed + eff2 * (rate + jjbRate + liveRate) + qkRefFee + retBack * r2;
-        const g2 = eff2 - c2;
+        const g2 = eff2 - (totalFixed + eff2 * (rate + jjbRate + liveRate) + qkRefFee + retBack * r2);
         return { roas: g2 > 0 ? netAfterQkRef / g2 : 0, profit: g2 - a2 };
       }
       const rUp = calcWith(5, 0), rDn = calcWith(-5, 0), aUp = calcWith(0, ad * 0.2), aDn = calcWith(0, -ad * 0.2);
@@ -1137,61 +960,50 @@
       $("riskAdDownRoas").textContent = aDn.roas > 0 ? aDn.roas.toFixed(2) : "∞";
       $("riskAdDownProf").textContent = "+" + Math.max(0, aDn.profit - profit).toFixed(2) + "元";
 
-      // Gauge & Status & 3D Core Color
       let adviceLines = [];
-      let statusLabel = "状态：盈利健康";
-      let statusClass = "bg-lime-500/15 border-lime-500/30 text-lime-300";
-      let borderAccent = "border-l-lime-400";
+      let statusLabel = "盈利健康";
+      let statusCol = "text-emerald-300";
+      let borderAccent = "border-l-emerald-400";
 
       if (grossProfit <= 0) {
         holoStateColor = 0xfb7185;
-        statusLabel = "状态：毛利为负（亏损预警）";
-        statusClass = "bg-rose-500/15 border-rose-500/40 text-rose-300";
+        statusLabel = "毛利倒挂预警";
+        statusCol = "text-rose-400";
         borderAccent = "border-l-rose-500";
-        $("coreStatusText").textContent = "毛利倒挂 · 需调价降本";
-        $("coreStatusText").className = "font-bold text-rose-400";
         $("roasGaugeFill").style.width = "10%";
-        $("roasGaugeLabel").textContent = "毛利为负，无法靠投产打平";
-        adviceLines.push("⚠️ 不含广告毛利已为负值，卖一单亏一单，请检查售价、拿货价或退货率。");
+        $("roasGaugeLabel").textContent = "毛利为负，需调价或降本";
+        adviceLines.push("⚠️ 不含广告毛利已为负值，卖一单亏一单，请立即复核售价、拿货成本与退货率。");
       } else if (profit < 0) {
         holoStateColor = 0xfb7185;
-        statusLabel = "状态：广告超支亏损";
-        statusClass = "bg-rose-500/15 border-rose-500/40 text-rose-300";
+        statusLabel = "广告超支亏损";
+        statusCol = "text-rose-400";
         borderAccent = "border-l-rose-500";
-        $("coreStatusText").textContent = "广告超载 · 建议控价止损";
-        $("coreStatusText").className = "font-bold text-rose-400";
         $("roasGaugeFill").style.width = "30%";
-        $("roasGaugeLabel").textContent = `单件广告上限 ${grossProfit.toFixed(2)} 元（当前超支 ${Math.abs(profit).toFixed(2)} 元）`;
-        adviceLines.push(`⚠️ 保本 ROAS 为 ${beRoasNet.toFixed(2)}，当前单件毛利 ${grossProfit.toFixed(2)} 元，但广告花费 ${ad.toFixed(2)} 元，净亏 ${Math.abs(profit).toFixed(2)} 元。`);
-        adviceLines.push(`💡 将单件广告压至 ${grossProfit.toFixed(2)} 元以内，或将目标投产拉升至 ${recRoas.toFixed(2)} 以上即可转正。`);
+        $("roasGaugeLabel").textContent = `单件广告上限 ${grossProfit.toFixed(2)} 元（超支 ${Math.abs(profit).toFixed(2)} 元）`;
+        adviceLines.push(`⚠️ 保本 ROAS 为 ${beRoasNet.toFixed(2)}，当前单件广告 ${ad.toFixed(2)} 元高于毛利 ${grossProfit.toFixed(2)} 元，净亏 ${Math.abs(profit).toFixed(2)} 元。`);
+        adviceLines.push(`💡 将单件广告压至 ${grossProfit.toFixed(2)} 元以内，或将投放 ROAS 拉升至 ${recRoas.toFixed(2)} 以上即可转正。`);
       } else if (realRoas > 0 && realRoas < beRoasNet) {
         holoStateColor = 0xfbbf24;
-        statusLabel = "状态：实际投产低于保本线";
-        statusClass = "bg-amber-500/15 border-amber-500/40 text-amber-300";
+        statusLabel = "实际投产偏低";
+        statusCol = "text-amber-300";
         borderAccent = "border-l-amber-400";
-        $("coreStatusText").textContent = "实际投产偏低 · 需优化人群";
-        $("coreStatusText").className = "font-bold text-amber-300";
-        const pct = Math.min(95, Math.max(15, (realRoas / (beRoasNet * 1.4)) * 100));
-        $("roasGaugeFill").style.width = pct.toFixed(0) + "%";
+        $("roasGaugeFill").style.width = Math.min(95, Math.max(15, (realRoas / (beRoasNet * 1.4)) * 100)).toFixed(0) + "%";
         $("roasGaugeLabel").textContent = `实际 ${realRoas.toFixed(2)} < 保本 ${beRoasNet.toFixed(2)}`;
-        adviceLines.push(`⚠️ 当前实际 ROAS (${realRoas.toFixed(2)}) 低于保本线 (${beRoasNet.toFixed(2)})，持续放量将产生亏损。`);
-        adviceLines.push(`💡 建议排查主图点击率、详情页转化率与退货原因，推荐目标投产设为 ${recRoas.toFixed(2)}。`);
+        adviceLines.push(`⚠️ 实际 ROAS (${realRoas.toFixed(2)}) 低于保本线 (${beRoasNet.toFixed(2)})，持续放量将亏损，建议先控价优化转化率。`);
       } else {
-        holoStateColor = 0xa3e635;
-        $("coreStatusText").textContent = realRoas >= beRoasNet * 1.25 ? "优质盈利区间 · 可放大预算" : "盈利稳定 · 轨道正常";
-        $("coreStatusText").className = "font-bold text-lime-300";
-        const pct = realRoas > 0 ? Math.min(100, (realRoas / (beRoasNet * 1.35)) * 100) : 72;
+        holoStateColor = 0x34d399;
+        const pct = realRoas > 0 ? Math.min(100, (realRoas / (beRoasNet * 1.35)) * 100) : 74;
         $("roasGaugeFill").style.width = pct.toFixed(0) + "%";
-        $("roasGaugeLabel").textContent = realRoas > 0 ? `实际 ${realRoas.toFixed(2)} ≥ 保本 ${beRoasNet.toFixed(2)}` : `保本线 ${beRoasNet.toFixed(2)} · 推荐 ${recRoas.toFixed(2)}`;
-        adviceLines.push(`✅ 保本 ROAS 为 ${beRoasNet.toFixed(2)}，推荐目标投产设在 ${recRoas.toFixed(2)}（预留 5% 安全缓冲）。`);
-        adviceLines.push(`✅ 当前单件净赚 ${profit.toFixed(2)} 元（毛利率 ${(grossRate * 100).toFixed(1)}%），可结合大盘放量测试。`);
+        $("roasGaugeLabel").textContent = realRoas > 0 ? `实际 ${realRoas.toFixed(2)} ≥ 保本 ${beRoasNet.toFixed(2)}` : `保本 ${beRoasNet.toFixed(2)} · 推荐 ${recRoas.toFixed(2)}`;
+        adviceLines.push(`✅ 保本 ROAS 为 ${beRoasNet.toFixed(2)}，建议目标投产设在 ${recRoas.toFixed(2)}（预留 5% 安全缓冲）。`);
+        adviceLines.push(`✅ 当前单件净赚 ${profit.toFixed(2)} 元（毛利率 ${(grossRate * 100).toFixed(1)}%），可稳步测试放量。`);
       }
-      if (adRatio > 0.3 && netSale > 0) adviceLines.push(`⚡ 异常提醒：广告占比达 ${(adRatio * 100).toFixed(1)}%，超过 30% 警戒线。`);
-      if (retPct > 30) adviceLines.push(`⚡ 异常提醒：退货率 ${retPct}% 偏高，退货损耗正显著侵蚀毛利。`);
+      if (adRatio > 0.3 && netSale > 0) adviceLines.push(`⚡ 异常提醒：广告占比达 ${(adRatio * 100).toFixed(1)}%，高于 30% 警戒线。`);
+      if (retPct > 30) adviceLines.push(`⚡ 异常提醒：退货率 ${retPct}% 偏高，退货损耗正显著吞噬利润。`);
 
       $("topStatusBadge").textContent = statusLabel;
-      $("topStatusBadge").className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold " + statusClass;
-      $("adviceBox").className = "holo-panel rounded-2xl p-4 border-l-4 space-y-2 flex-1 " + borderAccent;
+      $("topStatusBadge").className = "font-semibold " + statusCol;
+      $("adviceBox").className = "glass-card rounded-2xl p-5 border-l-4 space-y-2.5 " + borderAccent;
       $("adviceContent").innerHTML = adviceLines.map(l => `<p>${l}</p>`).join("");
 
       updateTrendChart(netSale, totalFixed, rate, jjbRate, liveRate, qkRefRate, retRate, retBack, ad);
@@ -1205,8 +1017,7 @@
           platform: PLATFORMS[curPlatform].name,
           price: netSale.toFixed(1),
           roas: beRoasNet > 0 ? beRoasNet.toFixed(2) : "∞",
-          profit: profit.toFixed(2),
-          snapshot: { ...lastCalc }
+          profit: profit.toFixed(2)
         });
       }, 1600);
     }
@@ -1214,26 +1025,35 @@
     function calcPromo() {
       if (!lastCalc) return;
       const pPrice = Number($("promoPrice").value) || 0;
-      if (pPrice <= 0) {
-        $("promoBeRoas").textContent = "—";
-        $("promoProfit").textContent = "—";
-        return;
-      }
+      if (pPrice <= 0) { $("promoBeRoas").textContent = "—"; $("promoProfit").textContent = "—"; return; }
       const pCoupon = Number($("promoCoupon").value) || 0;
       const pExtra = (Number($("promoExtraRate").value) || 0) / 100;
       const pAd = Number($("promoAd").value) || 0;
       const netSale = Math.max(0, pPrice - pCoupon);
       const retRate = lastCalc.retPct / 100;
       const eff = netSale * (1 - retRate);
-      const rate = lastCalc.ratePct / 100 + pExtra;
       const fixed = lastCalc.goods + lastCalc.ship + lastCalc.ins + lastCalc.overhead + lastCalc.penalty;
       const qk = netSale * (lastCalc.qkRefPct / 100);
-      const gross = eff - (fixed + eff * (rate + lastCalc.jjbPct / 100 + lastCalc.livePct / 100) + qk + lastCalc.retBack * retRate);
+      const gross = eff - (fixed + eff * (lastCalc.ratePct / 100 + pExtra + lastCalc.jjbPct / 100 + lastCalc.livePct / 100) + qk + lastCalc.retBack * retRate);
       const prof = gross - pAd;
       const be = gross > 0 ? Math.max(0, netSale - qk) / gross : 0;
       $("promoBeRoas").textContent = be > 0 ? be.toFixed(2) : "∞";
-      $("promoProfit").textContent = (prof >= 0 ? "+" : "") + prof.toFixed(2) + " 元";
-      $("promoProfit").className = "text-sm tabular-nums font-bold " + (prof >= 0 ? "text-lime-300" : "text-rose-400");
+      $("promoProfit").textContent = (prof >= 0 ? "+" : "") + prof.toFixed(2) + "元";
+      $("promoProfit").className = "text-2xl font-black tabular-nums " + (prof >= 0 ? "text-emerald-300" : "text-rose-400");
+      const rDiff = (be > 0 && lastCalc.beRoasNet > 0) ? (be - lastCalc.beRoasNet) : 0;
+      $("promoRoasDelta").textContent = (rDiff >= 0 ? "+" : "") + rDiff.toFixed(2);
+      const pDiff = prof - lastCalc.profit;
+      $("promoProfitDelta").textContent = (pDiff >= 0 ? "+" : "") + pDiff.toFixed(1) + "元";
+      if (prof < 0) {
+        $("promoVerdict").textContent = "❌ 活动亏损 · 建议提价控费";
+        $("promoVerdict").className = "text-sm font-bold text-rose-400 mt-1.5";
+      } else if (prof < 5) {
+        $("promoVerdict").textContent = "⚠️ 微利走量 · 严控投产";
+        $("promoVerdict").className = "text-sm font-bold text-amber-300 mt-1.5";
+      } else {
+        $("promoVerdict").textContent = "✅ 活动盈利 · 适合冲量";
+        $("promoVerdict").className = "text-sm font-bold text-emerald-300 mt-1.5";
+      }
     }
 
     function calcBid() {
@@ -1267,12 +1087,11 @@
       const goods = Number($("planGoods").value) || 0;
       const other = Number($("planOther").value) || 0;
       const rate = (Number($("planRate").value) || 0) / 100;
-      const fee = sales * rate;
-      const net = sales - ad - goods - other - fee;
+      const net = sales - ad - goods - other - sales * rate;
       const roas = ad > 0 ? sales / ad : 0;
       const margin = sales > 0 ? (net / sales) * 100 : 0;
       $("planNetProfit").textContent = (net >= 0 ? "+" : "") + net.toFixed(0) + " 元";
-      $("planNetProfit").className = "text-3xl font-black mt-1 tabular-nums " + (net >= 0 ? "text-lime-300" : "text-rose-400");
+      $("planNetProfit").className = "text-3xl font-black mt-1.5 tabular-nums " + (net >= 0 ? "text-emerald-300" : "text-rose-400");
       $("planRoas").textContent = roas.toFixed(2);
       $("planMargin").textContent = margin.toFixed(1) + "%";
     }
@@ -1289,28 +1108,30 @@
       $("compareDiffBox").textContent = a === b ? "两个方案单件利润持平" : (a > b ? `✅ A 方案更优：每单多赚 ${diff} 元` : `✅ B 方案更优：每单多赚 ${diff} 元`);
     }
 
-    // Schemes & History
     let schemes = lsGet("roas_holo_schemes", []);
     let historyList = lsGet("roas_holo_history", []);
 
     function renderSchemes() {
       $("badgeSchemeCount").textContent = schemes.length;
       const q = ($("schemeSearch").value || "").trim().toLowerCase();
+      const sortMode = $("schemeSort") ? $("schemeSort").value : "newest";
       const filtered = schemes.filter(s => (s.name + s.platform).toLowerCase().includes(q));
+      if (sortMode === "profitDesc") filtered.sort((a, b) => b.profit - a.profit);
+      else if (sortMode === "roasAsc") filtered.sort((a, b) => (a.beRoasNet || 999) - (b.beRoasNet || 999));
       const box = $("schemeList");
       if (!filtered.length) {
-        box.innerHTML = `<div class="col-span-full text-center py-8 text-slate-500 text-xs">暂无保存的 SKU 方案，在单品测算页点击「保存当前方案」即可入库</div>`;
+        box.innerHTML = `<div class="col-span-full text-center py-8 text-slate-500 text-xs">暂无保存的 SKU 方案，点击右上角「保存方案」即可入库</div>`;
         return;
       }
       box.innerHTML = filtered.map((s, idx) => `
-        <div class="holo-panel rounded-xl p-4 flex items-center justify-between gap-3">
+        <div class="hud-pill rounded-2xl p-4 flex items-center justify-between gap-3">
           <div class="min-w-0">
-            <div class="font-bold text-white truncate">${s.name} <span class="text-xs text-cyan-400 font-normal">· ${s.platform}</span></div>
-            <div class="text-xs text-slate-400 mt-1 tabular-nums">售价 ¥${s.price} · 保本 ROAS <strong class="text-cyan-300">${s.beRoasNet.toFixed(2)}</strong> · 单利 <strong class="${s.profit >= 0 ? 'text-lime-300' : 'text-rose-400'}">¥${s.profit.toFixed(2)}</strong></div>
+            <div class="font-bold text-white truncate">${s.name} <span class="text-xs text-sky-400 font-normal">· ${s.platform}</span></div>
+            <div class="text-xs text-slate-400 mt-1 tabular-nums">售价 ¥${s.price} · 保本 ROAS <strong class="text-sky-300">${s.beRoasNet.toFixed(2)}</strong> · 单利 <strong class="${s.profit >= 0 ? 'text-emerald-300' : 'text-rose-400'}">¥${s.profit.toFixed(2)}</strong></div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" data-load-scheme="${idx}" class="px-2.5 py-1 rounded-md bg-cyan-500/15 text-cyan-300 text-xs font-semibold hover:bg-cyan-500/25">载入</button>
-            <button type="button" data-del-scheme="${idx}" class="px-2.5 py-1 rounded-md bg-rose-500/15 text-rose-300 text-xs font-semibold hover:bg-rose-500/25">删除</button>
+            <button type="button" data-load-scheme="${idx}" class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 text-xs font-semibold hover:bg-sky-500/25">载入</button>
+            <button type="button" data-del-scheme="${idx}" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 text-xs font-semibold hover:bg-rose-500/25">删除</button>
           </div>
         </div>
       `).join("");
@@ -1333,9 +1154,9 @@
         return;
       }
       box.innerHTML = filtered.map(h => `
-        <div class="holo-panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span class="text-slate-400 tabular-nums">${h.time} · <strong class="text-cyan-300">${h.platform}</strong></span>
-          <span class="tabular-nums text-slate-200">净售价 ¥${h.price} · 保本 ROAS <strong class="text-cyan-300">${h.roas}</strong> · 单利 <strong class="${Number(h.profit) >= 0 ? 'text-lime-300' : 'text-rose-400'}">¥${h.profit}</strong></span>
+        <div class="hud-pill rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-400 tabular-nums">${h.time} · <strong class="text-sky-300">${h.platform}</strong></span>
+          <span class="tabular-nums text-slate-200">净售价 ¥${h.price} · 保本 ROAS <strong class="text-sky-300">${h.roas}</strong> · 单利 <strong class="${Number(h.profit) >= 0 ? 'text-emerald-300' : 'text-rose-400'}">¥${h.profit}</strong></span>
         </div>
       `).join("");
     }
@@ -1344,310 +1165,330 @@
       document.querySelectorAll(".view-panel").forEach(p => p.classList.add("hidden"));
       const target = $(`panel-${tab}`);
       if (target) target.classList.remove("hidden");
-      document.querySelectorAll("#sidebarNav .nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      if (window.innerWidth < 1024) $("sidebar").classList.add("hidden");
+      document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      $("mobileNav").classList.add("hidden");
     }
 
-    // 3D Realistic Earth + Nebula + Distant Planets (Three.js)
+    // ============ CINEMATIC 3D EARTH + FRESNEL ATMOSPHERE + NEBULA + SHOOTING STARS ============
     function init3DCore() {
       if (typeof THREE === "undefined") return;
       const canvas = $("roas3dCanvas");
       const stage = $("holoStage");
-      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true });
+      renderer.setClearColor(0x010308, 1);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.18;
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(42, (stage.clientWidth || 400) / (stage.clientHeight || 240), 0.1, 200);
-      camera.position.set(0, 0.35, 5.1);
+      const camera = new THREE.PerspectiveCamera(38, (stage.clientWidth || 1200) / (stage.clientHeight || 380), 0.1, 260);
+      camera.position.set(0, 0.25, 6.2);
 
-      // Lighting for realistic 3D shading
-      const ambient = new THREE.AmbientLight(0x3b4d6b, 0.95);
-      scene.add(ambient);
-      const sunLight = new THREE.DirectionalLight(0xfff7ea, 2.2);
-      sunLight.position.set(7, 3.5, 6);
-      scene.add(sunLight);
-      const rimLight = new THREE.DirectionalLight(0x22d3ee, 0.95);
-      rimLight.position.set(-6, -2, -5);
-      scene.add(rimLight);
+      // Dramatic cinematic space lighting (strong sun key + subtle blue space fill)
+      scene.add(new THREE.AmbientLight(0x162238, 0.65));
+      const sun = new THREE.DirectionalLight(0xfff5e4, 2.55);
+      sun.position.set(8, 3.2, 5.5);
+      scene.add(sun);
+      const rim = new THREE.DirectionalLight(0x38bdf8, 0.75);
+      rim.position.set(-7, -1.5, -5);
+      scene.add(rim);
 
-      // Procedural fallback Earth texture (instant render before NASA texture arrives)
-      function makeProceduralEarthTex() {
-        const c = document.createElement("canvas");
-        c.width = 512; c.height = 256;
-        const g = c.getContext("2d");
-        const ocean = g.createLinearGradient(0, 0, 0, 256);
-        ocean.addColorStop(0, "#0a2a5e");
-        ocean.addColorStop(0.5, "#0d3b78");
-        ocean.addColorStop(1, "#072047");
-        g.fillStyle = ocean;
-        g.fillRect(0, 0, 512, 256);
-        // Continents blobs
-        const lands = [
-          [110, 85, 55, 34], [140, 145, 34, 48], [260, 78, 65, 36],
-          [285, 138, 42, 46], [365, 92, 68, 42], [418, 175, 32, 22]
-        ];
-        lands.forEach(([x, y, rx, ry]) => {
-          const lg = g.createRadialGradient(x, y, 4, x, y, Math.max(rx, ry));
-          lg.addColorStop(0, "#3b7a57");
-          lg.addColorStop(0.65, "#265942");
-          lg.addColorStop(1, "rgba(18, 62, 74, 0)");
-          g.fillStyle = lg;
-          g.beginPath();
-          g.ellipse(x, y, rx, ry, 0.25, 0, Math.PI * 2);
-          g.fill();
-        });
-        // Polar ice caps
-        g.fillStyle = "rgba(226, 242, 255, 0.65)";
-        g.fillRect(0, 0, 512, 14);
-        g.fillRect(0, 242, 512, 14);
-        const tex = new THREE.CanvasTexture(c);
-        tex.needsUpdate = true;
-        return tex;
+      // Deterministic 2D fBM noise for hyper-detailed procedural Earth (coastlines, mountains, deserts, city lights)
+      function hash2(x, y) {
+        const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+      function vnoise(x, y) {
+        const ix = Math.floor(x), iy = Math.floor(y);
+        const fx = x - ix, fy = y - iy;
+        const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+        const a = hash2(ix, iy), b = hash2(ix + 1, iy);
+        const c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+        return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+      }
+      function fbm(x, y, oct = 5) {
+        let v = 0, amp = 0.5, freq = 1;
+        for (let i = 0; i < oct; i++) {
+          v += amp * vnoise(x * freq, y * freq);
+          freq *= 2.02;
+          amp *= 0.5;
+        }
+        return v;
       }
 
-      // Procedural wispy cloud texture
-      function makeCloudTex() {
+      function buildProceduralEarth() {
+        const w = 512, h = 256;
         const c = document.createElement("canvas");
-        c.width = 512; c.height = 256;
-        const g = c.getContext("2d");
-        g.clearRect(0, 0, 512, 256);
-        for (let i = 0; i < 160; i++) {
-          const x = Math.random() * 512;
-          const y = 20 + Math.random() * 216;
-          const rx = 14 + Math.random() * 44;
-          const ry = 4 + Math.random() * 14;
-          const cg = g.createRadialGradient(x, y, 1, x, y, rx);
-          cg.addColorStop(0, "rgba(255,255,255,0.42)");
-          cg.addColorStop(0.55, "rgba(220,240,255,0.16)");
-          cg.addColorStop(1, "rgba(255,255,255,0)");
-          g.fillStyle = cg;
-          g.beginPath();
-          g.ellipse(x, y, rx, ry, (Math.random() - 0.5) * 0.4, 0, Math.PI * 2);
-          g.fill();
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        const img = ctx.createImageData(w, h);
+        const bumpC = document.createElement("canvas");
+        bumpC.width = w; bumpC.height = h;
+        const bctx = bumpC.getContext("2d");
+        const bimg = bctx.createImageData(w, h);
+
+        for (let y = 0; y < h; y++) {
+          const lat = Math.abs((y / h) - 0.5) * 2; // 0 equator -> 1 poles
+          const phi = (y / h) * Math.PI;
+          for (let x = 0; x < w; x++) {
+            const theta = (x / w) * Math.PI * 2;
+            // Spherical wrap coordinates for seamless continents
+            const nx = Math.cos(theta) * Math.sin(phi) * 2.2 + 4.1;
+            const ny = Math.sin(theta) * Math.sin(phi) * 2.2 + Math.cos(phi) * 1.8 + 2.7;
+            const n = fbm(nx, ny, 5);
+            const detail = fbm(nx * 2.4 + 9.2, ny * 2.4 + 3.1, 3);
+            const idx = (y * w + x) * 4;
+
+            let r, g, b, elev = 0;
+            if (lat > 0.86 - n * 0.08) {
+              // Polar ice cap
+              r = 228; g = 238; b = 248; elev = 190;
+            } else if (n < 0.50) {
+              // Deep to shallow ocean
+              const depth = n / 0.50;
+              r = Math.round(6 + depth * 14);
+              g = Math.round(24 + depth * 52);
+              b = Math.round(58 + depth * 86);
+              elev = 20;
+            } else {
+              // Continents: coastal emerald -> desert ochre -> alpine snow
+              const hVal = (n - 0.50) / 0.50;
+              elev = Math.min(255, Math.round(80 + hVal * 175));
+              if (hVal > 0.58) {
+                r = 165; g = 162; b = 156;
+              } else if (lat > 0.16 && lat < 0.45 && detail > 0.52) {
+                r = Math.round(158 + detail * 42);
+                g = Math.round(132 + detail * 30);
+                b = Math.round(86 + detail * 16);
+              } else {
+                r = Math.round(28 + detail * 38);
+                g = Math.round(76 + detail * 54 - hVal * 22);
+                b = Math.round(44 + detail * 24);
+              }
+            }
+            img.data[idx] = r; img.data[idx + 1] = g; img.data[idx + 2] = b; img.data[idx + 3] = 255;
+            bimg.data[idx] = elev; bimg.data[idx + 1] = elev; bimg.data[idx + 2] = elev; bimg.data[idx + 3] = 255;
+          }
         }
+        ctx.putImageData(img, 0, 0);
+        bctx.putImageData(bimg, 0, 0);
+        return { map: new THREE.CanvasTexture(c), bump: new THREE.CanvasTexture(bumpC) };
+      }
+
+      function buildCloudTexture() {
+        const w = 512, h = 256;
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        const img = ctx.createImageData(w, h);
+        for (let y = 0; y < h; y++) {
+          const phi = (y / h) * Math.PI;
+          for (let x = 0; x < w; x++) {
+            const theta = (x / w) * Math.PI * 2;
+            const nx = Math.cos(theta) * Math.sin(phi) * 3.1 + 11.4;
+            const ny = Math.sin(theta) * Math.sin(phi) * 3.1 + Math.cos(phi) * 2.4 + 5.2;
+            const n = fbm(nx, ny, 4);
+            const alpha = n > 0.54 ? Math.min(230, Math.round((n - 0.54) / 0.34 * 230)) : 0;
+            const idx = (y * w + x) * 4;
+            img.data[idx] = 242; img.data[idx + 1] = 248; img.data[idx + 2] = 255; img.data[idx + 3] = alpha;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
         return new THREE.CanvasTexture(c);
       }
 
-      // Procedural nebula sprite texture
-      function makeNebulaTex(innerCol, midCol) {
+      function makeSoftNebulaTex(c0, c1, c2) {
         const c = document.createElement("canvas");
         c.width = 256; c.height = 256;
         const g = c.getContext("2d");
-        const rg = g.createRadialGradient(128, 128, 8, 128, 128, 124);
-        rg.addColorStop(0, innerCol);
-        rg.addColorStop(0.42, midCol);
+        const rg = g.createRadialGradient(128, 128, 6, 128, 128, 126);
+        rg.addColorStop(0, c0);
+        rg.addColorStop(0.38, c1);
+        rg.addColorStop(0.72, c2);
         rg.addColorStop(1, "rgba(0,0,0,0)");
         g.fillStyle = rg;
         g.fillRect(0, 0, 256, 256);
         return new THREE.CanvasTexture(c);
       }
 
-      // Procedural banded gas giant texture
-      function makePlanetTex(colors) {
+      function makeBandedPlanetTex(stops) {
         const c = document.createElement("canvas");
         c.width = 256; c.height = 128;
         const g = c.getContext("2d");
         const lg = g.createLinearGradient(0, 0, 0, 128);
-        colors.forEach((col, i) => lg.addColorStop(i / (colors.length - 1), col));
+        stops.forEach((col, i) => lg.addColorStop(i / (stops.length - 1), col));
         g.fillStyle = lg;
         g.fillRect(0, 0, 256, 128);
-        for (let i = 0; i < 18; i++) {
-          g.fillStyle = "rgba(255,255,255,0.06)";
-          g.fillRect(0, Math.random() * 128, 256, 2 + Math.random() * 5);
+        for (let i = 0; i < 24; i++) {
+          g.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.08)";
+          g.fillRect(0, Math.random() * 128, 256, 1 + Math.random() * 4);
         }
         return new THREE.CanvasTexture(c);
       }
 
-      // 1. Background Nebula Clouds
+      // 1. Deep-Space Milky Way & Multi-Color Nebulae (sweeping diagonal behind Earth)
       const nebulaGroup = new THREE.Group();
-      const nebDefs = [
-        { pos: [-5.5, 2.6, -14], scale: 15, c1: "rgba(168,85,247,0.42)", c2: "rgba(88,28,135,0.16)" },
-        { pos: [5.8, -1.8, -15], scale: 16, c1: "rgba(34,211,238,0.34)", c2: "rgba(14,116,144,0.14)" },
-        { pos: [0.5, 3.8, -17], scale: 18, c1: "rgba(236,72,153,0.28)", c2: "rgba(109,40,217,0.12)" },
-        { pos: [-4.2, -3.5, -16], scale: 14, c1: "rgba(59,130,246,0.32)", c2: "rgba(30,58,138,0.12)" }
-      ];
-      nebDefs.forEach(n => {
+      [
+        { p: [-10.5, 3.6, -24], s: [24, 15], c: ["rgba(124,58,237,0.42)", "rgba(76,29,149,0.20)", "rgba(30,27,75,0.06)"] },
+        { p: [9.5, -2.5, -26], s: [26, 16], c: ["rgba(14,165,233,0.34)", "rgba(8,145,178,0.16)", "rgba(15,23,42,0.05)"] },
+        { p: [-2.5, 4.8, -28], s: [28, 13], c: ["rgba(217,70,239,0.22)", "rgba(109,40,217,0.12)", "rgba(0,0,0,0)"] },
+        { p: [3.2, 1.2, -22], s: [18, 11], c: ["rgba(56,189,248,0.20)", "rgba(52,211,153,0.08)", "rgba(0,0,0,0)"] }
+      ].forEach(n => {
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: makeNebulaTex(n.c1, n.c2),
+          map: makeSoftNebulaTex(...n.c),
           transparent: true,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         }));
-        sp.position.set(...n.pos);
-        sp.scale.set(n.scale, n.scale * 0.72, 1);
+        sp.position.set(...n.p);
+        sp.scale.set(n.s[0], n.s[1], 1);
         nebulaGroup.add(sp);
       });
       scene.add(nebulaGroup);
 
-      // 2. Multi-spectral Deep-Space Starfield
-      const starCount = 1400;
+      // 2. Crisp Multi-Spectral Starfield (2,200 stars)
+      const starCount = 2200;
       const starPos = new Float32Array(starCount * 3);
       const starCol = new Float32Array(starCount * 3);
-      const palette = [
-        new THREE.Color(0xffffff),
-        new THREE.Color(0xbae6fd),
-        new THREE.Color(0xe9d5ff),
-        new THREE.Color(0xfef08a)
-      ];
+      const starPalette = [new THREE.Color(0xffffff), new THREE.Color(0xbae6fd), new THREE.Color(0xddd6fe), new THREE.Color(0xfef08a)];
       for (let i = 0; i < starCount; i++) {
-        const r = 14 + Math.random() * 34;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-        starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-        starPos[i * 3 + 2] = r * Math.cos(phi) - 6;
-        const col = palette[i % palette.length];
-        starCol[i * 3] = col.r;
-        starCol[i * 3 + 1] = col.g;
-        starCol[i * 3 + 2] = col.b;
+        starPos[i * 3] = (Math.random() - 0.5) * 76;
+        starPos[i * 3 + 1] = (Math.random() - 0.5) * 34;
+        starPos[i * 3 + 2] = -8 - Math.random() * 48;
+        const col = starPalette[i % starPalette.length];
+        starCol[i * 3] = col.r; starCol[i * 3 + 1] = col.g; starCol[i * 3 + 2] = col.b;
       }
       const starGeo = new THREE.BufferGeometry();
       starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
       starGeo.setAttribute("color", new THREE.BufferAttribute(starCol, 3));
-      const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
-        size: 0.085,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.9
-      }));
+      const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 0.09, vertexColors: true, transparent: true, opacity: 0.92 }));
       scene.add(stars);
 
-      // 3. Distant Background Planets (Ringed Saturn-like Gas Giant + Amber Exoplanet)
-      const bgPlanets = new THREE.Group();
+      // 3. Shooting Stars (Meteors)
+      const meteors = [];
+      for (let i = 0; i < 6; i++) {
+        const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(-1.4, 0.55, 0)]);
+        const mat = new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0 });
+        const line = new THREE.Line(geo, mat);
+        line.userData = { speed: 0.14 + Math.random() * 0.12, delay: Math.random() * 240, life: 0 };
+        scene.add(line);
+        meteors.push(line);
+      }
 
-      // Saturn-like ringed planet (top-left background)
+      // 4. Distant Cinematic Planets (graceful depth-of-field scale, not crowding Earth)
       const saturnGroup = new THREE.Group();
-      const saturnMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.62, 32, 32),
+      const saturnBody = new THREE.Mesh(
+        new THREE.SphereGeometry(0.58, 36, 36),
         new THREE.MeshStandardMaterial({
-          map: makePlanetTex(["#d97706", "#f59e0b", "#fde68a", "#b45309", "#78350f"]),
-          roughness: 0.72,
-          metalness: 0.08
+          map: makeBandedPlanetTex(["#92400e", "#d97706", "#fde68a", "#b45309", "#78350f"]),
+          roughness: 0.78, metalness: 0.05
         })
       );
-      saturnGroup.add(saturnMesh);
-      const saturnRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.84, 1.38, 64),
-        new THREE.MeshBasicMaterial({
-          color: 0xfcd34d,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.48
-        })
+      saturnGroup.add(saturnBody);
+      const satRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.78, 1.38, 72),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.42 })
       );
-      saturnRing.rotation.x = Math.PI / 2.3;
-      saturnRing.rotation.y = 0.35;
-      saturnGroup.add(saturnRing);
-      saturnGroup.position.set(-3.8, 1.85, -6.5);
-      bgPlanets.add(saturnGroup);
+      satRing.rotation.x = Math.PI / 2.25;
+      satRing.rotation.y = 0.28;
+      saturnGroup.add(satRing);
+      saturnGroup.position.set(6.4, 1.85, -10.5);
+      scene.add(saturnGroup);
 
-      // Crimson-violet exoplanet (bottom-right background)
-      const exoPlanet = new THREE.Mesh(
-        new THREE.SphereGeometry(0.42, 28, 28),
+      const iceGiant = new THREE.Mesh(
+        new THREE.SphereGeometry(0.36, 32, 32),
         new THREE.MeshStandardMaterial({
-          map: makePlanetTex(["#7c3aed", "#c026d3", "#fb7185", "#4c1d95"]),
-          roughness: 0.65,
-          metalness: 0.12
+          map: makeBandedPlanetTex(["#1e3a8a", "#2563eb", "#7dd3fc", "#0284c7", "#0f172a"]),
+          roughness: 0.6, metalness: 0.12
         })
       );
-      exoPlanet.position.set(3.9, -1.45, -7.2);
-      bgPlanets.add(exoPlanet);
+      iceGiant.position.set(-5.8, 1.4, -12.5);
+      scene.add(iceGiant);
 
-      // Ice-blue distant planet (top-right background)
-      const icePlanet = new THREE.Mesh(
-        new THREE.SphereGeometry(0.26, 24, 24),
-        new THREE.MeshStandardMaterial({
-          map: makePlanetTex(["#38bdf8", "#0284c7", "#bae6fd", "#0369a1"]),
-          roughness: 0.5,
-          metalness: 0.15
-        })
-      );
-      icePlanet.position.set(3.2, 2.05, -8.5);
-      bgPlanets.add(icePlanet);
-
-      scene.add(bgPlanets);
-
-      // 4. Realistic 3D Earth Group (centerpiece)
+      // 5. Photorealistic Centerpiece 3D Earth + Fresnel Shader Atmosphere
       const earthRoot = new THREE.Group();
+      earthRoot.position.set(0, 0.28, 0);
       scene.add(earthRoot);
 
+      const proc = buildProceduralEarth();
       const earthMat = new THREE.MeshPhongMaterial({
-        map: makeProceduralEarthTex(),
-        bumpScale: 0.045,
-        specular: new THREE.Color(0x2d5a88),
-        shininess: 22
+        map: proc.map,
+        bumpMap: proc.bump,
+        bumpScale: 0.04,
+        specular: new THREE.Color(0x285580),
+        shininess: 26
       });
-      const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(1.42, 64, 64), earthMat);
-      earthMesh.rotation.z = 0.22;
+      const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(1.75, 64, 64), earthMat);
+      earthMesh.rotation.z = 0.24;
+      earthMesh.rotation.y = 2.1;
       earthRoot.add(earthMesh);
 
-      // Load NASA real satellite textures asynchronously (seamless upgrade over procedural fallback)
+      // Async NASA satellite upgrade when online
       const loader = new THREE.TextureLoader();
       loader.setCrossOrigin("anonymous");
       loader.load("https://unpkg.com/three-globe@2.31.1/example/img/earth-blue-marble.jpg", tex => {
-        earthMat.map = tex;
-        earthMat.needsUpdate = true;
+        earthMat.map = tex; earthMat.needsUpdate = true;
       }, undefined, () => {});
       loader.load("https://unpkg.com/three-globe@2.31.1/example/img/earth-topology.png", tex => {
-        earthMat.bumpMap = tex;
-        earthMat.needsUpdate = true;
+        earthMat.bumpMap = tex; earthMat.needsUpdate = true;
       }, undefined, () => {});
       loader.load("https://unpkg.com/three-globe@2.31.1/example/img/earth-water.png", tex => {
-        earthMat.specularMap = tex;
-        earthMat.needsUpdate = true;
+        earthMat.specularMap = tex; earthMat.needsUpdate = true;
       }, undefined, () => {});
 
-      // Dynamic Cloud Layer
+      // Realistic Cloud Sphere
       const cloudMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(1.455, 48, 48),
-        new THREE.MeshPhongMaterial({
-          map: makeCloudTex(),
-          transparent: true,
-          opacity: 0.82,
-          depthWrite: false
-        })
+        new THREE.SphereGeometry(1.785, 56, 56),
+        new THREE.MeshPhongMaterial({ map: buildCloudTexture(), transparent: true, opacity: 0.85, depthWrite: false })
       );
       earthRoot.add(cloudMesh);
 
-      // Rayleigh Atmospheric Glow Halo
-      const atmoMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(1.56, 48, 48),
-        new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
-          transparent: true,
-          opacity: 0.16,
-          side: THREE.BackSide,
-          blending: THREE.AdditiveBlending
-        })
-      );
-      earthRoot.add(atmoMesh);
-
-      // Subtle Orbiting Moon
-      const moonOrbit = new THREE.Group();
-      const moonMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.16, 24, 24),
-        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.9 })
-      );
-      moonMesh.position.set(2.25, 0.35, 0);
-      moonOrbit.add(moonMesh);
-      earthRoot.add(moonOrbit);
-
-      // Dynamic ROAS Status Telemetry Ring around Earth
-      const statusRingMat = new THREE.MeshBasicMaterial({
-        color: 0xa3e635,
+      // True GLSL Fresnel Rayleigh Atmosphere Rim Glow
+      const atmoMat = new THREE.ShaderMaterial({
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vViewPos = -mvPosition.xyz;
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            float fresnel = pow(1.0 - max(0.0, dot(normalize(vNormal), normalize(vViewPos))), 3.2);
+            gl_FragColor = vec4(0.22, 0.72, 1.0, fresnel * 0.88);
+          }
+        `,
         transparent: true,
-        opacity: 0.58
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
       });
-      const statusRing = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.013, 12, 96), statusRingMat);
-      statusRing.rotation.x = Math.PI / 2.35;
-      statusRing.rotation.y = -0.22;
+      earthRoot.add(new THREE.Mesh(new THREE.SphereGeometry(1.86, 56, 56), atmoMat));
+
+      // Sleek Status Orbital Ring (dynamically shifts emerald / amber / rose with profit)
+      const statusRingMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.48 });
+      const statusRing = new THREE.Mesh(new THREE.TorusGeometry(2.22, 0.011, 12, 128), statusRingMat);
+      statusRing.rotation.x = Math.PI / 2.3;
+      statusRing.rotation.y = -0.18;
       earthRoot.add(statusRing);
 
+      // Orbiting Moon
+      const moonOrbit = new THREE.Group();
+      const moon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 24, 24),
+        new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.92 })
+      );
+      moon.position.set(-2.55, 0.45, 0.4);
+      moonOrbit.add(moon);
+      earthRoot.add(moonOrbit);
+
       function resize() {
-        const w = stage.clientWidth || 400;
-        const h = stage.clientHeight || 240;
+        const w = stage.clientWidth || 1200;
+        const h = stage.clientHeight || 380;
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
@@ -1660,21 +1501,40 @@
       window.addEventListener("pointerup", () => { dragging = false; });
       window.addEventListener("pointermove", e => {
         if (!dragging) return;
-        earthRoot.rotation.y += (e.clientX - prevX) * 0.007;
-        earthRoot.rotation.x = Math.max(-0.9, Math.min(0.9, earthRoot.rotation.x + (e.clientY - prevY) * 0.006));
+        earthRoot.rotation.y += (e.clientX - prevX) * 0.0065;
+        earthRoot.rotation.x = Math.max(-0.75, Math.min(0.75, earthRoot.rotation.x + (e.clientY - prevY) * 0.0055));
         prevX = e.clientX; prevY = e.clientY;
       });
 
       function animate() {
         requestAnimationFrame(animate);
         if (!document.body.classList.contains("lite-mode")) {
-          if (!dragging) earthMesh.rotation.y += 0.0028;
-          cloudMesh.rotation.y += 0.0038;
-          moonOrbit.rotation.y += 0.008;
-          saturnMesh.rotation.y += 0.004;
-          exoPlanet.rotation.y += 0.005;
-          stars.rotation.y += 0.00035;
-          nebulaGroup.rotation.z += 0.00025;
+          if (!dragging) earthMesh.rotation.y += 0.0022;
+          cloudMesh.rotation.y += 0.0031;
+          moonOrbit.rotation.y += 0.006;
+          saturnBody.rotation.y += 0.003;
+          iceGiant.rotation.y += 0.004;
+          stars.rotation.y += 0.0002;
+          nebulaGroup.rotation.z += 0.00018;
+
+          meteors.forEach(m => {
+            if (m.userData.delay > 0) {
+              m.userData.delay -= 1;
+              if (m.userData.delay <= 0) {
+                m.position.set(-10 + Math.random() * 20, 4 + Math.random() * 5, -14 - Math.random() * 8);
+                m.userData.life = 55;
+              }
+            } else {
+              m.position.x += m.userData.speed;
+              m.position.y -= m.userData.speed * 0.4;
+              m.userData.life -= 1;
+              m.material.opacity = Math.max(0, Math.sin((m.userData.life / 55) * Math.PI) * 0.78);
+              if (m.userData.life <= 0) {
+                m.material.opacity = 0;
+                m.userData.delay = 90 + Math.random() * 220;
+              }
+            }
+          });
         }
         statusRingMat.color.setHex(holoStateColor);
         renderer.render(scene, camera);
@@ -1682,35 +1542,26 @@
       animate();
     }
 
-    // Event Bindings
-    document.querySelectorAll("#sidebarNav .nav-btn").forEach(b => {
-      b.addEventListener("click", () => switchTab(b.dataset.tab));
-    });
+    // Bindings
+    document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    $("mobileMenuBtn").addEventListener("click", () => $("mobileNav").classList.toggle("hidden"));
 
-    $("mobileMenuBtn").addEventListener("click", () => {
-      $("sidebar").classList.toggle("hidden");
-    });
-
-    function toggleLite() {
+    $("toggleLiteBtn").addEventListener("click", () => {
       document.body.classList.toggle("lite-mode");
       const isLite = document.body.classList.contains("lite-mode");
-      $("toggleLiteBtn").textContent = isLite ? "恢复 3D" : "极速切换";
-      $("mobileLiteBtn").textContent = isLite ? "极速模式" : "3D 全息";
-      showToast(isLite ? "已切换至极速省电模式" : "已开启 3D 全息动态引擎");
-    }
-    $("toggleLiteBtn").addEventListener("click", toggleLite);
-    $("mobileLiteBtn").addEventListener("click", toggleLite);
+      $("toggleLiteBtn").querySelector("span").textContent = isLite ? "极速模式" : "3D 视效";
+      showToast(isLite ? "已切换极速省电模式" : "已恢复 3D 星际动态视效");
+    });
 
     $("toggleSimpleBtn").addEventListener("click", () => {
       document.documentElement.classList.toggle("compact-mode");
-      const on = document.documentElement.classList.contains("compact-mode");
-      showToast(on ? "已开启极简模式（隐藏次要费用项）" : "已恢复专业完整参数");
+      showToast(document.documentElement.classList.contains("compact-mode") ? "已开启极简模式" : "已恢复完整专业参数");
     });
 
-    document.querySelectorAll("#platformBar .plat-pill").forEach(btn => {
+    document.querySelectorAll("#platformBar .plat-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         curPlatform = btn.dataset.platform;
-        document.querySelectorAll("#platformBar .plat-pill").forEach(b => b.classList.toggle("active", b === btn));
+        document.querySelectorAll("#platformBar .plat-btn").forEach(b => b.classList.toggle("active", b === btn));
         const p = PLATFORMS[curPlatform];
         $("curPlatformLabel").textContent = p.name;
         rebuildRateOptions(p);
@@ -1734,7 +1585,7 @@
         if (t.returnRate != null) { $("returnRate").value = t.returnRate; $("retVal").textContent = t.returnRate; }
         if (t.adCost != null) { $("adCost").value = t.adCost; $("adVal").textContent = t.adCost; }
         calcSingle();
-        showToast("已加载场景模板：" + btn.textContent.trim());
+        showToast("已加载场景：" + btn.textContent.trim());
       });
     });
 
@@ -1745,28 +1596,20 @@
 
     ["price", "coupon", "customRate", "costGoods", "costShip", "insurance", "overhead", "costReturnBack", "liveRate", "jjbRate", "refundQuickRate", "penalty", "realRoas"]
       .forEach(id => $(id).addEventListener("input", calcSingle));
-
     $("returnRate").addEventListener("input", () => { $("retVal").textContent = $("returnRate").value; calcSingle(); });
     $("adCost").addEventListener("input", () => { $("adVal").textContent = $("adCost").value; calcSingle(); });
-
     ["promoPrice", "promoCoupon", "promoExtraRate", "promoAd"].forEach(id => $(id).addEventListener("input", calcPromo));
     ["bidPrice", "bidRoas", "bidCvr", "bidCtr"].forEach(id => $(id).addEventListener("input", calcBid));
     ["dayTargetProfit", "unitProfit", "targetRoas", "targetPrice"].forEach(id => $(id).addEventListener("input", calcTarget));
     ["planSales", "planOrd", "planAd", "planGoods", "planOther", "planRate"].forEach(id => $(id).addEventListener("input", calcPlan));
     ["caPriceA", "caGoodsA", "caShipA", "caRateA", "caAdA", "caPriceB", "caGoodsB", "caShipB", "caRateB", "caAdB"].forEach(id => $(id).addEventListener("input", calcCompare));
 
-    $("resetSingleBtn").addEventListener("click", () => {
-      document.querySelector('[data-tpl="normal"]').click();
-    });
-
+    $("resetSingleBtn").addEventListener("click", () => document.querySelector('[data-tpl="normal"]').click());
     $("copyRoasBtn").addEventListener("click", () => {
       if (!lastCalc) return;
       copyText(`【${lastCalc.platform}】净保本 ROAS：${lastCalc.beRoasNet.toFixed(2)}｜推荐目标 ROAS：${lastCalc.recRoas.toFixed(2)}｜单件净利：${lastCalc.profit.toFixed(2)}元`, "已复制推荐投产数据");
     });
-
-    $("copyAdviceBtn").addEventListener("click", () => {
-      copyText($("adviceContent").innerText, "已复制诊断话术");
-    });
+    $("copyAdviceBtn").addEventListener("click", () => copyText($("adviceContent").innerText, "已复制诊断话术"));
 
     $("saveSchemeTopBtn").addEventListener("click", () => {
       if (!lastCalc) return;
@@ -1782,18 +1625,12 @@
       if (loadIdx !== null) {
         const s = schemes[Number(loadIdx)];
         if (!s) return;
-        $("schName").value = s.name;
-        $("price").value = s.price;
-        $("coupon").value = s.coupon;
-        $("costGoods").value = s.goods;
-        $("costShip").value = s.ship;
-        $("insurance").value = s.ins;
-        $("overhead").value = s.overhead;
-        $("costReturnBack").value = s.retBack;
+        $("schName").value = s.name; $("price").value = s.price; $("coupon").value = s.coupon;
+        $("costGoods").value = s.goods; $("costShip").value = s.ship; $("insurance").value = s.ins;
+        $("overhead").value = s.overhead; $("costReturnBack").value = s.retBack;
         $("returnRate").value = s.retPct; $("retVal").textContent = s.retPct;
         $("adCost").value = s.ad; $("adVal").textContent = s.ad;
-        switchTab("single");
-        calcSingle();
+        switchTab("single"); calcSingle();
         showToast("已载入方案：" + s.name);
       } else if (delIdx !== null) {
         schemes.splice(Number(delIdx), 1);
@@ -1805,37 +1642,21 @@
 
     $("schemeSearch").addEventListener("input", renderSchemes);
     $("histSearch").addEventListener("input", renderHistory);
-
-    $("clearSchemesBtn").addEventListener("click", () => {
-      schemes = [];
-      lsSet("roas_holo_schemes", schemes);
-      renderSchemes();
-      showToast("已清空方案库");
-    });
-
-    $("clearHistBtn").addEventListener("click", () => {
-      historyList = [];
-      lsSet("roas_holo_history", historyList);
-      renderHistory();
-      showToast("已清空历史记录");
-    });
+    $("clearSchemesBtn").addEventListener("click", () => { schemes = []; lsSet("roas_holo_schemes", schemes); renderSchemes(); showToast("已清空方案库"); });
+    $("clearHistBtn").addEventListener("click", () => { historyList = []; lsSet("roas_holo_history", historyList); renderHistory(); showToast("已清空历史记录"); });
 
     $("exportSchemesCsvBtn").addEventListener("click", () => {
       if (!schemes.length) { showToast("暂无可导出的方案"); return; }
-      const header = "方案名,平台,售价,货品成本,保本ROAS,单件净利\n";
-      const rows = schemes.map(s => `${s.name},${s.platform},${s.price},${s.goods},${s.beRoasNet.toFixed(2)},${s.profit.toFixed(2)}`).join("\n");
-      const blob = new Blob(["\uFEFF" + header + rows], { type: "text/csv;charset=utf-8;" });
+      const rows = ["方案名,平台,售价,货品成本,保本ROAS,单件净利", ...schemes.map(s => `${s.name},${s.platform},${s.price},${s.goods},${s.beRoasNet.toFixed(2)},${s.profit.toFixed(2)}`)].join("\n");
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "roas_schemes.csv";
-      a.click();
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows], { type: "text/csv;charset=utf-8;" }));
+      a.download = "roas_schemes.csv"; a.click();
       showToast("已导出 SKU 方案 CSV");
     });
 
     $("importCsvBtn").addEventListener("click", () => $("csvFile").click());
     $("csvFile").addEventListener("change", e => {
-      const file = e.target.files[0];
-      if (!file) return;
+      const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = ev => {
         const lines = String(ev.target.result || "").split(/\r?\n/).filter(Boolean);
@@ -1858,17 +1679,147 @@
       reader.readAsText(file, "utf-8");
     });
 
-    // Init
+    document.querySelectorAll("[data-promo-disc]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-promo-disc]").forEach(b => b.classList.toggle("active", b === btn));
+        const baseP = Number($("price").value) || 99;
+        const disc = Number(btn.getAttribute("data-promo-disc")) || 0.8;
+        $("promoPrice").value = (baseP * disc).toFixed(1);
+        calcPromo();
+        showToast("已按 " + btn.textContent.trim() + " 填充活动价");
+      });
+    });
+
+    // Generate Shareable Result PNG Card
+    $("genImgBtn").addEventListener("click", () => {
+      if (!lastCalc) return;
+      const c = document.createElement("canvas");
+      c.width = 900; c.height = 560;
+      const g = c.getContext("2d");
+      const bg = g.createLinearGradient(0, 0, 900, 560);
+      bg.addColorStop(0, "#020617"); bg.addColorStop(1, "#0f172a");
+      g.fillStyle = bg; g.fillRect(0, 0, 900, 560);
+      g.strokeStyle = "rgba(56,189,248,0.4)"; g.lineWidth = 2; g.strokeRect(20, 20, 860, 520);
+      g.fillStyle = "#38bdf8"; g.font = "bold 20px Inter, sans-serif";
+      g.fillText("ORBITAL ROAS OS · 多平台投产测算报告", 52, 72);
+      g.fillStyle = "#ffffff"; g.font = "bold 32px Inter, sans-serif";
+      g.fillText(`${lastCalc.name}（${lastCalc.platform}）`, 52, 122);
+      const cards = [
+        ["净保本 ROAS", lastCalc.beRoasNet > 0 ? lastCalc.beRoasNet.toFixed(2) : "∞", "#38bdf8"],
+        ["推荐目标 ROAS", lastCalc.recRoas > 0 ? lastCalc.recRoas.toFixed(2) : "—", "#a78bfa"],
+        ["单件净利润", (lastCalc.profit >= 0 ? "+" : "") + lastCalc.profit.toFixed(2) + " 元", lastCalc.profit >= 0 ? "#34d399" : "#fb7185"],
+        ["毛利率", (lastCalc.grossRate * 100).toFixed(1) + "%", "#fbbf24"]
+      ];
+      cards.forEach(([label, val, col], i) => {
+        const x = 52 + i * 202;
+        g.fillStyle = "rgba(255,255,255,0.05)"; g.fillRect(x, 160, 186, 120);
+        g.fillStyle = "#94a3b8"; g.font = "15px Inter, sans-serif"; g.fillText(label, x + 18, 198);
+        g.fillStyle = col; g.font = "bold 30px Inter, sans-serif"; g.fillText(val, x + 18, 248);
+      });
+      g.fillStyle = "#cbd5e1"; g.font = "17px Inter, sans-serif";
+      g.fillText(`售价：¥${lastCalc.price}   货品成本：¥${lastCalc.goods}   运费：¥${lastCalc.ship}   平台扣点：${lastCalc.ratePct}%`, 52, 340);
+      g.fillText(`预估退货率：${lastCalc.retPct}%   单件广告费：¥${lastCalc.ad}   广告占比：${(lastCalc.adRatio * 100).toFixed(1)}%`, 52, 378);
+      g.fillStyle = "#34d399"; g.font = "bold 18px Inter, sans-serif";
+      g.fillText("核心诊断：" + ($("adviceContent").innerText.split("\n")[0] || ""), 52, 442);
+      g.fillStyle = "#64748b"; g.font = "14px Inter, sans-serif";
+      g.fillText("生成时间：" + new Date().toLocaleString("zh-CN"), 52, 504);
+      const a = document.createElement("a");
+      a.download = `ROAS测算_${lastCalc.platform}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+      showToast("已生成并下载测算结果长图");
+    });
+
+    // Shareable Parameter Link
+    $("shareLinkBtn").addEventListener("click", () => {
+      const p = new URLSearchParams({
+        p: $("price").value, c: $("costGoods").value, s: $("costShip").value,
+        a: $("adCost").value, ret: $("returnRate").value, plat: curPlatform
+      });
+      const url = (location.origin !== "null" ? location.origin + location.pathname : "https://shendong602-dev.github.io/roas-calculator-pro-/") + "#" + p.toString();
+      copyText(url, "参数分享链接已复制，发给团队即可一键还原");
+    });
+
+    // Scheme Sort, Batch Adjust, Backup & Copy
+    $("schemeSort").addEventListener("change", renderSchemes);
+    $("toggleBatchBtn").addEventListener("click", () => $("batchAdjustBox").classList.toggle("hidden"));
+    $("cancelBatchBtn").addEventListener("click", () => $("batchAdjustBox").classList.add("hidden"));
+    $("applyBatchBtn").addEventListener("click", () => {
+      if (!schemes.length) { showToast("暂无可调整的方案"); return; }
+      const pct = Number($("bjPct").value) || 0;
+      const dCost = Number($("bjCost").value) || 0;
+      const dShip = Number($("bjShip").value) || 0;
+      const dAd = Number($("bjAd").value) || 0;
+      schemes = schemes.map(s => {
+        const price = Math.max(0.1, Number((s.price * (1 + pct / 100)).toFixed(2)));
+        const goods = Math.max(0, Number((s.goods + dCost).toFixed(2)));
+        const ship = Math.max(0, Number((s.ship + dShip).toFixed(2)));
+        const ad = Math.max(0, Number((s.ad + dAd).toFixed(2)));
+        const netSale = Math.max(0, price - (s.coupon || 0));
+        const retRate = (s.retPct || 0) / 100;
+        const eff = netSale * (1 - retRate);
+        const fixed = goods + ship + (s.ins || 0) + (s.overhead || 0) + (s.penalty || 0);
+        const gross = eff - (fixed + eff * ((s.ratePct || 0) / 100) + (s.retBack || 0) * retRate);
+        return { ...s, price, goods, ship, ad, netSale, profit: gross - ad, beRoasNet: gross > 0 ? netSale / gross : 0 };
+      });
+      lsSet("roas_holo_schemes", schemes);
+      renderSchemes();
+      $("batchAdjustBox").classList.add("hidden");
+      showToast("已对全部 SKU 方案完成批量调价");
+    });
+
+    $("copyAllSchemesBtn").addEventListener("click", () => {
+      if (!schemes.length) { showToast("暂无方案可复制"); return; }
+      const txt = schemes.map(s => `[${s.platform}] ${s.name} | 售价¥${s.price} | 保本ROAS:${s.beRoasNet.toFixed(2)} | 单利¥${s.profit.toFixed(2)}`).join("\n");
+      copyText(txt, "已复制全部 SKU 方案文本");
+    });
+
+    $("exportBackupBtn").addEventListener("click", () => {
+      const data = JSON.stringify({ schemes, historyList }, null, 2);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+      a.download = "roas_os_backup.json"; a.click();
+      showToast("已导出 JSON 备份文件");
+    });
+    $("importBackupBtn").addEventListener("click", () => $("importBackupFile").click());
+    $("importBackupFile").addEventListener("change", e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const d = JSON.parse(String(ev.target.result || "{}"));
+          if (Array.isArray(d.schemes)) { schemes = d.schemes; lsSet("roas_holo_schemes", schemes); renderSchemes(); }
+          if (Array.isArray(d.historyList)) { historyList = d.historyList; lsSet("roas_holo_history", historyList); renderHistory(); }
+          showToast("备份数据导入成功");
+        } catch { showToast("备份文件格式无效"); }
+      };
+      r.readAsText(f, "utf-8");
+    });
+
+    $("copyHistBtn").addEventListener("click", () => {
+      if (!historyList.length) { showToast("暂无历史记录可复制"); return; }
+      const txt = historyList.map(h => `${h.time} [${h.platform}] 净售价¥${h.price} | 保本ROAS:${h.roas} | 单利¥${h.profit}`).join("\n");
+      copyText(txt, "已复制测算历史文本");
+    });
+
     window.addEventListener("DOMContentLoaded", () => {
       if (window.lucide) lucide.createIcons();
+      if (location.hash && location.hash.length > 1) {
+        const hp = new URLSearchParams(location.hash.slice(1));
+        if (hp.get("plat") && PLATFORMS[hp.get("plat")]) {
+          curPlatform = hp.get("plat");
+          document.querySelectorAll("#platformBar .plat-btn").forEach(b => b.classList.toggle("active", b.dataset.platform === curPlatform));
+          $("curPlatformLabel").textContent = PLATFORMS[curPlatform].name;
+        }
+        if (hp.get("p")) $("price").value = hp.get("p");
+        if (hp.get("c")) $("costGoods").value = hp.get("c");
+        if (hp.get("s")) $("costShip").value = hp.get("s");
+        if (hp.get("a")) { $("adCost").value = hp.get("a"); $("adVal").textContent = hp.get("a"); }
+        if (hp.get("ret")) { $("returnRate").value = hp.get("ret"); $("retVal").textContent = hp.get("ret"); }
+      }
       rebuildRateOptions(PLATFORMS[curPlatform]);
-      calcSingle();
-      calcTarget();
-      calcPlan();
-      calcCompare();
-      renderSchemes();
-      renderHistory();
-      init3DCore();
+      calcSingle(); calcTarget(); calcPlan(); calcCompare();
+      renderSchemes(); renderHistory(); init3DCore();
     });
   </script>
 </body>
