@@ -481,6 +481,17 @@ html.dark .advice-box.danger { color: #fecaca; }
 .ad-entry { padding: 10px; border: 1px solid var(--primary); border-radius: 12px; }
 .ad-entry .form-label { font-size: .875rem; font-weight: 700; color: var(--text); }
 .ad-entry-help { font-size: .8125rem; margin-top: 5px; color: var(--text-secondary); line-height: 1.45; }
+
+.slider-wrap #returnRate { margin: 0; height: 40px; background: transparent; touch-action: pan-y; }
+#returnRate::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--primary), var(--border)); }
+#returnRate::-moz-range-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--primary), var(--border)); }
+.slider-wrap #returnRate::-webkit-slider-thumb {
+  width: 22px; height: 22px; margin-top: -8px; transform: none; transition: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,.16); cursor: grab;
+}
+.slider-wrap #returnRate::-moz-range-thumb { width: 17px; height: 17px; cursor: grab; }
+.slider-wrap #returnRate:active::-webkit-slider-thumb { cursor: grabbing; }
+.slider-wrap #returnRate:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -675,7 +686,7 @@ html.dark .advice-box.danger { color: #fecaca; }
           <input class="form-input" id="jjbRate" type="number" step="0.01" value="0">
         </div>
         <div class="form-group full">
-          <label class="form-label">退货损耗比例：<span id="retVal">3</span>%</label>
+          <label class="form-label" for="returnRate">退货损耗比例：<span id="retVal">3</span>%</label>
           <div class="slider-wrap">
             <input id="returnRate" type="range" min="0" max="80" step="0.5" value="3">
           </div>
@@ -1078,9 +1089,10 @@ function showToast(msg) {
   t._timer = setTimeout(() => t.classList.remove("show"), 2000);
 }
 /* 数字滚动动画：从旧值平滑过渡到新值 */
-function animateNumber(el, target, decimals = 2, suffix = "") {
+function animateNumber(el, target, decimals = 2, suffix = "", immediate = false) {
+  cancelAnimationFrame(el._numberFrame);
   const start = parseFloat(el.dataset.val || "0") || 0;
-  if (Math.abs(start - target) < 0.001) {
+  if (immediate || Math.abs(start - target) < 0.001) {
     el.innerText = target.toFixed(decimals) + suffix;
     el.dataset.val = target;
     return;
@@ -1092,10 +1104,10 @@ function animateNumber(el, target, decimals = 2, suffix = "") {
     const eased = 1 - Math.pow(1 - p, 4);
     const val = start + (target - start) * eased;
     el.innerText = val.toFixed(decimals) + suffix;
-    if (p < 1) requestAnimationFrame(update);
-    else el.dataset.val = target;
+    el.dataset.val = val;
+    if (p < 1) el._numberFrame = requestAnimationFrame(update);
   }
-  requestAnimationFrame(update);
+  el._numberFrame = requestAnimationFrame(update);
 }
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch(e) { return []; } }
 function lsSet(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
@@ -1449,7 +1461,22 @@ const templates = {
 /* ============ 滑块 ============ */
 const retSlider = $("returnRate");
 const adInput = $("adCost");
-retSlider.oninput = () => { $("retVal").innerText = retSlider.value; calcSingle(); };
+let returnPreviewFrame = null;
+retSlider.oninput = () => {
+  $("retVal").textContent = retSlider.value;
+  clearTimeout(window._histTimer);
+  if (returnPreviewFrame === null) {
+    returnPreviewFrame = requestAnimationFrame(() => {
+      returnPreviewFrame = null;
+      calcSingle(true);
+    });
+  }
+};
+retSlider.onchange = () => {
+  if (returnPreviewFrame !== null) cancelAnimationFrame(returnPreviewFrame);
+  returnPreviewFrame = null;
+  calcSingle();
+};
 adInput.oninput = () => { calcSingle(); };
 
 // 模板按钮点击事件（在滑块定义之后）
@@ -1590,7 +1617,9 @@ function drawTrendChart(netSale, totalFixed, fee, jjb, liveComm, retRate, lossRe
   ctx.fillText("+100%", w - padR, h - 8);
 }
 
-function calcSingle() {
+function calcSingle(preview = false) {
+  const live = preview === true;
+  $("retVal").textContent = retSlider.value;
   const price = Number($("price").value) || 0;
   const coupon = Number($("coupon").value) || 0;
   const ratePct = getRatePercent();
@@ -1654,10 +1683,12 @@ function calcSingle() {
   };
 
   // 仪表盘
-  animateNumber($("metRoas"), beRoasNet, 2);
-  animateNumber($("metProfit"), profit, 2);
-  animateNumber($("metGross"), grossRate * 100, 2, "%");
-  animateNumber($("metAdRatio"), adRatio * 100, 2, "%");
+  animateNumber($("metRoas"), beRoasNet, 2, "", live);
+  animateNumber($("metProfit"), profit, 2, "", live);
+  animateNumber($("metGross"), grossRate * 100, 2, "%", live);
+  animateNumber($("metAdRatio"), adRatio * 100, 2, "%", live);
+  $("metProfit").dataset.outcome = profit < 0 ? "loss" : "gain";
+  if (live) return;
 
   const totalCostForBar = totalCostNoAd + ad;
   const ids = ["Goods", "Ship", "Fee", "Ad", "Ret"];
@@ -1668,7 +1699,6 @@ function calcSingle() {
     $("cost" + id + "Pct").innerText = ratio === null ? "—" : ratio.toFixed(1) + "%";
   });
   $("meterMargin").innerText = "单件毛利：" + grossProfit.toFixed(2) + " 元";
-  $("metProfit").dataset.outcome = profit < 0 ? "loss" : "gain";
 
   // 风险分析
   function calcWith(retDelta, adDelta) {
