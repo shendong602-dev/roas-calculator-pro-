@@ -501,9 +501,9 @@ html.dark .advice-box.danger { color: #fecaca; }
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(90px, .55fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
   align-items: center;
-  min-height: 144px;
+  min-height: 110px;
   column-gap: 16px;
   padding: 15px 20px;
   border: 1px solid var(--border);
@@ -513,61 +513,6 @@ html.dark .advice-box.danger { color: #fecaca; }
   box-shadow: inset 0 1px 0 #90ebff38, 0 9px 22px #0a23451b;
 }
 .header h1 { min-width: 0; line-height: 1.3; }
-.roas-orbit {
-  pointer-events: none;
-  position: relative;
-  justify-self: center;
-  width: min(100%, 134px);
-  aspect-ratio: 1.25;
-  min-width: 72px;
-  perspective: 270px;
-}
-.roas-orbit > span { position: absolute; top: 50%; left: 50%; }
-.roas-orbit-glow {
-  width: 100%; height: 75%; translate: -50% -50%;
-  background: radial-gradient(ellipse, #5bdbff50, #7665ec1c 47%, transparent 72%);
-}
-.roas-orbit-core {
-  width: 52%; aspect-ratio: 1;
-  translate: -50% -50%; border-radius: 50%;
-  background:
-    repeating-linear-gradient(0deg, transparent 0 7px, #8ceaff36 8px 9px, transparent 10px 12px),
-    radial-gradient(circle at 31% 24%, #c9fbff 0, #53c6ee 18%, #2474bf 39%, #342573 67%, #09172b 91%);
-  border: 1px solid #71e0ffbc;
-  box-shadow: inset -7px -11px 18px #0a183c9e, inset 2px 2px 6px #c4f6ff66, 0 0 20px #22a7ec54;
-}
-.roas-orbit-ring {
-  width: 92%; aspect-ratio: 1;
-  translate: -50% -50%; border-radius: 50%;
-  border: 1px solid #31c5e99e;
-  box-shadow: 0 0 9px #40eafa42, inset 0 0 6px #52d1fc50;
-  transform: rotateZ(-26deg) rotateX(65deg);
-  animation: roas-orbit-sweep 14s linear infinite;
-}
-.roas-orbit-ring::after {
-  content: "";
-  position: absolute;
-  top: 47%; right: -3px;
-  width: 6px; height: 6px;
-  background: #9ff7ff; border-radius: 50%;
-  box-shadow: 0 0 8px #18c9ef;
-}
-.roas-orbit-ring-cross {
-  width: 80%;
-  border-color: #9975ff90;
-  box-shadow: 0 0 8px #9975ff40;
-  transform: rotateZ(30deg) rotateX(55deg);
-  animation: roas-orbit-cross 20s linear infinite reverse;
-}
-.roas-orbit-ring-cross::after { background: #d0adff; box-shadow: 0 0 8px #ad71ff; }
-@keyframes roas-orbit-sweep {
-  from { transform: rotateZ(-26deg) rotateX(65deg) rotateZ(0turn); }
-  to { transform: rotateZ(-26deg) rotateX(65deg) rotateZ(1turn); }
-}
-@keyframes roas-orbit-cross {
-  from { transform: rotateZ(30deg) rotateX(55deg) rotateZ(0turn); }
-  to { transform: rotateZ(30deg) rotateX(55deg) rotateZ(1turn); }
-}
 .meter-metrics .metric {
   box-shadow: 0 5px 0 color-mix(in srgb, var(--border) 78%, transparent), 0 10px 15px #072a5020;
   transition: box-shadow 180ms ease, transform 180ms ease;
@@ -580,15 +525,13 @@ html.dark .advice-box.danger { color: #fecaca; }
 }
 @media (max-width: 680px) {
   .header {
-    grid-template-columns: minmax(0, 1fr) 72px;
+    grid-template-columns: minmax(0, 1fr);
     min-height: 116px; padding: 12px 13px; gap: 8px;
   }
   .header h1 { grid-column: 1; grid-row: 1; }
   .header-actions { grid-column: 1; grid-row: 2; min-width: 0; flex-wrap: wrap; }
-  .roas-orbit { grid-column: 2; grid-row: 1 / span 2; width: 72px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .roas-orbit-ring, .roas-orbit-ring-cross { animation: none; }
   .meter-metrics .metric:hover { transform: none; }
 }
 
@@ -616,6 +559,43 @@ html.dark .advice-box.danger { color: #fecaca; }
 .ad-impact details { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 8px; }
 .ad-impact summary { cursor: pointer; font-size: .875rem; width: fit-content; padding: 5px 0; }
 .ad-impact-legend { margin-top: 6px; }
+
+.header-actions { align-items: center; gap: 10px; }
+.meter-contact {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 11px 14px 11px 18px;
+  min-width: 0;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+  border-radius: 13px;
+  background: var(--card);
+  box-shadow: 0 5px 15px rgba(22, 43, 71, .09);
+  transition: border-color .25s ease;
+}
+.meter-contact::before, .meter-contact::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  background-color: var(--primary);
+  transition: background-color .25s ease;
+}
+.meter-contact::before { left: 0; top: 0; bottom: 0; width: 3px; }
+.meter-contact::after { inset: 0; opacity: .085; mask-image: linear-gradient(108deg, #000, transparent 95%); }
+.meter-contact strong { display: block; font-size: 1rem; font-weight: 750; line-height: 1.4; }
+.meter-contact span, .meter-contact small { line-height: 1.45; }
+.meter-contact b { color: var(--text); font-family: ui-monospace, Consolas, monospace; }
+.header-actions #toggleDark { flex: 0 0 40px; }
+@media (max-width: 680px) {
+  .header-actions { flex-wrap: nowrap; }
+  .meter-contact { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter-contact, .meter-contact::before, .meter-contact::after { transition: none; }
+}
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -649,12 +629,6 @@ html.dark .advice-box.danger { color: #fecaca; }
 <div class="container">
   <div class="header">
     <h1><span class="logo">📊</span>多平台投产计算器 Pro</h1>
-    <div class="roas-orbit" aria-hidden="true">
-      <span class="roas-orbit-glow"></span>
-      <span class="roas-orbit-core"></span>
-      <span class="roas-orbit-ring"></span>
-      <span class="roas-orbit-ring roas-orbit-ring-cross"></span>
-    </div>
     <div class="header-actions">
       <div class="meter-contact">
         <strong>中国电商&amp;智慧决策</strong>
