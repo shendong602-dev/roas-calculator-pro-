@@ -478,6 +478,9 @@ html.dark .advice-box.danger { color: #fecaca; }
 @media(min-width: 760px) { .meter-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media(max-width: 640px) { .meter-module { padding: 12px; } .meter-heading { font-size: .875rem; } .header-actions { flex-wrap: wrap; } }
 @media(prefers-reduced-motion: reduce) { #roasFill, #roasThreshold, .meter-cost-track span { transition: none; } }
+.ad-entry { padding: 10px; border: 1px solid var(--primary); border-radius: 12px; }
+.ad-entry .form-label { font-size: .875rem; font-weight: 700; color: var(--text); }
+.ad-entry-help { font-size: .8125rem; margin-top: 5px; color: var(--text-secondary); line-height: 1.45; }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -614,6 +617,11 @@ html.dark .advice-box.danger { color: #fecaca; }
           <label class="form-label">商品售价（元）</label>
           <input class="form-input" id="price" type="number" step="0.01" value="99">
         </div>
+        <div class="form-group ad-entry" data-p-ad>
+          <label class="form-label" for="adCost">每单广告费（元/单）</label>
+          <input class="form-input" id="adCost" type="number" inputmode="decimal" min="0" step="0.01" value="3" aria-describedby="adCostHelp">
+          <div class="ad-entry-help" id="adCostHelp">同一时段广告总花费 ÷ 对应支付订单数。没投广告填 0。</div>
+        </div>
         <div class="form-group">
           <label class="form-label">优惠券/满减（元）</label>
           <input class="form-input" id="coupon" type="number" step="0.01" value="0">
@@ -672,13 +680,7 @@ html.dark .advice-box.danger { color: #fecaca; }
             <input id="returnRate" type="range" min="0" max="80" step="0.5" value="3">
           </div>
         </div>
-        <div class="form-group full" data-p-ad>
-          <label class="form-label">单条广告费：<span id="adVal">3</span> 元</label>
-          <div class="slider-wrap">
-            <input id="adCost" type="range" min="0" max="100" step="0.5" value="3">
-          </div>
-        </div>
-        <div class="form-group adv-row full" data-p="pdd">
+                <div class="form-group adv-row full" data-p="pdd">
           <label class="form-label">极速退款扣减比例（%）</label>
           <input class="form-input" id="refundQuickRate" type="number" step="0.01" value="0">
         </div>
@@ -1446,9 +1448,9 @@ const templates = {
 
 /* ============ 滑块 ============ */
 const retSlider = $("returnRate");
-const adSlider = $("adCost");
+const adInput = $("adCost");
 retSlider.oninput = () => { $("retVal").innerText = retSlider.value; calcSingle(); };
-adSlider.oninput = () => { $("adVal").innerText = adSlider.value; calcSingle(); };
+adInput.oninput = () => { calcSingle(); };
 
 // 模板按钮点击事件（在滑块定义之后）
 document.querySelectorAll(".template-btn[data-tpl]").forEach(btn => {
@@ -1476,7 +1478,7 @@ document.querySelectorAll(".template-btn[data-tpl]").forEach(btn => {
     if (t.overhead != null) $("overhead").value = t.overhead;
     if (t.rateSel != null) { $("rateSel").value = t.rateSel; }
     if (t.returnRate != null) { retSlider.value = t.returnRate; $("retVal").innerText = t.returnRate; }
-    if (t.adCost != null) { adSlider.value = t.adCost; $("adVal").innerText = t.adCost; }
+    if (t.adCost != null) { adInput.value = t.adCost; }
     if (t.liveRate != null) $("liveRate").value = t.liveRate;
     if (t.jjbRate != null) $("jjbRate").value = t.jjbRate;
     calcSingle();
@@ -1610,7 +1612,7 @@ function calcSingle() {
   const retRate = retPct / 100;
   const qkRefPct = Number($("refundQuickRate").value) || 0;
   const qkRefRate = qkRefPct / 100;
-  const ad = Number(adSlider.value) || 0;
+  const ad = Math.max(0, Number(adInput.value) || 0);
 
   const netSale = price - coupon;
   // 退货影响：退货的订单收不到销售额，但货品成本+运费已经花了
@@ -1986,7 +1988,7 @@ $("bbShare").onclick = () => { $("bbCloseMore").click(); switchTab("single"); do
   if (params.get("c")) $("costGoods").value = params.get("c");
   if (params.get("s")) $("costShip").value = params.get("s");
   if (params.get("r")) { $("rateSel").value = params.get("r"); rebuildRateOptions(PLATFORMS[curPlatform]); }
-  if (params.get("a")) { $("adCost").value = params.get("a"); $("adVal").innerText = params.get("a"); }
+  if (params.get("a")) { $("adCost").value = params.get("a"); }
   if (params.get("ret")) { $("returnRate").value = params.get("ret"); $("retVal").innerText = params.get("ret"); }
   if (params.get("plat") && PLATFORMS[params.get("plat")]) {
     curPlatform = params.get("plat");
@@ -2199,7 +2201,7 @@ function doReset() {
   $("jjbRate").value = "0";
   retSlider.value = 0; $("retVal").innerText = 0;
   $("refundQuickRate").value = "0";
-  adSlider.value = 0; $("adVal").innerText = 0;
+  adInput.value = 0;
   $("realRoas").value = "";
   $("promoPrice").value = "";
   $("promoExtraRate").value = "0";
@@ -2245,7 +2247,7 @@ $("saveSch").onclick = () => {
     costReturnBack: $("costReturnBack").value, penalty: $("penalty").value,
     liveRate: $("liveRate").value, jjbRate: $("jjbRate").value,
     returnRate: retSlider.value, refundQuickRate: $("refundQuickRate").value,
-    adCost: adSlider.value
+    adCost: adInput.value
   });
   lsSet("pddSchemes", arr);
   renderSchemes();
@@ -2365,7 +2367,7 @@ function renderSchemes() {
       $("jjbRate").value = s.jjbRate;
       retSlider.value = s.returnRate || 3; $("retVal").innerText = s.returnRate || 3;
       $("refundQuickRate").value = s.refundQuickRate || "0";
-      adSlider.value = s.adCost || 3; $("adVal").innerText = s.adCost || 3;
+      adInput.value = s.adCost ?? 3;
       $("customRateWrap").style.display = s.rateSel === "custom" ? "block" : "none";
       calcSingle();
       switchTab("single");
@@ -2801,7 +2803,7 @@ function saveParams() {
     liveRate: $("liveRate").value,
     jjbRate: $("jjbRate").value,
     returnRate: retSlider.value,
-    adCost: adSlider.value,
+    adCost: adInput.value,
     refundQuickRate: $("refundQuickRate").value,
     curPlatform: curPlatform,
     realRoas: $("realRoas").value
@@ -2825,7 +2827,7 @@ function loadParams() {
     if (p.liveRate !== undefined) $("liveRate").value = p.liveRate;
     if (p.jjbRate !== undefined) $("jjbRate").value = p.jjbRate;
     if (p.returnRate !== undefined) retSlider.value = p.returnRate;
-    if (p.adCost !== undefined) adSlider.value = p.adCost;
+    if (p.adCost !== undefined) adInput.value = p.adCost;
     if (p.refundQuickRate !== undefined) $("refundQuickRate").value = p.refundQuickRate;
     if (p.realRoas !== undefined) $("realRoas").value = p.realRoas;
     if (p.curPlatform && PLATFORMS[p.curPlatform]) {
