@@ -463,7 +463,6 @@ html.dark .advice-box.danger { color: #fecaca; }
 .meter-track, .meter-cost-track { background: var(--bg); border-radius: 999px; height: 12px; overflow: hidden; }
 .meter-track { position: relative; margin: 10px 0; }
 #roasFill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #f43f5e, #fbbf24, #a3e635); transition: width 380ms ease; }
-#roasThreshold { position: absolute; top: 0; height: 100%; width: 3px; transform: translateX(-50%); background: #22cfe2; box-shadow: 0 0 8px #22cfe2; transition: left 380ms ease; }
 #adHeadroom { color: #116780; font-weight: 700; }
 .dark #adHeadroom { color: #87e9f3; }
 .meter-metrics .metric-icon { display: none; }
@@ -477,7 +476,7 @@ html.dark .advice-box.danger { color: #fecaca; }
 .meter-diagnosis #adviseBox { margin-top: 8px; }
 @media(min-width: 760px) { .meter-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media(max-width: 640px) { .meter-module { padding: 12px; } .meter-heading { font-size: .875rem; } .header-actions { flex-wrap: wrap; } }
-@media(prefers-reduced-motion: reduce) { #roasFill, #roasThreshold, .meter-cost-track span { transition: none; } }
+@media(prefers-reduced-motion: reduce) { #roasFill, .meter-cost-track span { transition: none; } }
 .ad-entry { padding: 10px; border: 1px solid var(--primary); border-radius: 12px; }
 .ad-entry .form-label { font-size: .875rem; font-weight: 700; color: var(--text); }
 .ad-entry-help { font-size: .8125rem; margin-top: 5px; color: var(--text-secondary); line-height: 1.45; }
@@ -566,7 +565,7 @@ html.dark .advice-box.danger { color: #fecaca; }
       <section class="meter-module meter-safety">
         <div class="meter-heading"><strong>ROAS 安全档位</strong><span id="adHeadroom">—</span></div>
         <div class="meter-track" aria-hidden="true">
-          <div id="roasFill"></div><span id="roasThreshold"></span>
+          <div id="roasFill"></div>
         </div>
         <div class="meter-heading meter-detail"><span id="meterBreakeven">—</span><span id="roasScaleText">—</span></div>
       </section>
@@ -1740,8 +1739,6 @@ function calcSingle(preview = false) {
   $("meterBreakeven").innerText = beRoasNet > 0 ? "保本线 " + beRoasNet.toFixed(2) : "当前无可用保本线";
   $("roasScaleText").innerText = current === null ? "暂无可比投产" : (realRoas > 0 ? "实际投产 " : "估算投产 ") + current.toFixed(2);
   $("roasFill").style.width = (current === null ? 0 : current / maxScale * 100) + "%";
-  $("roasThreshold").style.left = beRoasNet / maxScale * 100 + "%";
-  $("roasThreshold").hidden = beRoasNet <= 0;
 
   // 智能异常检测
   let smartWarnings = [];
