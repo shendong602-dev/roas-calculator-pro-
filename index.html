@@ -450,6 +450,116 @@ html.dark .advice-box.danger { color: #fecaca; }
 @media (min-width: 641px) {
   .bottom-bar { display: none !important; }
 }
+/* Holographic surfaces retain each platform's existing accent. */
+:root {
+  --bg: #edf4ff;
+  --card: #f9fcff;
+  --text: #10203c;
+  --text-secondary: #425470;
+  --border: #cbdcf2;
+  --ambient-a: rgba(44, 143, 255, .19);
+  --ambient-b: rgba(95, 82, 235, .15);
+  --grid-line: rgba(53, 111, 186, .095);
+  --surface-edge: rgba(255, 255, 255, .92);
+  --sweep: rgba(118, 176, 255, .22);
+}
+html.dark {
+  --bg: #081426;
+  --card: #102035;
+  --text: #e9f4ff;
+  --text-secondary: #a5bddb;
+  --border: #284360;
+  --ambient-a: rgba(20, 125, 217, .26);
+  --ambient-b: rgba(111, 70, 214, .23);
+  --grid-line: rgba(117, 178, 247, .095);
+  --surface-edge: rgba(159, 214, 255, .13);
+  --sweep: rgba(102, 199, 255, .15);
+}
+body, .dark body {
+  background: radial-gradient(ellipse at 5% 0, var(--ambient-a), transparent 52%),
+              radial-gradient(ellipse at 100% 28%, var(--ambient-b), transparent 52%), var(--bg);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: linear-gradient(#000, transparent 82%);
+}
+.container { position: relative; }
+.header {
+  position: relative;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.header::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 34%, #82cfff, #9e82ff, transparent 67%);
+  background-size: 230% 100%;
+  animation: roas-header-sweep 8s ease-in-out infinite alternate;
+}
+.tab-bar, .platform-bar, .card, .metric {
+  border-color: var(--border);
+  box-shadow: inset 0 1px 0 var(--surface-edge), 0 8px 24px rgba(30, 77, 142, .09);
+}
+.dark .tab-bar, .dark .platform-bar, .dark .card, .dark .metric {
+  box-shadow: inset 0 1px 0 var(--surface-edge), 0 10px 24px rgba(0, 0, 0, .22);
+}
+.card {
+  background: linear-gradient(130deg, var(--surface-edge), transparent 42%), var(--card);
+}
+.metric-value, .target-item-val { font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+.tab.active, .platform-btn.active, .template-btn.active {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.tab.active::after, .platform-btn.active::after, .template-btn.active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 28%, var(--sweep) 49%, transparent 71%);
+  transform: translateX(-110%);
+  animation: roas-selection-sweep 1s ease-out both;
+}
+.dark .template-btn.active {
+  background: linear-gradient(135deg, #183453, #27355d);
+  color: #d6ebff;
+}
+:where(button, input, select, textarea):focus-visible {
+  outline: 2px solid #528fe8;
+  outline-offset: 2px;
+}
+@keyframes roas-header-sweep {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+@keyframes roas-selection-sweep {
+  to { transform: translateX(110%); }
+}
+@media (max-width: 640px) {
+  input:not([type="range"]), select, textarea, #activCode, #histSearch { font-size: 16px !important; }
+  .icon-btn, .tab, .btn, .bottom-bar .bb-btn { min-height: 44px; }
+  .platform-btn, .tab { flex-shrink: 0; }
+  .dashboard, .risk-grid, .promo-result { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .target-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .metric, .target-item { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
