@@ -788,6 +788,34 @@ html.dark .advice-box.danger { color: #fecaca; }
 .contact-links .release-tag { grid-area:2 / 1; padding:0; background:none; font-size:.85rem; }
 .contact-links .release-chevron { grid-area:1 / 2 / span 2; align-self:center; }
 .contact-links .release-content { max-width:none; }
+.header { padding:clamp(14px,3vw,22px); gap:14px 10px; background:var(--card); box-shadow:0 3px 12px rgb(15 23 42 / .05); }
+.header h1 { font-size:clamp(1rem,4.4vw,1.35rem); letter-spacing:-.025em; gap:10px; }
+.header h1 .logo { flex:none; gap:3px; align-items:flex-end; padding-bottom:9px; border-radius:10px; box-shadow:none; }
+.header h1 .logo i { width:3px; border-radius:2px; height:8px; background:#fff; }
+.header h1 .logo i:nth-child(2) { height:13px; }
+.header h1 .logo i:nth-child(3) { height:18px; }
+.header #toggleDark { box-shadow:none; }
+.meter-contact { padding:clamp(13px,2.6vw,20px); gap:13px; border:1px solid #30445a; border-radius:16px; background:radial-gradient(ellipse at 100% 0%,#263c54 0%,transparent 65%),#142338; color:#f1f6fc; box-shadow:none; }
+.meter-contact::before { height:1px; opacity:.76; }
+.meter-contact::after { opacity:0; }
+.meter-contact .contact-identity { padding:0; }
+.meter-contact .contact-identity strong { font-size:clamp(1.05rem,4.4vw,1.3rem); font-weight:700; }
+.meter-contact .contact-identity small { color:#b8c8d9; margin-top:4px; }
+.contact-links { padding-top:0; border:0; gap:8px; }
+.meter-contact .contact-links .wechat-trigger, .meter-contact .contact-links summary { background:#203249; border-color:#3a4e65; color:#f1f6fc; min-height:54px; border-radius:10px; padding:7px 11px; }
+.meter-contact .contact-links .wechat-trigger:hover, .meter-contact .contact-links summary:hover, .meter-contact .contact-links [open] summary { background:#2b435e; }
+.meter-contact .contact-links .wechat-trigger b, .meter-contact .contact-links .release-tag { color:#f1f6fc; font-weight:700; background:none; }
+.meter-contact .contact-links .wechat-trigger span, .meter-contact .contact-links .release-caption { color:#b8c8d9; }
+.meter-contact .contact-links .release-content { margin-top:9px; background:#1d3045; color:#f1f6fc; border-color:#3a4e65; }
+.meter-contact .contact-links .release-content ul { color:#c7d5e3; }
+.platform-bar, .tab-bar { padding:5px; gap:4px; border-radius:14px; box-shadow:none; }
+.platform-bar .platform-btn, .tab-bar .tab { min-height:44px; padding:8px 12px; border-radius:9px; justify-content:center; }
+.platform-bar .platform-btn.active, .tab-bar .tab.active { background:color-mix(in srgb,var(--primary) 13%,var(--card)) !important; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 27%,var(--border)) !important; color:var(--text); font-weight:700; }
+.platform-bar .platform-btn:hover, .tab-bar .tab:hover { transform:none; }
+.meter-metrics .metric { min-width:0; background:var(--card); border-color:var(--border); border-radius:13px; box-shadow:none; }
+.meter-metrics .metric:hover { transform:none; box-shadow:none; }
+.meter-metrics .metric::before { top:0; left:14px; width:26px; height:3px; border-radius:0 0 3px 3px; }
+.meter-metrics .metric::after { display:none; }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -821,7 +849,7 @@ html.dark .advice-box.danger { color: #fecaca; }
 <div class="container">
   <div class="header">
     <div class="header-main">
-      <h1><span class="logo">📊</span>多平台投产计算器 Pro</h1>
+      <h1><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>多平台投产计算器 Pro</h1>
     </div>
     <div class="header-actions">
       <div class="meter-contact">
@@ -829,8 +857,9 @@ html.dark .advice-box.danger { color: #fecaca; }
         <div class="contact-links">
           <button class="wechat-trigger" id="wechatTrigger" type="button" aria-haspopup="dialog" aria-controls="wechatDialog"><span>开发者微信</span><b>yueshen0413</b></button>
           <details class="release-notes">
-          <summary><span class="release-tag">v1.1.7</span><span class="release-caption">更新日志</span><span class="release-chevron" aria-hidden="true"></span></summary>
+          <summary><span class="release-tag">v1.1.8</span><span class="release-caption">更新日志</span><span class="release-chevron" aria-hidden="true"></span></summary>
           <div class="release-content">
+            <strong>v1.1.8 · 2026 年 12 月 4 日</strong><ul><li>更新主页视觉，统一页头、导航和核心指标卡片。</li></ul>
             <strong>v1.1.7 · 2026 年 12 月 4 日</strong><ul><li>电脑版采用与手机一致的页头和两列核心指标。</li></ul>
             <strong>v1.1.6 · 2026 年 12 月 4 日</strong><ul><li>重新排版开发者卡片，并列显示微信和更新日志。</li></ul>
             <strong>v1.1.5 · 2026 年 12 月 4 日</strong><ul><li>版本号和更新日志移入主页开发者卡片。</li></ul>
@@ -853,26 +882,26 @@ html.dark .advice-box.danger { color: #fecaca; }
 
   <!-- 平台切换 -->
   <div class="platform-bar" id="platformBar">
-    <button class="platform-btn active" data-platform="pdd">🛒 拼多多</button>
-    <button class="platform-btn" data-platform="tb">🟠 淘宝</button>
-    <button class="platform-btn" data-platform="dy">🎵 抖音</button>
-    <button class="platform-btn" data-platform="ks">⚡ 快手</button>
-    <button class="platform-btn" data-platform="jd">🐶 京东</button>
-    <button class="platform-btn" data-platform="sph">📹 视频号</button>
-    <button class="platform-btn" data-platform="xhs">📕 小红书</button>
-    <button class="platform-btn" data-platform="xy">🐟 闲鱼</button>
+    <button class="platform-btn active" data-platform="pdd">拼多多</button>
+    <button class="platform-btn" data-platform="tb">淘宝</button>
+    <button class="platform-btn" data-platform="dy">抖音</button>
+    <button class="platform-btn" data-platform="ks">快手</button>
+    <button class="platform-btn" data-platform="jd">京东</button>
+    <button class="platform-btn" data-platform="sph">视频号</button>
+    <button class="platform-btn" data-platform="xhs">小红书</button>
+    <button class="platform-btn" data-platform="xy">闲鱼</button>
   </div>
 
   <input type="file" id="importFile" class="hidden-file" accept="application/json">
 
   <div class="tab-bar">
-    <div class="tab active" data-tab="single">📊 单品测算</div>
-    <div class="tab" data-tab="bid">🎯 出价助手</div>
-    <div class="tab" data-tab="target">🎯 目标拆解</div>
-    <div class="tab" data-tab="plan">📈 投放大盘</div>
-    <div class="tab" data-tab="compare">⚖️ AB对比</div>
-    <div class="tab" data-tab="scheme">📦 SKU方案</div>
-    <div class="tab" data-tab="history">📋 历史记录</div>
+    <div class="tab active" data-tab="single">单品测算</div>
+    <div class="tab" data-tab="bid">出价助手</div>
+    <div class="tab" data-tab="target">目标拆解</div>
+    <div class="tab" data-tab="plan">投放大盘</div>
+    <div class="tab" data-tab="compare">AB对比</div>
+    <div class="tab" data-tab="scheme">SKU方案</div>
+    <div class="tab" data-tab="history">历史记录</div>
   </div>
 
   <!-- 单品测算 -->
