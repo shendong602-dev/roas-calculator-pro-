@@ -6,8 +6,8 @@ const html = fs.readFileSync(new URL('../mercado-libre/index.html', import.meta.
 
 // 1. Verify full main <script> parses without syntax errors
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-assert.equal(scripts.length, 1, 'Expected exactly one executable <script> block');
-new vm.Script(scripts[0], { filename: 'mercado-libre/index.html' });
+assert.ok(scripts.length >= 1, 'Expected at least one executable <script> block');
+scripts.forEach((s, i) => new vm.Script(s, { filename: `mercado-libre/index.html#script${i}` }));
 
 // 2. Extract exact MeliCalcEngine from production HTML
 const engineMatch = scripts[0].match(/\/\* MELI_ENGINE_START \*\/([\s\S]*?)\/\* MELI_ENGINE_END \*\//);
