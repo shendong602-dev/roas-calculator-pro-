@@ -745,17 +745,27 @@ html.dark .advice-box.danger { color: #fecaca; }
   .meter-contact::before { animation: none; }
 }
 
-.header-main { min-width: 0; }
-.release-notes { margin-top: 8px; font-size: .8125rem; }
-.release-notes summary { width: fit-content; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); cursor: pointer; font-weight: 700; }
-.release-notes summary span { color: var(--text-secondary); font-weight: 500; margin-left: 5px; }
-.release-content { margin-top: 8px; padding: 11px 13px; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 10px; line-height: 1.55; }
-.release-content ul { margin: 5px 0 0; padding-left: 18px; }
-@media(max-width:680px) { .header-main { grid-column: 1; grid-row: 1; } }
-
-.release-notes summary { color: var(--text); border-color: var(--primary); font-size: .875rem; }
-#activOverlay { overflow-y: auto; }
-@media(max-width:680px) { .release-notes summary { padding: 10px; min-height: 42px; } }
+.header-main { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; min-width:0; }
+.release-notes { position:relative; font-size:.8125rem; }
+.release-notes summary { display:inline-flex; align-items:center; gap:8px; min-height:42px; padding:4px 11px 4px 5px; list-style:none; border:1px solid var(--border); border-radius:999px; background:var(--card); color:var(--text); cursor:pointer; white-space:nowrap; }
+.release-notes summary::-webkit-details-marker { display:none; }
+.release-notes summary:hover, .release-notes[open] summary { background:var(--primary-light); }
+.release-notes summary:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
+.release-tag { padding:4px 8px; border-radius:999px; background:var(--primary-light); color:var(--text); font-weight:750; font-variant-numeric:tabular-nums; }
+.release-chevron { width:6px; height:6px; margin:-3px 3px 0 1px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
+.release-notes[open] .release-chevron { margin-top:3px; transform:rotate(225deg); }
+.release-content { position:absolute; z-index:15; top:calc(100% + 8px); left:0; width:min(340px, 80vw); padding:14px 16px; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:0 12px 32px rgba(15,23,42,.17); line-height:1.55; }
+.release-content ul { margin:3px 0 10px; padding-left:18px; color:var(--text-secondary); }
+.release-content ul:last-child { margin-bottom:0; }
+#activOverlay { overflow-y:auto; }
+@media (max-width: 850px) {
+  .release-notes[open] { width:100%; }
+  .release-content { position:static; width:100%; margin-top:8px; }
+}
+@media (max-width: 680px) {
+  .header-main { grid-column:1; grid-row:1; }
+  .release-notes summary { min-height:44px; }
+}
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -791,8 +801,9 @@ html.dark .advice-box.danger { color: #fecaca; }
     <div class="header-main">
       <h1><span class="logo">📊</span>多平台投产计算器 Pro</h1>
       <details class="release-notes">
-        <summary aria-label="版本号 v1.1.2，查看更新日志">版本号：v1.1.2 <span>查看更新日志</span></summary>
+        <summary><span class="release-tag">版本 v1.1.3</span><span>更新日志</span><span class="release-chevron" aria-hidden="true"></span></summary>
         <div class="release-content">
+          <strong>v1.1.3 · 2026 年 12 月 4 日</strong><ul><li>优化主页版本入口及手机版更新日志布局。</li></ul>
           <strong>v1.1.2 · 2026 年 12 月 4 日</strong><ul><li>统一退款后投产口径，联动目标利润与广告预算，校验费用及费率。</li></ul><strong>v1.1.1 · 2026 年 12 月 4 日</strong><ul><li>主页面明确显示版本号，点击可查看更新日志。</li></ul><strong>v1.1.0 · 2026 年 12 月 4 日</strong>
           <ul>
             <li>广告费滑杆和金额框双向同步，空表也能调整。</li>
