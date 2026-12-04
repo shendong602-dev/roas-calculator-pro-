@@ -707,6 +707,43 @@ html.dark .advice-box.danger { color: #fecaca; }
   .card::after, .metric::after { display: none; }
 }
 #adScenario { touch-action: none; }
+
+.meter-contact {
+  padding: 14px 17px 13px;
+  gap: 7px;
+  border: 1px solid transparent;
+  background: linear-gradient(var(--card),var(--card)) padding-box,
+    linear-gradient(120deg,#f87171,#fb923c,#facc15,#4ade80,#38bdf8,#818cf8,#d879f9) border-box;
+  box-shadow: 0 8px 22px rgba(63,86,147,.13);
+}
+.meter-contact::before {
+  inset: 0 0 auto; width: auto; height: 3px;
+  mask-image: none;
+  background: linear-gradient(90deg,#ff5776,#ff9538,#f6d641,#54d68a,#24c5f0,#7773f5,#d969ed,#ff5776);
+  background-size: 240% 100%;
+  animation: roas-brand-rainbow 9s linear infinite alternate;
+}
+.meter-contact::after {
+  inset: 3px 0 0;
+  background: linear-gradient(135deg,#fb7185,#a78bfa,#22d3ee);
+  opacity: .07;
+  mask-image: linear-gradient(110deg,#000,transparent 85%);
+}
+.meter-contact strong { font-size: clamp(1rem,3vw,1.15rem); line-height: 1.35; }
+.meter-contact b {
+  padding: 4px 9px;
+  background: #ecebff;
+  color: #453495;
+}
+.dark .meter-contact b { background: #302951; color: #e5dcff; }
+.meter-contact small { border-top: 1px solid var(--border); padding-top: 6px; }
+@keyframes roas-brand-rainbow {
+  from { background-position: 0 50%; }
+  to { background-position: 100% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter-contact::before { animation: none; }
+}
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
