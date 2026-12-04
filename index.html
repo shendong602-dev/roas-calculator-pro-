@@ -78,13 +78,13 @@ body {
   border: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; box-shadow: var(--shadow-sm);
   backdrop-filter: blur(8px);
 }
-.platform-btn {
+.platform-btn, .lotmi-link {
   flex: 1; min-width: 80px; padding: 14px 10px; border-radius: 14px; cursor: pointer;
   font-size: 14px; font-weight: 600; color: var(--text-secondary); white-space: nowrap;
   text-align: center; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); border: none; background: transparent;
   display: flex; align-items: center; justify-content: center; gap: 6px;
 }
-.platform-btn:hover { background: var(--bg); transform: translateY(-2px); }
+.platform-btn:hover, .lotmi-link:hover { background: var(--bg); transform: translateY(-2px); }
 .platform-btn.active { color: white; box-shadow: 0 6px 16px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.2); }
 .platform-btn[data-platform="pdd"].active { background: linear-gradient(135deg, #e02e24, #ff6b6b); }
 .platform-btn[data-platform="tb"].active { background: linear-gradient(135deg, #ff6a00, #ff9f43); }
@@ -846,6 +846,7 @@ html.dark .advice-box.danger { color: #fecaca; }
     <input type="text" id="activCode" placeholder="请输入激活码" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:15px;box-sizing:border-box;margin-bottom:12px;letter-spacing:1px;">
     <button id="activBtn" style="width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:white;font-size:15px;font-weight:600;cursor:pointer;">立即激活</button>
     <button id="trialBtn" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;margin-top:8px;">免费试用</button>
+    <a href="./lotmi/" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px">打开 Lotmi 跨境计算器</a>
     <p id="activMsg" style="font-size:12px;color:#ef4444;text-align:center;margin-top:10px;min-height:16px;"></p>
     <p style="font-size:11px;color:var(--text-secondary);text-align:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
       没有激活码？联系微信：yueshen0413
@@ -888,6 +889,10 @@ html.dark .advice-box.danger { color: #fecaca; }
       <button class="icon-btn" id="toggleDark" title="深浅色模式">🌓</button>
     </div>
   </div>
+
+  <nav aria-label="跨境计算器" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+    <a class="lotmi-link" style="text-decoration:none;flex:0 1 auto;min-height:44px" href="./lotmi/">Lotmi 跨境计算器</a>
+  </nav>
 
   <!-- 平台切换 -->
   <div class="platform-bar" id="platformBar">
