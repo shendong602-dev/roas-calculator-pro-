@@ -238,6 +238,38 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 .pref-check{display:flex!important;flex-direction:row!important;align-items:center;gap:8px!important;cursor:pointer;padding:10px 12px;border-radius:9px;background:#f4f8f1;border:1px solid #d9e5d3}
 .pref-check input[type=checkbox]{width:18px;height:18px;min-height:18px;margin:0;accent-color:#17372d}
 
+
+/* === V4 Ozon-Inspired Streamlined UX & Dark Result Card === */
+.sub-tabs{display:inline-flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.sub-tabs button{padding:8px 14px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:14px;font-weight:700}
+.sub-tabs button:hover{background:var(--surface);color:var(--ink)}
+.sub-tabs button[aria-pressed=true]{background:#17372d;border-color:#17372d;color:var(--gold);box-shadow:0 2px 6px rgba(17,46,37,.15)}
+.quick-est-box{margin:12px 0;padding:11px 14px;border-radius:11px;background:#f2f6ee;border:1px solid #d9e5d2}
+.quick-est-check{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:9px!important;cursor:pointer;font-weight:700;color:var(--ink)}
+.quick-est-check input[type=checkbox]{width:17px;height:17px;min-height:17px;margin-top:2px;accent-color:#17372d;flex:0 0 auto}
+.quick-est-box .small{margin:4px 0 0 26px;font-size:12.5px}
+.ref-comm-box{margin:10px 0 12px;padding:10px 14px;border-radius:11px;background:#f2f6ee;border:1px solid #d9e5d2}
+.ref-comm-box strong{display:block;font-size:15px;color:var(--ink)}
+.ref-comm-box .small{margin:3px 0 0;font-size:12.5px}
+.undo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;margin:0 0 12px;border-radius:10px;background:#eff4e8;border:1px solid #d3e2cb;font-size:13.5px;color:#2c4d3b}
+.undo-bar button{padding:4px 10px;font-size:12.5px;background:#fff;border-color:#c6d8be;color:#17372d}
+.hero-status-pill{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:750;background:#e9cb78;color:#2f2404;white-space:nowrap}
+.hero-status-pill.ok{background:var(--gold);color:#143322}
+.hero-status-pill.bad{background:#f8b4b4;color:#691212}
+.hero-ref-pill{margin:10px 0 8px;padding:7px 12px;border-radius:9px;background:#204538;border:1px solid #396051;color:#dcead9;font-size:12.5px;font-weight:600}
+.hero-breakdown{margin-top:14px;padding-top:12px;border-top:1px solid #35584a}
+.hero-breakdown summary{cursor:pointer;font-size:13.5px;font-weight:750;color:#eaf6eb;list-style:none;display:flex;align-items:center;gap:6px}
+.hero-breakdown summary::-webkit-details-marker{display:none}
+.hero-breakdown dl{margin:8px 0 0}
+.hero-breakdown dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #284b3e;font-size:13px}
+.hero-breakdown dl div:last-child{border-bottom:0}
+.hero-breakdown dt{color:#bdd4c3}.hero-breakdown dd{color:#fff;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;margin:0}
+.hero-formula-line{margin:10px 0 0;padding-top:8px;border-top:1px dashed #35584a;font-size:12px;color:#a8c3b0}
+.pref-summary-strip{margin-top:16px;padding:11px 14px;border-radius:10px;background:#f2f6ee;border:1px solid #d9e5d2;font-size:13.5px;color:#2c4d3b}
+.prefs .prefs-grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:1020px){.prefs .prefs-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.prefs .prefs-grid-4{grid-template-columns:1fr}}
+
 </style>
 </head><body>
 <aside class="rail">
@@ -269,10 +301,25 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
   </div>
 </div>
 <div class="validation-banner" id="validationBanner" role="alert" hidden><strong>输入校验提示（请修正后再采用测算结果）：</strong><ul id="validationList"></ul></div>
+<div class="sub-tabs" role="group" aria-label="功能分区" id="workSubTabs">
+  <button type="button" data-work-tab="pricing" aria-pressed="true">单品定价与运费档</button>
+  <button type="button" data-work-tab="ads" aria-pressed="false">广告投产 ROAS 模拟</button>
+  <button type="button" data-work-tab="bridge" aria-pressed="false">净收益倒推前台价</button>
+  <button type="button" data-work-tab="advanced" aria-pressed="false">自定义运价与仓储</button>
+</div>
 <main class="layout">
 <form class="stack" id="form" novalidate>
 <section class="card">
-<div class="head"><h2>1. 商品成本、重量尺寸与定价（填入即算）</h2><a class="small" href="#results">查看结果</a></div>
+<div class="head"><h2>商品与费用（填入成本与重量即算）</h2><div class="inline"><a class="small" style="margin:0;align-self:center" href="#results">查看结果</a></div></div>
+<div class="undo-bar" id="undoClearBar" hidden><span>已清空当前 SKU 的测算输入</span><button type="button" id="undoClearBtn">撤销清空</button></div>
+<div class="quick-est-box">
+  <label class="quick-est-check"><input type="checkbox" id="quickEstToggle" checked><span>缺项时用官网费表与全局默认快速估算</span></label>
+  <p class="small">佣金缺项使用「参数设置」里的默认佣金率；直发无手填运费时按实重/体积重自动匹配菜鸟官方运价档；低价单件费自动按站点规则套用。</p>
+</div>
+<div class="ref-comm-box" id="refCommBox">
+  <strong id="refCommTitle">参考佣金 16%</strong>
+  <p class="small" id="refCommSub">来源：参数设置默认佣金。选择适用品类或手动覆盖佣金后，将优先使用对应费率。</p>
+</div>
 
 <div class="grid">
 <label>站点<select id="site"><option value="MX">墨西哥</option><option value="BR">巴西</option><option value="CL">智利</option><option value="CO">哥伦比亚</option><option value="AR">阿根廷</option><option value="UY">乌拉圭</option></select></label>
@@ -562,7 +609,8 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
   <p id="bridgeSummaryNote"></p><a href="#netBridge">查看净收益和费用明细</a>
 </section>
 <section class="card hero" aria-live="polite">
-<div class="head"><h2>测算结果</h2></div>
+<div class="head"><h2>测算结果</h2><span class="hero-status-pill" id="heroStatusPill">待填商品成本</span></div>
+<div class="hero-ref-pill" id="heroRefPill">参考估算 · 墨西哥站 (MXN)</div>
 <p id="targetLabel">建议活动前标价</p><div id="target" class="headline">—</div>
 <p id="status" class="status"></p>
 <div class="metrics">
@@ -580,19 +628,8 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 <div class="quote-tools"><button id="applyTarget" type="button" disabled>用建议价试算</button>
 <button id="copyQuote" type="button" disabled>复制报价</button><button id="saveQuote" type="button" disabled>保存方案</button></div>
 <p id="actionNote" class="status action-note" role="status"></p>
-</section>
-<section class="card" id="marketAdvice" hidden><h2>跳档与运营建议</h2><div id="bandAdvice"></div></section>
-<section class="card" id="opsPanel" hidden><h2>报价诊断</h2><div id="quoteDiagnosis"></div></section>
-<details id="compareDetails" class="card"><summary>各站净收益与前台价对比<span id="compareCount"></span></summary><p class="small">在每个站点完成倒推后点“加入站点对比”。相同 SKU、店铺及站点的新报价会更新原记录。</p><div class="scenario-list" id="netSnapshots"></div></details>
-<details class="card" id="scenarios"><summary>已保存方案 <span id="scenarioCount"></span></summary>
-<p class="small">最多保存 8 个，留在当前浏览器。打开旧方案时，自动汇率会按最新值重新计算。</p>
-<div class="scenario-list" id="scenarioList"></div></details>
-<section class="card" id="unitVizCard" hidden>
-<div class="head"><h2>单件售价与成本结构可视化</h2><span class="small" id="unitVizHeadline"></span></div>
-<div class="viz-bar" id="unitVizBar" role="img" aria-label="单件成本与利润占比条"></div>
-<div class="viz-legend" id="unitVizLegend"></div>
-</section>
-<details class="card" id="breakdown" open><summary>费用明细</summary><dl>
+<p class="hero-formula-line">折后成交价 − 采购入仓 − 平台佣金 − 低价单件费 − 物流仓储 − 税费与变动费</p>
+<details class="hero-breakdown" id="breakdown" open><summary>▾ 单件费用明细（含跨境运费、税费与广告分摊）</summary><dl>
 <div><dt id="salesLabel">折后成交价</dt><dd id="sales">—</dd></div>
 <div><dt id="targetLocalLabel">建议价折合当地币</dt><dd id="targetLocal">—</dd></div>
 <div id="commissionLine"><dt>类目佣金</dt><dd id="commissionOut">—</dd></div>
@@ -606,6 +643,19 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 <div><dt>单件广告分摊（综合）</dt><dd id="adUnitOut">—</dd></div>
 <div><dt>广告后单件净利润</dt><dd id="postAdProfitOut">—</dd></div>
 <div><dt>人民币净利润（广告后）</dt><dd id="profitCny">—</dd></div></dl></details>
+</section>
+<section class="card" id="marketAdvice" hidden><h2>跳档与运营建议</h2><div id="bandAdvice"></div></section>
+<section class="card" id="opsPanel" hidden><h2>报价诊断</h2><div id="quoteDiagnosis"></div></section>
+<details id="compareDetails" class="card"><summary>各站净收益与前台价对比<span id="compareCount"></span></summary><p class="small">在每个站点完成倒推后点“加入站点对比”。相同 SKU、店铺及站点的新报价会更新原记录。</p><div class="scenario-list" id="netSnapshots"></div></details>
+<details class="card" id="scenarios"><summary>已保存方案 <span id="scenarioCount"></span></summary>
+<p class="small">最多保存 8 个，留在当前浏览器。打开旧方案时，自动汇率会按最新值重新计算。</p>
+<div class="scenario-list" id="scenarioList"></div></details>
+<section class="card" id="unitVizCard" hidden>
+<div class="head"><h2>单件售价与成本结构可视化</h2><span class="small" id="unitVizHeadline"></span></div>
+<div class="viz-bar" id="unitVizBar" role="img" aria-label="单件成本与利润占比条"></div>
+<div class="viz-legend" id="unitVizLegend"></div>
+</section>
+
 <details class="card" id="formulaGuide"><summary>计算公式与美客多费用假设说明</summary>
 <div class="formula-list">
   <div class="formula-item"><strong>1. 单件广告前毛利与毛利率</strong>折后成交价减去采购入仓、类目佣金、低价单件费、物流、仓储、税费及非广告比例费。<code>广告前毛利 = 成交价 − 采购 − 佣金 − 固定费 − 物流 − 仓储 − 税费 − 其他费</code></div>
@@ -652,6 +702,7 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
       <label class="pref-check"><input id="prefAutoFreight" type="checkbox" checked><span>填重量/尺寸自动套用「本站菜鸟官方运价表」（普通跨境直发）</span></label>
       <label class="pref-check"><input id="prefAutoFixed" type="checkbox" checked><span>自动套用「本站公开低价单件费」规则（MX/BR/CL/CO）</span></label>
     </div>
+    <div class="pref-summary-strip" id="prefSummaryStrip">快速估算佣金 16%（默认参考）。有后台手填、导入或适用官方类目费率时，优先使用对应费率。</div>
     <div class="inline prefs-actions"><button type="submit" class="primary">保存并自动应用到计算器</button><button type="button" id="prefSaveAndBack">保存并返回计算</button><button type="button" id="prefReset">恢复默认值</button><p class="status" id="prefStatus" role="status"></p></div>
   </form>
   <section class="card prefs-card" aria-labelledby="prefFxTitle">
@@ -1041,7 +1092,8 @@ function persistGlobalPreferences(next) {
     text('prefStatus','已更新当前测算。浏览器未允许保存。');
   }
   applyGlobalDefaultsToForm(true);
-  renderGlobalActiveBar();
+  if ($('quickEstToggle')) $('quickEstToggle').checked = Boolean(globalPreferences.autoFreight || globalPreferences.autoFixed);
+renderGlobalActiveBar();
   update();
   if (typeof remember === 'function') remember();
 }
@@ -1327,6 +1379,8 @@ function renderScenarios() {
   }
 }
 function clearCurrent() {
+  lastClearedSnapshot = { mode, values: capture() };
+  hide('undoClearBar', false);
   delete drafts[profileKey(mode,activeRoute)];
   $('form').reset();
   restore(activeRoute);
@@ -2139,6 +2193,7 @@ function update() {
   renderSiteBannerAndTax(rule, full, publishedMin);
   renderWeightTierPanel(site, rule, full, publicChina);
   renderQuickNetStrip(bridge, rule, local);
+  updateOzonStyleChrome(rule, selectedCategory, commission, profit, target, missing, full);
   runInputValidation({fx, local, buy, inbound, discount, commission, variable, taxRate, retained, full});
   updateRoasPanel({
     site, rule, fx, local, full,
@@ -2640,6 +2695,106 @@ $('quickNetUsd').addEventListener('input', () => {
 $('bridgeNet').addEventListener('input', () => {
   $('quickNetUsd').value = $('bridgeNet').value;
 });
+
+
+let activeWorkTab = 'pricing';
+let lastClearedSnapshot = null;
+
+function setWorkTab(tab) {
+  activeWorkTab = tab;
+  document.querySelectorAll('[data-work-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.workTab === tab)));
+  const card1 = $('form').querySelector(':scope > section.card');
+  if (card1) card1.hidden = tab !== 'pricing';
+  hide('categoryCard', tab !== 'pricing' || mode === 'full');
+  hide('fees', tab !== 'pricing' || mode === 'full' || (mode !== 'full' && ((mode === 'standard' || mode === 'fti') && $('fulfillment').value === 'direct' || mode === 'semi') && $('pricingBasis').value === 'net'));
+  hide('ads', tab !== 'ads');
+  hide('netBridge', tab !== 'bridge');
+  hide('packageQuoteCard', tab !== 'advanced');
+  hide('settings', tab !== 'advanced');
+  const mxFull = (mode === 'standard' || mode === 'fti') && $('site').value === 'MX' && $('fulfillment').value === 'warehouse';
+  hide('storageCard', tab !== 'advanced' || !mxFull);
+}
+
+document.querySelectorAll('[data-work-tab]').forEach(btn => btn.addEventListener('click', () => {
+  setWorkTab(btn.dataset.workTab);
+}));
+
+// Quick tools & left rail links switch to the matching tab automatically
+document.querySelectorAll('.quick-tools a[href^="#"], .rail nav a[href^="#"]').forEach(link => {
+  link.addEventListener('click', () => {
+    const h = link.getAttribute('href');
+    if (h === '#ads') setWorkTab('ads');
+    else if (h === '#netBridge') setWorkTab('bridge');
+    else if (h === '#packageQuoteCard') setWorkTab('advanced');
+    else if (h === '#categoryCard' || h === '#calculator') setWorkTab('pricing');
+  });
+});
+
+$('quickEstToggle').addEventListener('change', () => {
+  const on = $('quickEstToggle').checked;
+  globalPreferences = {...globalPreferences, autoFreight: on, autoFixed: on};
+  if (on) applyGlobalDefaultsToForm(true);
+  else {
+    if ($('cnMode').value === 'official') $('cnMode').value = 'account';
+    if ($('fixedMode').value === 'official') $('fixedMode').value = 'manual';
+  }
+  renderGlobalActiveBar();
+  update();
+  remember();
+});
+
+$('undoClearBtn').addEventListener('click', () => {
+  if (!lastClearedSnapshot) return;
+  restore(lastClearedSnapshot.values);
+  chooseMode(lastClearedSnapshot.mode);
+  activeRoute = route();
+  lastClearedSnapshot = null;
+  hide('undoClearBar', true);
+  update();
+  remember();
+  text('actionNote', '已恢复清空前的测算输入。');
+});
+
+function updateOzonStyleChrome(rule, selectedCategory, commission, profit, target, missing, full) {
+  // Reference commission strip inside Card 1
+  const commVal = commission != null ? Number(commission.toFixed(2)) + '%' : '未填';
+  text('refCommTitle', full ? '净收益结算模式（平台已扣佣金）' : '参考佣金 ' + commVal);
+  text('refCommSub', full
+    ? '当前按卖家净结算额核算，无需重复扣除平台佣金。'
+    : selectedCategory
+      ? '来源：' + selectedCategory.label + '（' + $('catPlan').value + '）。清空品类选择可切回默认或手动覆盖。'
+      : '来源：参数设置默认佣金或手动输入。选择适用官方品类后将自动优先使用官网扣点。');
+
+  // Hero status pill & reference pill
+  const pill = $('heroStatusPill');
+  if (pill) {
+    if (missing.length) {
+      pill.className = 'hero-status-pill';
+      pill.textContent = '待填' + missing[0];
+    } else if (profit != null && profit < 0) {
+      pill.className = 'hero-status-pill bad';
+      pill.textContent = '当前售价亏损';
+    } else {
+      pill.className = 'hero-status-pill ok';
+      pill.textContent = target != null ? '测算就绪 · 盈利' : '测算就绪';
+    }
+  }
+  const refPill = $('heroRefPill');
+  if (refPill) {
+    const modeName = document.querySelector('[data-mode="' + mode + '"]')?.textContent || '';
+    const commText = full ? '净结算口径' : '佣金 ' + commVal;
+    refPill.textContent = ($('quickEstToggle')?.checked ? '快速估算 · ' : '手动口径 · ') + commText + ' · ' + rule.name + '站 (' + rule.currency + ') · ' + modeName;
+  }
+
+  // Preferences live summary strip
+  const p = globalPreferences;
+  const totalVar = p.defaultCommission + p.settlement + p.ads + p.returns + p.defaultTax;
+  if ($('prefSummaryStrip')) {
+    text('prefSummaryStrip', '快速估算默认佣金 ' + p.defaultCommission + '%（缺项时自动使用）。有后台手填、导入或适用官方类目费率时，优先使用对应费率。默认总变动费率 ' + totalVar.toFixed(1) + '%（含佣金、收款、广告、税费与退货）。');
+  }
+  // Keep tab visibility consistent after update() toggles hidden flags
+  setWorkTab(activeWorkTab);
+}
 
 initializePreferences();
 if (hostedRates) $('fxKeyInput').closest('details').hidden = true;
