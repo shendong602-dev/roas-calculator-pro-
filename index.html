@@ -758,6 +758,7 @@ html.dark .advice-box.danger { color: #fecaca; }
 .meter-contact .release-notes summary { min-height: 36px; }
 .release-content ul { margin:3px 0 10px; padding-left:18px; color:var(--text-secondary); }
 .release-content ul:last-child { margin-bottom:0; }
+body.access-locked .container { display: none !important; }
 #activOverlay { overflow-y:auto; }
 @media (max-width: 680px) {
   .meter-contact .release-notes summary { min-height:44px; }
@@ -831,9 +832,9 @@ html.dark .advice-box.danger { color: #fecaca; }
 <meta name="apple-mobile-web-app-title" content="中国全平台电商计算器">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%233b82f6'/><text x='50' y='65' font-size='40' text-anchor='middle' fill='white' font-weight='bold'>算</text></svg>">
 </head>
-<body>
+<body class="access-locked">
 <!-- 激活弹窗 -->
-<div id="activOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(8px);z-index:9999;align-items:center;justify-content:center;padding:20px;">
+<div id="activOverlay" style="display:flex;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(8px);z-index:9999;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--card);border-radius:16px;padding:28px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
     <div style="text-align:center;margin-bottom:20px;">
       <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:inline-flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px;">🔐</div>
@@ -2537,13 +2538,13 @@ function restoreShare() {
       if (/^LM[0-9A-F]{32}$/.test(norm)) {
         const uRes = await checkUniversal("redeem", code);
         if (uRes && uRes.activated) {
-          overlay.style.display = "none";
+          document.body.classList.remove("access-locked"); overlay.style.display = "none";
           showToast("中国全平台电商计算器已激活（永久授权）；如需使用美客多或 Lotmi 需在对应页面单独激活");
         } else {
           message.innerText = "激活码错误，请购买正版激活码";
         }
       } else if (await check(browser, code)) {
-        overlay.style.display = "none";
+        document.body.classList.remove("access-locked"); overlay.style.display = "none";
         showToast("激活成功，下次请继续用当前浏览器打开");
       } else {
         message.innerText = "激活码错误，请购买正版激活码";
@@ -2560,7 +2561,7 @@ function restoreShare() {
     if (used > maxTries) return;
     try { localStorage.setItem(triesKey, String(used)); } catch {}
     document.cookie = triesKey + "=" + used + ";path=/;max-age=2592000;SameSite=Lax";
-    overlay.style.display = "none";
+    document.body.classList.remove("access-locked"); overlay.style.display = "none";
     showToast("试用中，剩余 " + (maxTries - used) + " 次");
   };
 
@@ -2568,7 +2569,7 @@ function restoreShare() {
     if (event.key === "Enter") activate.click();
   });
 
-  if (read(legacyKey) === "true" || cookie(legacyKey) === "true") return;
+  if (read(legacyKey) === "true" || cookie(legacyKey) === "true") { document.body.classList.remove("access-locked"); overlay.style.display = "none"; return; }
 
   overlay.style.display = "flex";
   trial.style.display = "none";
@@ -2576,7 +2577,7 @@ function restoreShare() {
   if (location.origin === "https://shendong602-dev.github.io") {
     try {
       const uStatus = await checkUniversal("status");
-      if (uStatus && uStatus.activated) { overlay.style.display = "none"; return; }
+      if (uStatus && uStatus.activated) { document.body.classList.remove("access-locked"); overlay.style.display = "none"; return; }
     } catch {}
   }
   const browser = read(browserKey);
@@ -2585,7 +2586,7 @@ function restoreShare() {
     message.innerText = "正在检查激活状态…";
     try {
       if (await check(browser)) {
-        overlay.style.display = "none";
+        document.body.classList.remove("access-locked"); overlay.style.display = "none";
         return;
       }
       message.innerText = "";
