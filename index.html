@@ -788,6 +788,22 @@ html.dark .advice-box.danger { color: #fecaca; }
 .contact-links .release-tag { grid-area:2 / 1; padding:0; background:none; font-size:.85rem; }
 .contact-links .release-chevron { grid-area:1 / 2 / span 2; align-self:center; }
 .contact-links .release-content { max-width:none; }
+.meter-contact {
+  background-image: linear-gradient(var(--card), var(--card)), linear-gradient(115deg,#fb7185,#fb923c,#facc15,#4ade80,#38bdf8,#818cf8,#d879f9,#fb7185);
+  background-size: 100% 100%, 260% 100%;
+  background-position: 0 0, 0 50%;
+  animation: contact-border-flow 9s linear infinite alternate;
+}
+.meter-contact::before { height:2px; }
+@keyframes contact-border-flow { to { background-position:0 0, 100% 50%; } }
+@media (min-width: 740px) {
+  .header { grid-template-columns:minmax(0,1fr) minmax(280px,330px) 40px; gap:14px; min-height:0; }
+  .meter-contact { grid-column:2; grid-row:1; padding:10px 12px; gap:7px; }
+  .header-actions #toggleDark { grid-column:3; }
+  .contact-links { padding-top:6px; }
+  .contact-links .wechat-trigger, .contact-links .release-notes summary { min-height:44px; }
+}
+@media (prefers-reduced-motion: reduce) { .meter-contact, .meter-contact::before { animation:none; } }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -829,8 +845,9 @@ html.dark .advice-box.danger { color: #fecaca; }
         <div class="contact-links">
           <button class="wechat-trigger" id="wechatTrigger" type="button" aria-haspopup="dialog" aria-controls="wechatDialog"><span>开发者微信</span><b>yueshen0413</b></button>
           <details class="release-notes">
-          <summary><span class="release-tag">v1.1.7</span><span class="release-caption">更新日志</span><span class="release-chevron" aria-hidden="true"></span></summary>
+          <summary><span class="release-tag">v1.1.9</span><span class="release-caption">更新日志</span><span class="release-chevron" aria-hidden="true"></span></summary>
           <div class="release-content">
+            <strong>v1.1.9 · 2026 年 12 月 4 日</strong><ul><li>电脑版开发者卡片收至标题右侧，卡片边框加入七彩流光。</li></ul>
             <strong>v1.1.7 · 2026 年 12 月 4 日</strong><ul><li>电脑版采用与手机一致的页头和两列核心指标。</li></ul>
             <strong>v1.1.6 · 2026 年 12 月 4 日</strong><ul><li>重新排版开发者卡片，并列显示微信和更新日志。</li></ul>
             <strong>v1.1.5 · 2026 年 12 月 4 日</strong><ul><li>版本号和更新日志移入主页开发者卡片。</li></ul>
