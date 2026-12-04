@@ -668,7 +668,7 @@ html.dark .advice-box.danger { color: #fecaca; }
 .roas-scale-title { flex-wrap: wrap; gap: 8px; }
 #roasScaleText { overflow-wrap: anywhere; }
 .empty-calculation .meter-module:not(.ad-impact), .empty-calculation .risk-grid { display: none; }
-.empty-calculation #adImpact { display:none; }
+
 
 .meter-contact {
   padding: 13px 16px;
@@ -1917,6 +1917,13 @@ function calcSingle(preview = false) {
   const readyForSingle = price > 0 && coupon >= 0 && netSale > 0 && $("costGoods").value !== "" && goods >= 0;
   $("panel-single").classList.toggle("empty-calculation", !readyForSingle);
   if (!readyForSingle) {
+    $("adImpact").hidden = curPlatform === "xy";
+    if (!live) adScenario.max = String(Math.max(100, Math.ceil(ad / 5) * 5));
+    adScenario.value = String(ad);
+    $("adScenarioValue").textContent = "¥" + ad.toFixed(2);
+    $("trendLimit").textContent = "—";
+    $("adScenarioResult").textContent = "填好售价和货品成本后显示盈亏";
+    delete $("adScenarioResult").dataset.outcome;
     clearTimeout(window._histTimer);
     lastCalc = null;
     lastNetRoas = 0;
