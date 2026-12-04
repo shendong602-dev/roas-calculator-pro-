@@ -804,6 +804,24 @@ html.dark .advice-box.danger { color: #fecaca; }
   .contact-links .wechat-trigger, .contact-links .release-notes summary { min-height:44px; }
 }
 @media (prefers-reduced-motion: reduce) { .meter-contact, .meter-contact::before { animation:none; } }
+@supports ((background-clip:text) or (-webkit-background-clip:text)) {
+  .meter-contact { --contact-text-rainbow: #b21c49,#a83f13,#806000,#087140,#086388,#3852a4,#882c94,#b21c49; }
+  .dark .meter-contact { --contact-text-rainbow: #ff93af,#ffb385,#f8da78,#82e7ab,#7cdcf5,#aebaff,#e9a7fa,#ff93af; }
+  .meter-contact .contact-identity strong, .contact-links .wechat-trigger b {
+    width:fit-content; max-width:100%;
+    background:linear-gradient(95deg,var(--contact-text-rainbow));
+    background-size:245% 100%;
+    -webkit-background-clip:text; background-clip:text;
+    color:transparent; -webkit-text-fill-color:transparent;
+    animation:roas-brand-rainbow 9s linear infinite alternate;
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .meter-contact .contact-identity strong, .contact-links .wechat-trigger b { animation:none; }
+  }
+}
+@media (forced-colors:active) {
+  .meter-contact .contact-identity strong, .contact-links .wechat-trigger b { color:CanvasText; -webkit-text-fill-color:CanvasText; background:none; animation:none; }
+}
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -845,8 +863,9 @@ html.dark .advice-box.danger { color: #fecaca; }
         <div class="contact-links">
           <button class="wechat-trigger" id="wechatTrigger" type="button" aria-haspopup="dialog" aria-controls="wechatDialog"><span>开发者微信</span><b>yueshen0413</b></button>
           <details class="release-notes">
-          <summary><span class="release-tag">v1.1.9</span><span class="release-caption">更新日志</span><span class="release-chevron" aria-hidden="true"></span></summary>
+          <summary><span class="release-tag">v1.1.10</span><span class="release-caption">更新日志</span><span class="release-chevron" aria-hidden="true"></span></summary>
           <div class="release-content">
+            <strong>v1.1.10 · 2026 年 12 月 4 日</strong><ul><li>开发者卡片中的品牌名和微信号加入七彩渐变。</li></ul>
             <strong>v1.1.9 · 2026 年 12 月 4 日</strong><ul><li>电脑版开发者卡片收至标题右侧，卡片边框加入七彩流光。</li></ul>
             <strong>v1.1.7 · 2026 年 12 月 4 日</strong><ul><li>电脑版采用与手机一致的页头和两列核心指标。</li></ul>
             <strong>v1.1.6 · 2026 年 12 月 4 日</strong><ul><li>重新排版开发者卡片，并列显示微信和更新日志。</li></ul>
