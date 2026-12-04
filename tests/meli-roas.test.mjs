@@ -163,3 +163,31 @@ const adLoss = E.computeAdMetrics(unitLoss, { mode: 'budget', adSpend: 50, adRoa
 assert.equal(adLoss.health, 'bad');
 
 console.log('ALL 8 TEST SUITES PASSED (100% deterministic formulas verified).');
+
+// Test 9: Weight-only & Volumetric Freight Tier Resolver
+const sampleRows = [[50, 2.05, 4.8], [100, 2.16, 5.1], [250, 3.6, 7.95], [300, 3.85, 8.35], [null, 212.95, 212.95]];
+const tGramsOnly = E.resolveWeightTier(sampleRows, 220, [null, null, null], null);
+assert.equal(tGramsOnly.basis, 'actual_only');
+assert.equal(tGramsOnly.upper, 250);
+near(tGramsOnly.low, 3.6, 1e-6, 'Grams-only low tier');
+near(tGramsOnly.high, 7.95, 1e-6, 'Grams-only high tier');
+assert.equal(tGramsOnly.next[0], 300);
+
+// Volumetric overrides actual when L*W*H/6 > actual (20*15*10/6 = 500g > 220g)
+const tVol = E.resolveWeightTier(sampleRows, 220, [20, 15, 10], null);
+assert.equal(tVol.basis, 'volumetric');
+near(tVol.weight, 500, 1e-6, 'Volumetric weight');
+assert.equal(tVol.upper, null);
+
+// Boundary edge conservative pricing (weight == 250g takes max of 250g & 300g tier)
+const tEdge = E.resolveWeightTier(sampleRows, 250, [10, 10, 10], null);
+assert.equal(tEdge.atEdge, true);
+near(tEdge.low, 3.85, 1e-6, 'Edge conservative low freight');
+near(tEdge.high, 8.35, 1e-6, 'Edge conservative high freight');
+
+// Test 10: Site official tax reference presets & country slugs
+for (const code of ['MX', 'BR', 'CL', 'CO', 'AR', 'UY']) {
+  assert.ok(E.SITE_RULES[code].countrySlug, `${code} countrySlug`);
+  assert.ok(Number.isFinite(E.SITE_RULES[code].refTaxPct) && E.SITE_RULES[code].refTaxPct > 0, `${code} refTaxPct`);
+}
+console.log('ALL 10 TEST SUITES PASSED (including upfront weight-tier & multi-site tax presets).');

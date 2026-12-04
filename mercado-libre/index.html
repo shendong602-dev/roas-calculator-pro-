@@ -207,6 +207,37 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 @media(max-width:1100px){.roas-kpi-grid,.reverse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.roas-kpi-grid,.reverse-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.roas-kpi strong{font-size:17px}}
 
+
+/* === V2 Upfront Weight Tiers, Quick Net & Official Fee Integration === */
+.weight-tier-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#f3f8ef;border:1px solid #d0e1c6}
+.weight-tier-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.weight-tier-head strong{font-size:14px;color:var(--ink)}
+.weight-tier-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tier-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#fff;border:1px solid #cadbc2;color:var(--accent)}
+.tier-pill.active{background:#17372d;border-color:#17372d;color:var(--gold)}
+.tier-table-mini{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tier-table-mini th,.tier-table-mini td{padding:5px 8px;border-bottom:1px solid #dfe9da;text-align:right}
+.tier-table-mini th:first-child,.tier-table-mini td:first-child{text-align:left}
+.tier-table-mini th{color:var(--muted);font-weight:700;background:#eaf2e5}
+.tier-table-mini tr.is-hit{background:#dff2b4;font-weight:750;color:#143322}
+.tier-table-mini tr:last-child td{border-bottom:0}
+.sub-block{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.sub-block-title{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px;font-size:15px;font-weight:750;color:var(--ink)}
+.official-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:10px;background:#f5f9f2;border:1px solid #d7e4d0;font-size:13px}
+.official-bar a{font-weight:700;text-decoration:none;padding:3px 8px;border-radius:7px;background:#fff;border:1px solid #d0dec9}
+.official-bar a:hover{background:#dff2b4;text-decoration:none}
+.tax-quick-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.tax-quick-row button{padding:5px 10px;font-size:12.5px;border-radius:8px;background:var(--surface);border-color:#c8d8c2;color:var(--accent)}
+.tax-quick-row button:hover{background:#dff2b4}
+.quick-net-strip{margin-top:10px;padding:10px 12px;border-radius:10px;background:#edf5e8;border:1px solid #cfe0c4;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:13.5px}
+.quick-net-strip strong{font-size:18px;color:#14532d;font-variant-numeric:tabular-nums}
+
+
+.global-active-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:9px 14px;margin:0 0 14px;background:#eef5e9;border:1px solid #cde0c2;border-radius:11px;font-size:13px;color:#234433}
+.global-active-bar a,.global-active-bar button{font-size:12.5px;padding:4px 9px}
+.pref-check{display:flex!important;flex-direction:row!important;align-items:center;gap:8px!important;cursor:pointer;padding:10px 12px;border-radius:9px;background:#f4f8f1;border:1px solid #d9e5d3}
+.pref-check input[type=checkbox]{width:18px;height:18px;min-height:18px;margin:0;accent-color:#17372d}
+
 </style>
 </head><body>
 <aside class="rail">
@@ -230,11 +261,18 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 </div>
 <div class="tabs" role="group" aria-label="店铺模式"><button type="button" data-mode="standard" aria-pressed="true">普通跨境店</button><button type="button" data-mode="fti" aria-pressed="false">FTI 跨境VIP店</button><button type="button" data-mode="semi" aria-pressed="false">半托管</button><button type="button" data-mode="full" aria-pressed="false">全托管</button></div>
 <div class="site-banner" id="siteRuleBanner" aria-live="polite"></div>
+<div class="global-active-bar" id="globalActiveBar">
+  <span id="globalActiveText">全局自动计算参数已就绪：填入成本与重量即可自动出价。</span>
+  <div class="inline">
+    <button type="button" id="applyGlobalNow">套用全局默认值</button>
+    <a href="#preferences" data-view style="font-weight:700;align-self:center">设置全局参数 →</a>
+  </div>
+</div>
 <div class="validation-banner" id="validationBanner" role="alert" hidden><strong>输入校验提示（请修正后再采用测算结果）：</strong><ul id="validationList"></ul></div>
 <main class="layout">
 <form class="stack" id="form" novalidate>
 <section class="card">
-<div class="head"><h2>商品与价格</h2><a class="small" href="#results">查看结果</a></div>
+<div class="head"><h2>1. 商品成本、重量尺寸与定价（填入即算）</h2><a class="small" href="#results">查看结果</a></div>
 
 <div class="grid">
 <label>站点<select id="site"><option value="MX">墨西哥</option><option value="BR">巴西</option><option value="CL">智利</option><option value="CO">哥伦比亚</option><option value="AR">阿根廷</option><option value="UY">乌拉圭</option></select></label>
@@ -247,9 +285,51 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 <label>定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
 <label id="goalAmountField">目标单件利润 · USD<input id="goal" type="number" min="0" step="any" value="0"></label>
 <label id="goalMarginField" hidden>目标净利润率 %<input id="goalMargin" type="number" min="0" max="99.99" step="any" value="15"></label>
+<label>期望每件净收益 · USD（直算前台价）<input id="quickNetUsd" type="number" min="0.01" step="any" placeholder="填想到账金额，实时推算前台标价"></label>
 <label id="publishedField" hidden>全托管商品状态<select id="published"><option value="draft">准备刊登</option><option value="live">已刊登，请校验净收益</option></select></label>
 <label class="full-width">SKU 或报价名称（选填）<input id="sku" type="text" maxlength="80" placeholder="用于保存和区分方案"></label>
-</div><p class="small" id="modeNote"></p>
+</div>
+<div class="sub-block" id="upfrontWeightBlock">
+  <div class="sub-block-title">
+    <span>包裹重量与尺寸（填入即显示官方费用档位）</span>
+    <div class="inline">
+      <button type="button" id="applyOfficialFreightBtn" class="primary" style="padding:5px 10px;font-size:12.5px">自动套用本站菜鸟官方运费</button>
+      <a class="small" style="margin:0" id="officialFreightLinkTop" href="https://global-selling.mercadolibre.com/help/41817" target="_blank" rel="noopener">官网运费表 ↗</a>
+    </div>
+  </div>
+  <div class="grid weight-grid">
+<label>实重 · g<input id="grams" type="number" min="1" step="any" placeholder="含包装"></label>
+<label>长 · cm<input id="length" type="number" min=".01" step="any"></label>
+<label>宽 · cm<input id="width" type="number" min=".01" step="any"></label>
+<label>高 · cm<input id="height" type="number" min=".01" step="any"></label>
+</div>
+<div class="grid" style="margin-top:13px">
+<label>体积重规则<select id="weightRule"><option value="quote">采用平台报价计费重</option><option value="mx">墨西哥卖家学院示例 · ÷6000</option><option value="custom">我的渠道有指定除数</option></select></label>
+<label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
+<label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
+
+</div>
+<p id="weightResult" class="small" aria-live="polite"></p>
+
+
+  <div class="weight-tier-box" id="weightTierBox">
+    <div class="weight-tier-head">
+      <strong id="weightTierTitle">输入打包实重（g）或长宽高（cm），实时显示命中运费档位</strong>
+      <div class="weight-tier-pills" id="weightTierPills"></div>
+    </div>
+    <p class="small" id="weightTierDesc" style="margin:0">仅填实重即可直接匹配档位；补填长宽高自动按 ÷6000 核算体积重并取较大值。</p>
+    <table class="tier-table-mini" id="weightTierTable" hidden>
+      <thead><tr><th>重量档位（上限）</th><th>低价档运费 (USD)</th><th>高价档运费 (USD)</th><th>档位说明</th></tr></thead>
+      <tbody id="weightTierBody"></tbody>
+    </table>
+  </div>
+</div>
+<div class="quick-net-strip" id="quickNetStrip" hidden>
+  <div><span>按期望净收益直算前台标价：</span><strong id="quickNetOut">—</strong> <span class="small" id="quickNetLocal" style="margin:0"></span></div>
+  <span class="small" id="quickNetDetail" style="margin:0"></span>
+</div>
+
+<p class="small" id="modeNote"></p>
 <div class="inline" style="align-items:center;margin-top:12px"><button type="button" id="useReference">使用参考汇率</button><a class="small" style="margin:0" href="https://www.exchangerate-api.com" target="_blank" rel="noopener">汇率来源 ExchangeRate-API</a></div>
 <details class="rate-settings"><summary>连接汇率 API</summary>
 <div class="grid"><label>ExchangeRate-API 密钥<input id="fxKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="仅用于当前页面会话"></label>
@@ -265,7 +345,7 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 </details>
 <p id="fxStatus" class="small" aria-live="polite">市场参考汇率每日更新。可直接输入平台结算汇率。</p>
 </section>
-<section class="card" id="categoryCard"><div class="head"><h2>商品品类与佣金</h2><a class="small" href="https://global-selling.mercadolibre.com/landing/selling-fee" target="_blank" rel="noopener">官网类目查询</a></div>
+<section class="card" id="categoryCard"><div class="head"><h2>2. 官网品类佣金与站点税费接入</h2><div class="inline"><button type="button" id="btnFetchOfficialCat" style="padding:5px 10px;font-size:12.5px">拉取官网实时佣金</button><a class="small" id="officialCatLinkDynamic" style="margin:0;align-self:center" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">打开本站官网佣金页 ↗</a></div></div>
 <div class="grid"><label>搜索商品细类<input id="catQuery" type="search" placeholder="如 耳机、Headphones、CBT3518"></label><label>刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选</option></select></label>
 <label class="full-width">选择官方品类路径<select id="catPick"><option value="">请先输入关键词</option></select></label></div>
 <p id="catStatus" class="small helper" aria-live="polite"></p>
@@ -273,46 +353,6 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 <label>后台核实的扣点<textarea id="catBulk" rows="3" placeholder="CBT细类编号  Classic  扣点百分比"></textarea></label>
 <button type="button" id="catImport">导入并自动套用</button><p id="catImportStatus" class="small" role="status"></p></details>
 </section>
-<section class="card net-bridge" id="netBridge" aria-labelledby="bridgeTitle">
-<div class="head"><h2 id="bridgeTitle">净收益倒推前台价</h2><a class="small" id="bridgeRule" href="https://global-selling.mercadolibre.com/devsite/global-listing" target="_blank" rel="noopener">官方计算规则</a></div>
-<div class="grid bridge-site"><label>倒推站点<select id="bridgeSiteQuick" data-transient><option value="MX">墨西哥 · MXN</option><option value="BR">巴西 · BRL</option><option value="CL">智利 · CLP</option><option value="CO">哥伦比亚 · COP</option><option value="AR">阿根廷 · ARS</option><option value="UY">乌拉圭 · UYU</option></select></label></div>
-<details class="price-reference" id="importDetail"><summary>从官网商品报价一次填入全部金额</summary>
-<p class="small">粘贴这件商品的官方报价 JSON（含 site_id 和 net_proceeds），自动识别站点、卖家净收益、销售费和平台运费。</p>
-<label>商品报价 JSON<textarea id="pasteOfficial" rows="3" placeholder='{"site_id":"MCO","currency_id":"USD","net_proceeds":{…}}'></textarea></label>
-<button id="importNet" type="button">读取官网报价</button><p id="importStatus" class="small" role="status"></p></details>
-<p class="small bridge-intro" id="bridgeScope"></p>
-<label id="bridgeEligibilityField" hidden>当前商品的卖家后台是否提供净收益定价<select id="bridgeEligibility"><option value="">请选择</option><option value="confirmed">已显示净收益和平台费用明细</option><option value="unavailable">后台仅提供售价</option></select></label>
-<div id="bridgeWorkflow">
-<div class="grid">
-<label>净收益从哪里来<select id="bridgeSource"><option value="manual">我知道想到账多少</option><option value="cost">用商品成本和利润目标推算</option></select></label>
-<label id="bridgeNetField">希望每件到账 · USD<input id="bridgeNet" type="number" min=".01" step=".01" placeholder="填写卖家净收益"></label>
-<label id="bridgeOutsideField" hidden>净收益外另付物流 · USD（计算利润时填）<input id="bridgeOutside" type="number" min="0" step="any" placeholder="另计国际段除外，没有填 0"></label>
-</div>
-<p class="small" id="bridgeCostNote"></p>
-<label class="bridge-method">前台价怎样计算<select id="bridgeMethod"><option value="detail">按平台费用明细相加</option><option value="model">按佣金率和运费档估算</option></select></label>
-<div id="rateSimulation" hidden><div class="grid">
-<label><span id="bridgePercentLabel">销售佣金 %</span><input id="bridgePercent" type="number" min="0" max="99.99" step="any" placeholder="选择商品品类或填店铺实际扣点"></label>
-<label>单件费用<select id="bridgeFixedMode"><option value="account">店铺实际单件费</option><option value="official">使用本站公开低价档</option></select></label>
-<label id="bridgeFlatWrap">每件附加费 · USD<input type="number" id="bridgeFlat" min="0" step="any" placeholder="确认免收时填 0"></label>
-<label>平台运费来源<select id="bridgeFreight"><option value="quote">本次后台报价</option><option value="cainiao">中国直发 · 菜鸟官网重量档</option></select></label>
-<label id="bridgeShipFlatWrap">计入售价的运费 · USD<input id="bridgeShipFlat" type="number" min="0" step="any" placeholder="同一价格档的单件报价"></label>
-<label>其他平台加项 · USD<input id="bridgeMisc" type="number" min="0" step="any" value="0"></label>
-</div><p class="small helper" id="simNote"></p></div>
-<div class="bridge-terms" id="bridgeTerms">
-<p>同一站点、SKU 和目标净收益对应的平台报价</p>
-<div class="grid">
-<label>平台销售费用合计 · USD<input id="bridgeFee" type="number" min="0" step=".01" placeholder="sale_fee"></label>
-<label>平台计入售价的运费 · USD<input id="bridgeShip" type="number" min="0" step=".01" placeholder="shipping_cost"></label>
-<label class="full-width">其余平台加项合计 · USD<input id="bridgeAdditional" type="number" step=".01" placeholder="明细只有销售费、运费时填 0"></label>
-</div><p class="small">照后台同一份报价填金额。单件费已包含在销售费用时只填一次，卖家自行支付的费用填在成本端。</p>
-</div>
-<div class="bridge-output" role="status" aria-live="polite"><span>预计前台商品标价</span><strong id="bridgePrice">—</strong><span id="bridgeLocal"></span>
-<p id="bridgeBreakdown"></p><p id="bridgeProfit"></p></div>
-<p class="small" id="bridgeQuoteHint"></p>
-<div class="inline inline-actions"><button type="button" id="pinNet" disabled>加入站点对比</button><a class="small" href="#compareDetails">查看已存站点报价</a></div><details class="bridge-example"><summary>看一个官网算例</summary><p>哥伦比亚商品的净收益为 <b>$75.00</b>，销售费 <b>$24.28</b>，平台运费 <b>$13.64</b>，前台标价合计 <b>$112.92</b>。金额来自美客多公布的同一条商品记录。</p></details>
-</div>
-</section>
-
 <section class="card" id="fees">
 <div class="head"><h2>平台费用</h2><a class="small" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">查类目扣点</a></div>
 <div class="grid">
@@ -325,87 +365,31 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 <label>卖家承担折扣 %<input id="discount" type="number" min="0" max="99.99" step="any" value="0"></label>
 </div><div class="inline inline-actions"><button id="publicFees" type="button" hidden>套用本站公开单件费</button></div>
 <p id="officialNote" class="small"></p>
-</section>
-<section class="card" id="packageQuoteCard">
-<div class="head"><h2>包裹与物流</h2><a class="small" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">查官方运费</a></div>
-<div class="grid weight-grid">
-<label>实重 · g<input id="grams" type="number" min="1" step="any" placeholder="含包装"></label>
-<label>长 · cm<input id="length" type="number" min=".01" step="any"></label>
-<label>宽 · cm<input id="width" type="number" min=".01" step="any"></label>
-<label>高 · cm<input id="height" type="number" min=".01" step="any"></label>
-</div>
-<div class="grid" style="margin-top:13px">
-<label>体积重规则<select id="weightRule"><option value="quote">采用平台报价计费重</option><option value="mx">墨西哥卖家学院示例 · ÷6000</option><option value="custom">我的渠道有指定除数</option></select></label>
-<label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
-<label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
-
-</div>
-<p id="weightResult" class="small" aria-live="polite"></p>
-
-<label id="cainiaoOption" class="bridge-method">物流报价来源<select id="cnMode"><option value="account">使用账户报价或我的运价表</option><option value="official">中国直发 · 菜鸟官网重量运价</option></select></label>
-<div class="weight-rate-card" id="weightRateCard">
-<div class="head"><h3>按重量自动算运费</h3><details id="weightRatesDetails"><summary>设置运价表</summary></details></div>
-<p class="small" id="weightRateStatus" aria-live="polite"></p>
-<label id="weightRateUseField" hidden>本次物流报价<select id="weightRateUse"><option value="auto">自动匹配我的运价表</option><option value="manual">这次单独填报价</option></select></label>
-<div id="weightRateEditor" hidden>
-<p class="small" id="weightRateScope"></p>
-<div class="grid">
-<label>线路或承运商<input data-freight-editor id="weightRateName" maxlength="80" placeholder="例如：中国大陆 · 菜鸟"></label>
-<label>报价币种<select data-freight-editor id="weightRateCurrency"><option value="USD">USD · 美元</option><option value="CNY">CNY · 人民币</option><option value="local" id="weightRateLocal">站点币种</option></select></label>
-<label>按什么重量查价<select data-freight-editor id="weightRateRule"><option value="gross">我的运价表按打包实重计费</option><option value="dim">取实重与体积重中的较大值</option><option value="bill">只使用平台报价计费重</option></select></label>
-<label id="weightRateDivField" hidden>渠道体积重除数 · cm³/kg<input data-freight-editor id="weightRateDiv" type="number" min="0.0001" step="any" placeholder="按你的线路规定填写"></label>
-<label>上限重量的归属<select data-freight-editor id="weightRateBoundary"><option value="inclusive">等于上限仍用本档</option><option value="exclusive">等于上限进入下一档</option></select></label>
-<label>售价是否影响运费<select data-freight-editor id="weightRateType"><option value="one">同一重量使用一笔运费</option><option value="two">低价、高价两列不同运费</option></select></label>
-<label hidden id="weightRateGateField"><span id="weightRateGateLabel">进入高价档的订单金额</span><input data-freight-editor id="weightRateGate" type="number" min="0.0001" step="any"></label>
-</div>
-<label><span id="weightRatePasteLabel"></span><textarea data-freight-editor id="weightRateRows" rows="4" spellcheck="false" aria-describedby="weightPasteNote"></textarea></label>
-<p class="small" id="weightPasteNote">请从最低档起逐行粘贴连续的重量档，可用空格、逗号或制表符分列。每档填写整件包裹运费。</p>
-<button type="button" id="weightRateSave">保存并启用这条线路</button>
-<p class="small" id="weightRateEditorNote" role="status"></p></div>
-<p class="small weight-card-sources"><a id="weightCardSource" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">查官方物流报价 ↗</a> · <a href="https://global-selling.mercadolibre.com/devsite/zh_cn/bu-chang" target="_blank" rel="noopener">计费重与运费档位 ↗</a></p>
-</div>
-<div class="grid" style="margin-top:13px">
-<label><span id="shippingLabel">卖家实付尾程 / 全程运费</span><input id="shipping" type="number" min="0" step="any" placeholder="确认无额外扣费时填 0"></label>
-<label>运费报价币种<select id="currency"><option value="USD">USD · 美元</option><option value="CNY">CNY · 人民币</option><option value="local" id="localOption">MXN · 站点币种</option></select></label>
-</div>
-<div class="inline inline-actions"><button type="button" id="noShipping">确认卖家承担运费为 0</button></div>
-<div id="freightPlanning" class="freight-planning">
-  <label>运费怎样随售价变化<select id="freightMode">
-    <option value="single">使用一笔运费报价</option>
-    <option value="bands">比较门槛两侧的报价</option>
-  </select></label>
-  <div class="grid freight-fields">
-    <label id="singleBandField" hidden>这笔报价适用的订单金额<select id="singleBand">
-      <option value="unknown">尚未确认价格档</option><option value="low">低于 MXN 299</option><option value="high">达到 MXN 299</option>
-    </select></label>
-    <label id="freightGateField" hidden><span id="freightGateLabel">运费分档金额 · 站点币</span>
-      <input id="freightGate" type="number" min=".0001" step="any" placeholder="取自这条线路的报价"></label>
-    <label id="freightLowField" hidden><span id="freightLowLabel">门槛以下运费</span>
-      <input id="freightLow" type="number" min="0" step="any" placeholder="后台报价，免收填 0"></label>
-    <label id="freightHighField" hidden><span id="freightHighLabel">达到门槛后运费</span>
-      <input id="freightHigh" type="number" min="0" step="any" placeholder="后台报价，免收填 0"></label>
+<div class="sub-block" id="siteTaxBlock">
+  <div class="sub-block-title">
+    <span>站点税费接入（IVA / 进口税 / 代扣税费）</span>
+    <a class="small" style="margin:0" href="https://global-selling.mercadolibre.com/devsite/en_us/seller-campaign/taxes-withholdings-and-reconciliation" target="_blank" rel="noopener">官网税费与对账规则 ↗</a>
   </div>
-  <p class="small" id="freightBasis"></p>
-</div>
-<label>本线路当前报价重量上限 · g（选填）<input id="weightLimit" type="number" min="1" step="any"></label><p id="shipNote" class="small"></p>
-</section>
-<details class="card" id="settings"><summary>商品其他费用</summary><div class="grid">
-<label id="intlField">另计国际段 · USD<input id="intl" type="number" min="0" step="any" value="0"></label>
-<label>其他固定费用 · USD<input id="other" type="number" min="0" step="any" value="0"></label>
-<label>代扣税费 · USD<input id="withholding" type="number" min="0" step="any" value="0"></label>
+  <div class="grid">
+    <label>代扣税费 · USD<input id="withholding" type="number" min="0" step="any" value="0"></label>
 <label>站点税率 %（选填）<input id="taxRate" type="number" min="0" max="99.99" step="any" value="0" placeholder="按成交价计提，已含税填 0"></label>
-<label>全局费用<select id="globalRateMode"><option value="apply">应用当前浏览器设定</option><option value="skip">仅算此商品的费用</option></select></label><label>商品专属费率 %<input id="variable" type="number" min="0" max="99.99" step="any" value="0"></label>
-<label id="minimumField">店铺最低刊登价 · USD<input id="minimum" type="number" min="0" step="any" value="0"></label>
-</div><p class="small applied-defaults" id="globalRateSummary"></p><p class="small"><a href="#preferences" data-view>调整全局参数</a></p><p class="small" id="siteTaxNote"></p><p class="small">代扣税费填本单实际由卖家承担、且尚未计入结算的金额；站点税率 % 按成交价计提（默认 0%，避免与平台已扣税重复）。按比例计提的费用另填，避免重复计入。<a href="https://global-selling.mercadolibre.com/devsite/en_us/seller-campaign/taxes-withholdings-and-reconciliation" target="_blank" rel="noopener">官方税费与对账说明</a></p></details>
-<details class="card" id="storageCard" hidden><summary>墨西哥 Full 仓储</summary>
-<div class="grid">
-<label id="storageTierField">后台商品尺寸档<select id="storageTier"><option value="">暂不套用公开日费</option><option value="0.0006">小件 · $0.0006 / 天</option><option value="0.0022">中件 · $0.0022 / 天</option><option value="0.005">大件 · $0.0050 / 天</option><option value="0.0276">超大或重件 · $0.0276 / 天</option></select></label>
-<label id="storageDaysField" hidden>计费仓储天数<input id="storageDays" type="number" min="0" step="1" value="0"></label>
-<label>库龄、退仓或弃置分摊 · USD<input id="storageExtra" type="number" min="0" step="any" value="0"></label>
+  </div>
+  <div class="tax-quick-row">
+    <button type="button" id="applySiteRefTax">一键套用本站参考税率</button>
+    <button type="button" id="clearSiteTax">清零（平台/买家承担）</button>
+    <span class="small" id="siteTaxNote" style="margin:0"></span>
+  </div>
+  <div class="official-bar" id="officialPortalBar">
+    <span>美客多官网直达：</span>
+    <a id="portalFeeLink" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">查类目佣金 ↗</a>
+    <a id="portalPricingLink" href="https://global-selling.mercadolibre.com/landing/pricing" target="_blank" rel="noopener">查固定费与仓储 ↗</a>
+    <a id="portalShipLink" href="https://global-selling.mercadolibre.com/help/41817" target="_blank" rel="noopener">查本站运费表 ↗</a>
+    <a href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">官方收益计算器 ↗</a>
+    <a href="https://global-selling.mercadolibre.com/devsite/en_us/seller-campaign/taxes-withholdings-and-reconciliation" target="_blank" rel="noopener">官网税费说明 ↗</a>
+  </div>
 </div>
-<p class="small" id="storageNote">选后台确认的尺寸档，日费计入利润。库龄费、退仓及弃置按后台预计总额折算到单件。</p>
-<p class="small"><a href="https://global-selling.mercadolibre.com/landing/pricing" target="_blank" rel="noopener">官方日费表</a> · <a href="https://global-selling.mercadolibre.com/learning-center/news/what-are-my-costs-to-operate-with-full-in-mexico" target="_blank" rel="noopener">墨西哥 Full 计费说明</a></p></details>
 
+</section>
 <section class="card roas-card" id="ads" aria-labelledby="adsTitle">
 <div class="head"><h2 id="adsTitle">美客多广告投产与利润模拟（ROAS / ACOS / TACOS）</h2><a class="small" href="#formulaGuide">查看公式说明</a></div>
 <p class="small" style="margin-top:0">联动上方单件售价、佣金、固定费、物流、税费与汇率，由确定性数学公式实时计算广告盈亏平衡点与多预算利润模拟。</p>
@@ -468,7 +452,109 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
   </div>
 </div>
 </section>
+<section class="card net-bridge" id="netBridge" aria-labelledby="bridgeTitle">
+<div class="head"><h2 id="bridgeTitle">净收益倒推前台价</h2><a class="small" id="bridgeRule" href="https://global-selling.mercadolibre.com/devsite/global-listing" target="_blank" rel="noopener">官方计算规则</a></div>
+<div class="grid bridge-site"><label>倒推站点<select id="bridgeSiteQuick" data-transient><option value="MX">墨西哥 · MXN</option><option value="BR">巴西 · BRL</option><option value="CL">智利 · CLP</option><option value="CO">哥伦比亚 · COP</option><option value="AR">阿根廷 · ARS</option><option value="UY">乌拉圭 · UYU</option></select></label></div>
+<details class="price-reference" id="importDetail"><summary>从官网商品报价一次填入全部金额</summary>
+<p class="small">粘贴这件商品的官方报价 JSON（含 site_id 和 net_proceeds），自动识别站点、卖家净收益、销售费和平台运费。</p>
+<label>商品报价 JSON<textarea id="pasteOfficial" rows="3" placeholder='{"site_id":"MCO","currency_id":"USD","net_proceeds":{…}}'></textarea></label>
+<button id="importNet" type="button">读取官网报价</button><p id="importStatus" class="small" role="status"></p></details>
+<p class="small bridge-intro" id="bridgeScope"></p>
+<label id="bridgeEligibilityField" hidden>当前商品的卖家后台是否提供净收益定价<select id="bridgeEligibility"><option value="">请选择</option><option value="confirmed">已显示净收益和平台费用明细</option><option value="unavailable">后台仅提供售价</option></select></label>
+<div id="bridgeWorkflow">
+<div class="grid">
+<label>净收益从哪里来<select id="bridgeSource"><option value="manual">我知道想到账多少</option><option value="cost">用商品成本和利润目标推算</option></select></label>
+<label id="bridgeNetField">希望每件到账 · USD<input id="bridgeNet" type="number" min=".01" step=".01" placeholder="填写卖家净收益"></label>
+<label id="bridgeOutsideField" hidden>净收益外另付物流 · USD（计算利润时填）<input id="bridgeOutside" type="number" min="0" step="any" placeholder="另计国际段除外，没有填 0"></label>
+</div>
+<p class="small" id="bridgeCostNote"></p>
+<label class="bridge-method">前台价怎样计算<select id="bridgeMethod"><option value="detail">按平台费用明细相加</option><option value="model">按佣金率和运费档估算</option></select></label>
+<div id="rateSimulation" hidden><div class="grid">
+<label><span id="bridgePercentLabel">销售佣金 %</span><input id="bridgePercent" type="number" min="0" max="99.99" step="any" placeholder="选择商品品类或填店铺实际扣点"></label>
+<label>单件费用<select id="bridgeFixedMode"><option value="account">店铺实际单件费</option><option value="official">使用本站公开低价档</option></select></label>
+<label id="bridgeFlatWrap">每件附加费 · USD<input type="number" id="bridgeFlat" min="0" step="any" placeholder="确认免收时填 0"></label>
+<label>平台运费来源<select id="bridgeFreight"><option value="quote">本次后台报价</option><option value="cainiao">中国直发 · 菜鸟官网重量档</option></select></label>
+<label id="bridgeShipFlatWrap">计入售价的运费 · USD<input id="bridgeShipFlat" type="number" min="0" step="any" placeholder="同一价格档的单件报价"></label>
+<label>其他平台加项 · USD<input id="bridgeMisc" type="number" min="0" step="any" value="0"></label>
+</div><p class="small helper" id="simNote"></p></div>
+<div class="bridge-terms" id="bridgeTerms">
+<p>同一站点、SKU 和目标净收益对应的平台报价</p>
+<div class="grid">
+<label>平台销售费用合计 · USD<input id="bridgeFee" type="number" min="0" step=".01" placeholder="sale_fee"></label>
+<label>平台计入售价的运费 · USD<input id="bridgeShip" type="number" min="0" step=".01" placeholder="shipping_cost"></label>
+<label class="full-width">其余平台加项合计 · USD<input id="bridgeAdditional" type="number" step=".01" placeholder="明细只有销售费、运费时填 0"></label>
+</div><p class="small">照后台同一份报价填金额。单件费已包含在销售费用时只填一次，卖家自行支付的费用填在成本端。</p>
+</div>
+<div class="bridge-output" role="status" aria-live="polite"><span>预计前台商品标价</span><strong id="bridgePrice">—</strong><span id="bridgeLocal"></span>
+<p id="bridgeBreakdown"></p><p id="bridgeProfit"></p></div>
+<p class="small" id="bridgeQuoteHint"></p>
+<div class="inline inline-actions"><button type="button" id="pinNet" disabled>加入站点对比</button><a class="small" href="#compareDetails">查看已存站点报价</a></div><details class="bridge-example"><summary>看一个官网算例</summary><p>哥伦比亚商品的净收益为 <b>$75.00</b>，销售费 <b>$24.28</b>，平台运费 <b>$13.64</b>，前台标价合计 <b>$112.92</b>。金额来自美客多公布的同一条商品记录。</p></details>
+</div>
+</section>
+<section class="card" id="packageQuoteCard">
+<div class="head"><h2>物流报价与自定义运价表</h2><a class="small" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">查官方运费</a></div>
+<label id="cainiaoOption" class="bridge-method">物流报价来源<select id="cnMode"><option value="account">使用账户报价或我的运价表</option><option value="official">中国直发 · 菜鸟官网重量运价</option></select></label>
+<div class="weight-rate-card" id="weightRateCard">
+<div class="head"><h3>按重量自动算运费</h3><details id="weightRatesDetails"><summary>设置运价表</summary></details></div>
+<p class="small" id="weightRateStatus" aria-live="polite"></p>
+<label id="weightRateUseField" hidden>本次物流报价<select id="weightRateUse"><option value="auto">自动匹配我的运价表</option><option value="manual">这次单独填报价</option></select></label>
+<div id="weightRateEditor" hidden>
+<p class="small" id="weightRateScope"></p>
+<div class="grid">
+<label>线路或承运商<input data-freight-editor id="weightRateName" maxlength="80" placeholder="例如：中国大陆 · 菜鸟"></label>
+<label>报价币种<select data-freight-editor id="weightRateCurrency"><option value="USD">USD · 美元</option><option value="CNY">CNY · 人民币</option><option value="local" id="weightRateLocal">站点币种</option></select></label>
+<label>按什么重量查价<select data-freight-editor id="weightRateRule"><option value="gross">我的运价表按打包实重计费</option><option value="dim">取实重与体积重中的较大值</option><option value="bill">只使用平台报价计费重</option></select></label>
+<label id="weightRateDivField" hidden>渠道体积重除数 · cm³/kg<input data-freight-editor id="weightRateDiv" type="number" min="0.0001" step="any" placeholder="按你的线路规定填写"></label>
+<label>上限重量的归属<select data-freight-editor id="weightRateBoundary"><option value="inclusive">等于上限仍用本档</option><option value="exclusive">等于上限进入下一档</option></select></label>
+<label>售价是否影响运费<select data-freight-editor id="weightRateType"><option value="one">同一重量使用一笔运费</option><option value="two">低价、高价两列不同运费</option></select></label>
+<label hidden id="weightRateGateField"><span id="weightRateGateLabel">进入高价档的订单金额</span><input data-freight-editor id="weightRateGate" type="number" min="0.0001" step="any"></label>
+</div>
+<label><span id="weightRatePasteLabel"></span><textarea data-freight-editor id="weightRateRows" rows="4" spellcheck="false" aria-describedby="weightPasteNote"></textarea></label>
+<p class="small" id="weightPasteNote">请从最低档起逐行粘贴连续的重量档，可用空格、逗号或制表符分列。每档填写整件包裹运费。</p>
+<button type="button" id="weightRateSave">保存并启用这条线路</button>
+<p class="small" id="weightRateEditorNote" role="status"></p></div>
+<p class="small weight-card-sources"><a id="weightCardSource" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">查官方物流报价 ↗</a> · <a href="https://global-selling.mercadolibre.com/devsite/zh_cn/bu-chang" target="_blank" rel="noopener">计费重与运费档位 ↗</a></p>
+</div>
+<div class="grid" style="margin-top:13px">
+<label><span id="shippingLabel">卖家实付尾程 / 全程运费</span><input id="shipping" type="number" min="0" step="any" placeholder="确认无额外扣费时填 0"></label>
+<label>运费报价币种<select id="currency"><option value="USD">USD · 美元</option><option value="CNY">CNY · 人民币</option><option value="local" id="localOption">MXN · 站点币种</option></select></label>
+</div>
+<div class="inline inline-actions"><button type="button" id="noShipping">确认卖家承担运费为 0</button></div>
+<div id="freightPlanning" class="freight-planning">
+  <label>运费怎样随售价变化<select id="freightMode">
+    <option value="single">使用一笔运费报价</option>
+    <option value="bands">比较门槛两侧的报价</option>
+  </select></label>
+  <div class="grid freight-fields">
+    <label id="singleBandField" hidden>这笔报价适用的订单金额<select id="singleBand">
+      <option value="unknown">尚未确认价格档</option><option value="low">低于 MXN 299</option><option value="high">达到 MXN 299</option>
+    </select></label>
+    <label id="freightGateField" hidden><span id="freightGateLabel">运费分档金额 · 站点币</span>
+      <input id="freightGate" type="number" min=".0001" step="any" placeholder="取自这条线路的报价"></label>
+    <label id="freightLowField" hidden><span id="freightLowLabel">门槛以下运费</span>
+      <input id="freightLow" type="number" min="0" step="any" placeholder="后台报价，免收填 0"></label>
+    <label id="freightHighField" hidden><span id="freightHighLabel">达到门槛后运费</span>
+      <input id="freightHigh" type="number" min="0" step="any" placeholder="后台报价，免收填 0"></label>
+  </div>
+  <p class="small" id="freightBasis"></p>
+</div>
+<label>本线路当前报价重量上限 · g（选填）<input id="weightLimit" type="number" min="1" step="any"></label><p id="shipNote" class="small"></p>
+</section>
+<details class="card" id="settings"><summary>商品其他费用</summary><div class="grid">
+<label id="intlField">另计国际段 · USD<input id="intl" type="number" min="0" step="any" value="0"></label>
+<label>其他固定费用 · USD<input id="other" type="number" min="0" step="any" value="0"></label>
 
+<label>全局费用<select id="globalRateMode"><option value="apply">应用当前浏览器设定</option><option value="skip">仅算此商品的费用</option></select></label><label>商品专属费率 %<input id="variable" type="number" min="0" max="99.99" step="any" value="0"></label>
+<label id="minimumField">店铺最低刊登价 · USD<input id="minimum" type="number" min="0" step="any" value="0"></label>
+</div><p class="small applied-defaults" id="globalRateSummary"></p><p class="small"><a href="#preferences" data-view>调整全局参数</a></p><p class="small">代扣税费填本单实际由卖家承担、且尚未计入结算的金额；站点税率 % 按成交价计提（默认 0%，避免与平台已扣税重复）。按比例计提的费用另填，避免重复计入。<a href="https://global-selling.mercadolibre.com/devsite/en_us/seller-campaign/taxes-withholdings-and-reconciliation" target="_blank" rel="noopener">官方税费与对账说明</a></p></details>
+<details class="card" id="storageCard" hidden><summary>墨西哥 Full 仓储</summary>
+<div class="grid">
+<label id="storageTierField">后台商品尺寸档<select id="storageTier"><option value="">暂不套用公开日费</option><option value="0.0006">小件 · $0.0006 / 天</option><option value="0.0022">中件 · $0.0022 / 天</option><option value="0.005">大件 · $0.0050 / 天</option><option value="0.0276">超大或重件 · $0.0276 / 天</option></select></label>
+<label id="storageDaysField" hidden>计费仓储天数<input id="storageDays" type="number" min="0" step="1" value="0"></label>
+<label>库龄、退仓或弃置分摊 · USD<input id="storageExtra" type="number" min="0" step="any" value="0"></label>
+</div>
+<p class="small" id="storageNote">选后台确认的尺寸档，日费计入利润。库龄费、退仓及弃置按后台预计总额折算到单件。</p>
+<p class="small"><a href="https://global-selling.mercadolibre.com/landing/pricing" target="_blank" rel="noopener">官方日费表</a> · <a href="https://global-selling.mercadolibre.com/learning-center/news/what-are-my-costs-to-operate-with-full-in-mexico" target="_blank" rel="noopener">墨西哥 Full 计费说明</a></p></details>
 </form>
 <aside class="stack result" id="results" aria-label="测算结果">
 <section class="card bridge-summary" id="bridgeSummary" hidden>
@@ -552,9 +638,21 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
     </div>
     <p class="small">费率按卖家口径填写。前台价模式按折后成交价计提，净收益模式按卖家净结算额计提。已由平台扣除的费用无需再次填写。</p>
     <hr class="prefs-divider">
-    <div class="head"><h2>目标利润率</h2></div>
-    <div class="grid prefs-grid"><label>初始目标利润率 %<input id="prefMargin" type="number" min="0" max="99.99" step="any" value="15" required><span class="small">作为利润率模式的默认值，可按商品调整。</span></label></div>
-    <div class="inline prefs-actions"><button type="submit" class="primary">保存全局参数</button><button type="button" id="prefReset">恢复默认值</button><p class="status" id="prefStatus" role="status"></p></div>
+    <div class="head"><h2>自动计算默认值（设置后填成本与重量即可直接出数）</h2></div>
+    <div class="grid prefs-grid">
+      <label>初始目标利润率 %<input id="prefMargin" type="number" min="0" max="99.99" step="any" value="15" required><span class="small">作为利润率模式的默认值，可按商品调整。</span></label>
+      <label>默认类目佣金 %<input id="prefDefaultCommission" type="number" min="0" max="99.99" step="any" value="16" required><span class="small">未选具体品类且未手填时自动带入（如 16%）。</span></label>
+      <label>默认贴标与入仓 · 人民币<input id="prefDefaultInbound" type="number" min="0" step="any" value="0" required><span class="small">新建或清空测算时自动带入的单件国内打包贴标费。</span></label>
+      <label>默认卖家折扣 %<input id="prefDefaultDiscount" type="number" min="0" max="99.99" step="any" value="0" required><span class="small">日常活动折扣默认比例。</span></label>
+      <label>默认站点税率 %<input id="prefDefaultTax" type="number" min="0" max="99.99" step="any" value="0" required><span class="small">卖家自行承担税费时可设为默认（默认 0%）。</span></label>
+      <label>默认预期 ROAS<input id="prefDefaultRoas" type="number" min="0.01" step="any" value="5" required><span class="small">广告模拟默认预期投产比。</span></label>
+      <label>默认广告销售额占比 %<input id="prefDefaultAdShare" type="number" min="1" max="100" step="any" value="50" required><span class="small">广告单占总销售额比例，用于综合保本与 TACOS。</span></label>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <label class="pref-check"><input id="prefAutoFreight" type="checkbox" checked><span>填重量/尺寸自动套用「本站菜鸟官方运价表」（普通跨境直发）</span></label>
+      <label class="pref-check"><input id="prefAutoFixed" type="checkbox" checked><span>自动套用「本站公开低价单件费」规则（MX/BR/CL/CO）</span></label>
+    </div>
+    <div class="inline prefs-actions"><button type="submit" class="primary">保存并自动应用到计算器</button><button type="button" id="prefSaveAndBack">保存并返回计算</button><button type="button" id="prefReset">恢复默认值</button><p class="status" id="prefStatus" role="status"></p></div>
   </form>
   <section class="card prefs-card" aria-labelledby="prefFxTitle">
     <div class="head"><h2 id="prefFxTitle">当前方案汇率</h2><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">汇率来源</a></div>
@@ -575,36 +673,36 @@ const MeliCalcEngine = (function () {
     MX: {
       code: 'MX', name: '墨西哥', siteId: 'MLM', currency: 'MXN',
       threshold: 299, fee: 33, directMin: 3, warehouseMin: 4,
-      commissionHint: '按类目 11%–20%',
+      countrySlug: 'mx', refTaxPct: 16, refTaxLabel: '墨西哥 IVA 16%', commissionHint: '按类目 11%–20%',
       taxHint: '墨西哥参考 IVA 16%（跨境/本土扣税口径以卖家后台对账单为准，已含或平台代扣则保持 0%）'
     },
     BR: {
       code: 'BR', name: '巴西', siteId: 'MLB', currency: 'BRL',
       threshold: 79, fee: 9.6, directMin: 3, classicRate: 12.5, premiumRate: 16.5,
-      commissionHint: 'CBT 公开 Classic 12.5% / Premium 16.5%',
+      countrySlug: 'br', refTaxPct: 17, refTaxLabel: '巴西 ICMS 参考 17%', commissionHint: 'CBT 公开 Classic 12.5% / Premium 16.5%',
       taxHint: '巴西涉及进口税/ICMS 及 Remessa Conforme 规则，如由卖家承担可填站点税率或固定代扣'
     },
     CL: {
       code: 'CL', name: '智利', siteId: 'MLC', currency: 'CLP',
       threshold: 15650, fee: 1650, directMin: 3, warehouseMin: 4,
-      commissionHint: '按类目 11%–17%',
+      countrySlug: 'cl', refTaxPct: 19, refTaxLabel: '智利 IVA 19%', commissionHint: '按类目 11%–17%',
       taxHint: '智利参考 IVA 19%（如由卖家额外承担可填税率或固定代扣，默认 0%）'
     },
     CO: {
       code: 'CO', name: '哥伦比亚', siteId: 'MCO', currency: 'COP',
       threshold: 60000, fee: 7200, directMin: 3,
-      commissionHint: '按类目 11%–18%',
+      countrySlug: 'co', refTaxPct: 19, refTaxLabel: '哥伦比亚 IVA 19%', commissionHint: '按类目 11%–18%',
       taxHint: '哥伦比亚参考 IVA 19%（200 USD FOB 以下包裹免关税规则以清关政策为准，默认 0%）'
     },
     AR: {
       code: 'AR', name: '阿根廷', siteId: 'MLA', currency: 'ARS',
       directMin: 13,
-      commissionHint: '按类目（无统一公开低价单件费）',
+      countrySlug: 'ar', refTaxPct: 21, refTaxLabel: '阿根廷 IVA 21%', commissionHint: '按类目（无统一公开低价单件费）',
       taxHint: '阿根廷清关与税费规则变动较快，请按后台实际结算填写代扣或税率'
     },
     UY: {
       code: 'UY', name: '乌拉圭', siteId: 'MLU', currency: 'UYU',
-      commissionHint: '按类目（无统一公开低价单件费）',
+      countrySlug: 'uy', refTaxPct: 22, refTaxLabel: '乌拉圭 IVA 22%', commissionHint: '按类目（无统一公开低价单件费）',
       taxHint: '乌拉圭请按后台实际结算填写固定代扣或税率'
     }
   };
@@ -802,8 +900,26 @@ const MeliCalcEngine = (function () {
     });
   }
 
+  function resolveWeightTier(rows, actualGrams, dimsCm, billableGrams) {
+    const hasDims = Array.isArray(dimsCm) && dimsCm.length === 3 && dimsCm.every(n => Number.isFinite(n) && n > 0);
+    const volWeight = hasDims ? (dimsCm[0] * dimsCm[1] * dimsCm[2]) / 6 : null;
+    let weight = null, basis = '';
+    if (Number.isFinite(billableGrams) && billableGrams > 0) { weight = billableGrams; basis = 'billable'; }
+    else if (Number.isFinite(actualGrams) && actualGrams > 0 && volWeight != null) { weight = Math.max(actualGrams, volWeight); basis = volWeight > actualGrams ? 'volumetric' : 'actual'; }
+    else if (Number.isFinite(actualGrams) && actualGrams > 0) { weight = actualGrams; basis = 'actual_only'; }
+    else if (volWeight != null) { weight = volWeight; basis = 'volumetric_only'; }
+    if (!(weight > 0) || !Array.isArray(rows) || !rows.length) return null;
+    const index = rows.findIndex(r => r[0] === null || weight <= r[0] + 1e-8);
+    if (index < 0) return null;
+    const row = rows[index], next = rows[index + 1] || null, prev = index > 0 ? rows[index - 1] : null;
+    const atEdge = row[0] !== null && Math.abs(row[0] - weight) < 1e-8;
+    const low = atEdge && next ? Math.max(row[1], next[1]) : row[1];
+    const high = atEdge && next ? Math.max(row[2], next[2]) : row[2];
+    return { index, weight, volWeight, basis, upper: row[0], low, high, atEdge, prev, next };
+  }
+
   return {
-    SITE_RULES, r2, ceil2,
+    SITE_RULES, r2, ceil2, resolveWeightTier,
     computeUnitEconomics, computeAdMetrics,
     reverseSolveBudget, simulateBudgets, simulateRoasScenarios
   };
@@ -811,18 +927,72 @@ const MeliCalcEngine = (function () {
 /* MELI_ENGINE_END */
 
 
-const prefDefaults = Object.freeze({settlement:0,ads:0,returns:0,margin:15});
+const prefDefaults = Object.freeze({
+  settlement: 0, ads: 0, returns: 0, margin: 15,
+  defaultCommission: 16, defaultInbound: 0, defaultDiscount: 0,
+  defaultTax: 0, defaultRoas: 5, defaultAdShare: 50,
+  autoFreight: true, autoFixed: true
+});
 const prefKey = 'meli-pricing-preferences-v1';
-const prefInputs = {settlement:'prefSettlement',ads:'prefAds',returns:'prefReturns',margin:'prefMargin'};
+const prefInputs = {
+  settlement: 'prefSettlement', ads: 'prefAds', returns: 'prefReturns', margin: 'prefMargin',
+  defaultCommission: 'prefDefaultCommission', defaultInbound: 'prefDefaultInbound',
+  defaultDiscount: 'prefDefaultDiscount', defaultTax: 'prefDefaultTax',
+  defaultRoas: 'prefDefaultRoas', defaultAdShare: 'prefDefaultAdShare'
+};
+const prefBoolInputs = { autoFreight: 'prefAutoFreight', autoFixed: 'prefAutoFixed' };
 function loadGlobalPreferences() {
   const values = {...prefDefaults};
   try {
     const saved = JSON.parse(localStorage.getItem(prefKey));
-    for (const k in values) {
-      if (Number.isFinite(saved?.[k]) && saved[k] >= 0 && saved[k] <= 99.99) values[k] = saved[k];
+    if (saved && typeof saved === 'object') {
+      for (const k of Object.keys(prefInputs)) {
+        const v = saved[k];
+        if (!Number.isFinite(v) || v < 0) continue;
+        if (k === 'defaultRoas' && v <= 0) continue;
+        if (k === 'defaultAdShare' && (v < 1 || v > 100)) continue;
+        if (['settlement','ads','returns','margin','defaultCommission','defaultDiscount','defaultTax'].includes(k) && v > 99.99) continue;
+        values[k] = v;
+      }
+      for (const k of Object.keys(prefBoolInputs)) {
+        if (typeof saved[k] === 'boolean') values[k] = saved[k];
+      }
     }
   } catch {}
   return values;
+}
+function applyGlobalDefaultsToForm(force = false) {
+  const p = globalPreferences;
+  const setIf = (id, val) => {
+    const el = $(id);
+    if (!el) return;
+    if (force || el.value === '' || el.value === el.defaultValue) el.value = String(val);
+  };
+  setIf('commission', p.defaultCommission);
+  setIf('inbound', p.defaultInbound);
+  setIf('discount', p.defaultDiscount);
+  setIf('taxRate', p.defaultTax);
+  setIf('adRoasInput', p.defaultRoas);
+  setIf('adSharePct', p.defaultAdShare);
+  setIf('goalMargin', p.margin);
+  if (p.autoFreight && mode === 'standard' && $('fulfillment').value === 'direct' && (force || !$('shipping').value)) {
+    $('cnMode').value = 'official';
+  }
+  if (p.autoFixed && mode === 'standard' && rules[$('site').value]?.fee != null && (force || !$('fixed').value)) {
+    $('fixedMode').value = 'official';
+  }
+}
+function renderGlobalActiveBar() {
+  const p = globalPreferences;
+  const items = [];
+  items.push('默认佣金 ' + p.defaultCommission + '%');
+  if (p.autoFreight) items.push('菜鸟运费自动匹配');
+  if (p.autoFixed) items.push('公开单件费自动套用');
+  if (p.defaultTax > 0) items.push('税率 ' + p.defaultTax + '%');
+  if (p.settlement + p.ads + p.returns > 0) items.push('全局费率 ' + (p.settlement + p.ads + p.returns).toFixed(1) + '%');
+  items.push('目标利润率 ' + p.margin + '%');
+  items.push('默认 ROAS ' + p.defaultRoas + '×');
+  text('globalActiveText', '全局自动计算已启用：' + items.join(' · '));
 }
 let globalPreferences = loadGlobalPreferences();
 function globalRates() {
@@ -834,7 +1004,8 @@ function combinedVariableRate(skuRate) {
   return skuRate == null ? null : skuRate + globalRates().applied;
 }
 function syncPreferenceFields() {
-  for (const [key,id] of Object.entries(prefInputs)) $(id).value = globalPreferences[key];
+  for (const [key,id] of Object.entries(prefInputs)) if ($(id)) $(id).value = globalPreferences[key];
+  for (const [key,id] of Object.entries(prefBoolInputs)) if ($(id)) $(id).checked = Boolean(globalPreferences[key]);
   if (!$('preferences').hidden) {
     $('prefFx').value = $('fx').value;
     text('prefFxStatus',$('fxStatus').textContent);
@@ -869,16 +1040,31 @@ function persistGlobalPreferences(next) {
   } catch {
     text('prefStatus','已更新当前测算。浏览器未允许保存。');
   }
+  applyGlobalDefaultsToForm(true);
+  renderGlobalActiveBar();
   update();
   if (typeof remember === 'function') remember();
 }
 function initializePreferences() {
   if ($('goalMargin')) $('goalMargin').defaultValue = globalPreferences.margin;
   syncPreferenceFields();
+  const collectPrefValues = () => ({
+    ...Object.fromEntries(Object.entries(prefInputs).map(([key,id])=>[key,$(id).valueAsNumber])),
+    ...Object.fromEntries(Object.entries(prefBoolInputs).map(([key,id])=>[key,Boolean($(id).checked)]))
+  });
   $('preferencesForm').addEventListener('submit',event=>{
     event.preventDefault();
-    const values = Object.fromEntries(Object.entries(prefInputs).map(([key,id])=>[key,$(id).valueAsNumber]));
-    persistGlobalPreferences(values);
+    persistGlobalPreferences(collectPrefValues());
+  });
+  $('prefSaveAndBack').addEventListener('click',()=>{
+    persistGlobalPreferences(collectPrefValues());
+    location.hash = '#calculator';
+  });
+  $('applyGlobalNow').addEventListener('click',()=>{
+    applyGlobalDefaultsToForm(true);
+    update();
+    remember();
+    text('actionNote','已套用全局默认参数，可直接填成本与重量测算。');
   });
   $('prefReset').addEventListener('click',()=>persistGlobalPreferences({...prefDefaults}));
   $('prefFxForm').addEventListener('submit',event=>{
@@ -900,7 +1086,7 @@ function initializePreferences() {
   cleanUrl.hash = '';
   cleanUrl.search = '';
   document.querySelectorAll('[data-download]').forEach(link=>{link.href = cleanUrl.href;});
-  document.querySelectorAll('.rail a[data-view],#preferences a[href="#calculator"]').forEach(link=>{
+  document.querySelectorAll('.rail a[data-view],#preferences a[href="#calculator"],#globalActiveBar a[data-view],#settings a[data-view]').forEach(link=>{
     link.addEventListener('click',()=>setPage(link.hash,true));
   });
   function setPage(hash, focus = false) {
@@ -1052,7 +1238,7 @@ async function refreshRates(force = false, reconnect = false) {
 const scenarioKey = 'meli-pricing-scenarios-v2';
 const draftKey = 'meli-pricing-drafts-v2';
 const fields = [...$('form').querySelectorAll('input:not([type=password]):not([data-freight-editor]),select:not([data-freight-editor]):not([data-transient])')];
-const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr']);
+const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr','quickNetUsd']);
 function readSaved(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
@@ -1145,7 +1331,8 @@ function clearCurrent() {
   $('form').reset();
   restore(activeRoute);
   activeRoute = route();
-  text('actionNote','');
+  applyGlobalDefaultsToForm(true);
+  text('actionNote','已清空并自动套用全局默认参数。');
   applyRates();
   update();
   remember();
@@ -1198,12 +1385,18 @@ function renderAdvice(messages) {
 const officialFreightData={"MX":{"gate":299,"id":41817,"rows":[[50,2.05,4.8],[100,2.16,5.1],[150,2.55,6.8],[200,2.77,7.0],[250,3.6,7.95],[300,3.85,8.35],[350,4.37,8.9],[400,4.68,9.15],[450,5.81,9.56],[500,6.05,9.78],[550,6.55,10.11],[600,6.91,10.42],[650,7.5,10.74],[700,7.8,11.08],[750,8.19,11.42],[800,8.45,11.78],[850,8.86,12.15],[900,9.15,12.56],[950,9.47,13.07],[1000,9.76,13.52],[1300,10.06,14.66],[1500,10.44,14.7],[1800,10.95,17.83],[2000,11.2,17.87],[2300,12.79,20.7],[2500,13.18,20.74],[2800,15.72,23.28],[3000,15.99,23.32],[3500,25.51,25.68],[4000,28.67,28.67],[4500,31.84,31.84],[5000,36.88,36.88],[5500,40.34,40.34],[6000,42.56,42.56],[6500,46.38,46.38],[7000,49.77,49.77],[7500,55.93,55.93],[8000,60.04,60.04],[8500,67.78,67.78],[9000,76.04,76.04],[9500,78.62,78.62],[10000,85.9,85.9],[10500,114.21,114.21],[11000,126.41,126.41],[11500,145.69,145.69],[12000,156.24,156.24],[12500,159.36,159.36],[13000,170.85,170.85],[13500,172.9,172.9],[14000,185.27,185.27],[14500,186.5,186.5],[15000,199.81,199.81],[null,212.95,212.95]]},"BR":{"gate":79,"id":41814,"rows":[[50,2.04,5.98],[100,2.15,6.31],[150,2.79,7.44],[200,2.93,7.89],[250,3.38,9.95],[300,3.68,10.12],[350,4.45,10.55],[400,4.52,10.99],[450,4.83,11.4],[500,5.08,11.52],[550,5.47,11.73],[600,5.68,11.88],[650,5.94,12.32],[700,6.19,12.69],[750,6.65,12.87],[800,6.89,13.27],[850,7.95,13.69],[900,8.1,14.02],[950,10.45,14.11],[1000,10.77,14.45],[1300,11.6,15.95],[1500,11.96,16.44],[1800,14.52,18.76],[2000,14.97,19.34],[2300,17.88,21.84],[2500,18.43,22.51],[2800,27.23,27.28],[3000,28.07,28.13],[3500,30.85,30.85],[4000,33.78,33.78],[4500,38.75,38.75],[5000,41.98,41.98],[5500,49.45,49.45],[6000,59.59,59.59],[6500,63.11,63.11],[7000,72.8,72.8],[7500,75.94,75.94],[8000,82.82,82.82],[8500,86.63,86.63],[9000,90.94,90.94],[9500,105.0,105.0],[10000,112.45,112.45],[10500,133.17,133.17],[11000,143.02,143.02],[11500,153.83,153.83],[12000,163.42,163.42],[12500,166.32,166.32],[13000,176.68,176.68],[13500,181.89,181.89],[14000,189.95,189.95],[14500,194.88,194.88],[15000,203.17,203.17],[null,215.15,215.15]]},"CL":{"gate":19990,"id":38716,"rows":[[50,1.69,5.6],[100,1.75,5.75],[150,1.92,7.5],[200,2.0,7.87],[250,2.16,9.3],[300,2.23,9.72],[350,2.68,11.51],[400,2.86,12.27],[450,3.08,13.5],[500,3.13,14.14],[550,4.02,14.92],[600,4.21,15.67],[650,4.64,16.38],[700,4.84,17.07],[750,5.16,17.76],[800,5.27,18.46],[850,5.99,19.25],[900,6.3,20.18],[950,7.3,21.4],[1000,7.78,21.75],[1300,8.71,25.07],[1500,8.78,26.68],[1800,11.24,30.37],[2000,11.29,32.41],[2300,21.18,35.94],[2500,22.6,37.87],[2800,27.0,40.36],[3000,27.5,42.62],[3500,44.04,45.91],[4000,49.32,49.32],[4500,55.53,55.53],[5000,61.69,61.69],[5500,66.52,66.52],[6000,81.3,81.3],[6500,94.75,94.75],[7000,103.35,103.35],[7500,108.27,108.27],[8000,114.6,114.6],[8500,115.0,115.0],[9000,118.2,118.2],[9500,118.7,118.7],[10000,125.21,125.21],[10500,126.2,126.2],[11000,137.68,137.68],[11500,162.67,162.67],[12000,180.19,180.19],[12500,184.32,184.32],[13000,195.15,195.15],[13500,203.29,203.29],[14000,210.13,210.13],[14500,218.89,218.89],[15000,234.48,234.48],[null,250.11,250.11]]},"CO":{"gate":60000,"id":37289,"rows":[[50,2.19,4.61],[100,2.27,4.78],[150,2.82,6.13],[200,2.95,6.41],[250,4.04,7.37],[300,4.35,7.93],[350,5.99,9.77],[400,6.24,10.17],[450,7.89,10.59],[500,8.1,10.88],[550,8.9,12.05],[600,9.15,12.39],[650,9.53,12.62],[700,9.79,12.97],[750,10.06,14.21],[800,10.34,14.6],[850,10.64,15.22],[900,10.94,15.65],[950,11.31,15.84],[1000,11.62,16.28],[1300,12.57,19.54],[1500,12.92,20.08],[1800,16.04,23.76],[2000,16.48,24.41],[2300,21.54,34.58],[2500,22.14,35.54],[2800,39.89,39.89],[3000,41.01,41.01],[3500,52.8,52.8],[4000,56.32,56.32],[4500,58.14,58.14],[5000,70.6,70.6],[5500,76.99,76.99],[6000,85.54,85.54],[6500,89.88,89.88],[7000,94.77,94.77],[7500,99.36,99.36],[8000,110.39,110.39],[8500,119.87,119.87],[9000,126.19,126.19],[9500,127.7,127.7],[10000,134.8,134.8],[10500,141.76,141.76],[11000,149.63,149.63],[11500,155.97,155.97],[12000,164.64,164.64],[12500,170.03,170.03],[13000,179.47,179.47],[13500,188.91,188.91],[14000,193.42,193.42],[14500,204.71,204.71],[15000,207.48,207.48],[null,220.33,220.33]]},"AR":{"gate":33000,"id":42837,"rows":[[50,4.88,12.99],[100,5.14,13.69],[150,5.32,14.43],[200,5.48,14.88],[250,5.72,15.33],[300,5.9,15.8],[350,6.45,16.3],[400,6.65,16.8],[450,6.93,17.33],[500,7.15,17.87],[550,7.62,18.45],[600,7.85,18.99],[650,8.09,19.57],[700,8.32,20.12],[750,8.64,20.73],[800,8.88,21.31],[850,9.75,21.96],[900,10.03,22.59],[950,10.23,23.26],[1000,10.34,23.91],[1300,10.52,25.67],[1500,11.06,27.44],[1800,12.53,29.24],[2000,13.29,31.0],[2300,17.56,32.79],[2500,18.51,34.56],[2800,24.14,37.33],[3000,25.87,39.99],[3500,45.5,45.5],[4000,50.95,50.95],[4500,56.42,56.42],[5000,61.89,61.89],[5500,67.38,67.38],[6000,72.81,72.81],[6500,78.31,78.31],[7000,83.8,83.8],[7500,89.24,89.24],[8000,94.73,94.73],[8500,100.4,100.4],[9000,106.08,106.08],[9500,111.79,111.79],[10000,117.41,117.41],[10500,150.02,150.02],[11000,164.58,164.58],[11500,170.66,170.66],[12000,176.14,176.14],[12500,181.44,181.44],[13000,186.9,186.9],[13500,192.42,192.42],[14000,197.88,197.88],[14500,202.81,202.81],[15000,206.55,206.55],[null,210.45,210.45]]},"UY":{"gate":1200,"id":48391,"rows":[[100,5.7,8.31],[200,5.7,10.2],[300,5.7,11.91],[400,5.7,13.78],[500,9.13,15.68],[600,9.13,18.71],[700,9.13,20.62],[800,9.13,22.51],[900,11.5,24.4],[1000,11.5,26.28],[1500,11.5,32.09],[2000,40.58,42.68],[2500,50.39,53.0],[3000,60.18,63.29],[3500,70.92,74.59],[4000,80.34,84.49],[4500,89.06,93.67],[5000,99.81,104.97],[5500,109.38,115.04],[6000,119.61,125.8],[6500,131.1,137.88],[7000,138.43,145.59],[7500,149.28,157.0],[8000,159.85,168.12],[8500,168.17,176.87],[9000,178.69,187.93],[9500,188.69,198.45],[10000,199.01,209.31],[10500,208.84,219.64],[11000,215.28,226.41],[11500,225.78,237.45],[12000,234.96,247.12],[12500,244.44,257.08],[13000,254.81,267.99],[13500,260.92,274.41],[14000,270.73,284.74],[14500,278.37,292.77],[15000,287.42,302.29],[null,287.42,302.29]]}};
 function packageQuote(site){
   const card=officialFreightData[site], bill=number('bill'), actual=number('grams'), sides=['length','width','height'].map(number);
-  const weight=bill??(actual&&sides.every(n=>n>0)?Math.max(actual,sides.reduce((a,b)=>a*b,1)/6):null);
-  if(!(weight>0))return {card,error:'填写包裹实重和三边，或填平台计费重。'};
+  const hasSides=sides.every(n=>n>0);
+  const volWeight=hasSides?sides.reduce((a,b)=>a*b,1)/6:null;
+  let weight=null, weightBasis='';
+  if(bill>0){ weight=bill; weightBasis='平台计费重'; }
+  else if(actual>0 && volWeight!=null){ weight=Math.max(actual,volWeight); weightBasis=volWeight>actual?'体积重（长×宽×高÷6000）':'打包实重'; }
+  else if(actual>0){ weight=actual; weightBasis='打包实重（未填三边）'; }
+  else if(volWeight!=null){ weight=volWeight; weightBasis='体积重（未填实重）'; }
+  if(!(weight>0))return {card,error:'填入打包实重（g）或长宽高（cm），即可实时显示官方运费档位。'};
   const index=card.rows.findIndex(row=>row[0]===null||weight<=row[0]+1e-8), row=card.rows[index];
-  const atEdge=row[0]!==null&&Math.abs(row[0]-weight)<1e-8, next=card.rows[index+1];
+  const atEdge=row[0]!==null&&Math.abs(row[0]-weight)<1e-8, next=card.rows[index+1], prev=index>0?card.rows[index-1]:null;
   const low=atEdge&&next?Math.max(row[1],next[1]):row[1], high=atEdge&&next?Math.max(row[2],next[2]):row[2];
-  return {card,weight,low,high,atEdge,upper:row[0],next,note:'计费重 '+Number(weight.toFixed(2))+' g。低价档 '+usd(low)+'，高价档 '+usd(high)+'。'+(atEdge?'恰好处在相邻重量边界，预算采用相邻档较高运费；请核对后台。':next?'距下一档还有 '+Number((row[0]-weight).toFixed(2))+' g。':'')};
+  return {card,index,row,prev,next,weight,volWeight,weightBasis,low,high,atEdge,upper:row[0],note:weightBasis+' '+Number(weight.toFixed(2))+' g。低价档 '+usd(low)+'，高价档 '+usd(high)+'。'+(atEdge?'恰好处在相邻重量边界，预算采用相邻档较高运费；请核对后台。':next?'距下一档还有 '+Number((row[0]-weight).toFixed(2))+' g。':'')};
 }
 function netRateEstimate(net,{site,local,standard,logistics}){
  const rule=rules[site], pct=categoryInfo()?.rate??number('bridgePercent'), autoFee=$('bridgeFixedMode').value==='official', autoShip=$('bridgeFreight').value==='cainiao';
@@ -1944,6 +2137,8 @@ function update() {
       publishedMin ? '公开最低刊登价 ' + usd(publishedMin) + '。' : '') +
     '请用建议售价重新核对官方运费，跨档时更新后再算。');
   renderSiteBannerAndTax(rule, full, publishedMin);
+  renderWeightTierPanel(site, rule, full, publicChina);
+  renderQuickNetStrip(bridge, rule, local);
   runInputValidation({fx, local, buy, inbound, discount, commission, variable, taxRate, retained, full});
   updateRoasPanel({
     site, rule, fx, local, full,
@@ -1979,6 +2174,76 @@ function renderSiteBannerAndTax(rule, full, publishedMin) {
     '<span><strong>单件费：</strong>' + fixedText + '</span>' +
     '<span><strong>门槛：</strong>' + minText + '</span>';
   text('siteTaxNote', rule.taxHint);
+  const feeUrl = 'https://global-selling.mercadolibre.com/landing/selling-fee?country=' + (rule.countrySlug || 'mx');
+  const shipUrl = 'https://global-selling.mercadolibre.com/help/' + (officialFreightData[rule.code]?.id || 41817);
+  if ($('officialCatLinkDynamic')) $('officialCatLinkDynamic').href = feeUrl;
+  if ($('portalFeeLink')) $('portalFeeLink').href = feeUrl;
+  if ($('portalShipLink')) $('portalShipLink').href = shipUrl;
+  if ($('officialFreightLinkTop')) $('officialFreightLinkTop').href = shipUrl;
+  if ($('applySiteRefTax')) $('applySiteRefTax').textContent = '一键套用 ' + (rule.refTaxLabel || (rule.refTaxPct + '%'));
+}
+
+function renderWeightTierPanel(site, rule, full, publicChina) {
+  const info = packageQuote(site);
+  const pills = $('weightTierPills');
+  const table = $('weightTierTable');
+  const tbody = $('weightTierBody');
+  const btn = $('applyOfficialFreightBtn');
+  if (btn) {
+    const canCn = mode === 'standard' && $('fulfillment').value === 'direct' && !full;
+    btn.hidden = !canCn;
+    btn.textContent = publicChina ? '✓ 已自动套用本站菜鸟官方运费' : '自动套用本站菜鸟官方运费';
+  }
+  if (info.error) {
+    text('weightTierTitle', '输入打包实重（g）或长宽高（cm），实时显示 ' + rule.name + ' 站费用档位');
+    text('weightTierDesc', info.error + ' 当前站点高价运费门槛：' + info.card.gate.toLocaleString() + ' ' + rule.currency + '。');
+    pills.replaceChildren();
+    hide('weightTierTable', true);
+    return;
+  }
+  const upperLabel = info.upper != null ? '≤ ' + info.upper.toLocaleString() + ' g 档' : '超 15,000 g 档';
+  text('weightTierTitle', rule.name + '站命中档位：' + upperLabel + '（' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g）');
+  const pillData = [
+    { text: '低价档 (<' + info.card.gate.toLocaleString() + ' ' + rule.currency + '): ' + usd(info.low), active: true },
+    { text: '高价档 (≥' + info.card.gate.toLocaleString() + ' ' + rule.currency + '): ' + usd(info.high), active: true }
+  ];
+  if (info.volWeight != null) pillData.push({ text: '体积重 ' + Math.round(info.volWeight) + ' g', active: false });
+  if (info.next && info.upper != null) pillData.push({ text: '距下一档余量 ' + Math.max(0, Number((info.upper - info.weight).toFixed(1))) + ' g', active: false });
+  pills.replaceChildren(...pillData.map(p => {
+    const sp = document.createElement('span');
+    sp.className = 'tier-pill' + (p.active ? ' active' : '');
+    sp.textContent = p.text;
+    return sp;
+  }));
+  text('weightTierDesc', info.note + (publicChina ? ' 已自动带入主报价计算。' : ' 点击上方按钮可一键自动套用到本次报价。'));
+
+  const sliceRows = [];
+  if (info.prev) sliceRows.push({ row: info.prev, tag: '上一档（减重可省）', hit: false });
+  sliceRows.push({ row: info.row, tag: '当前命中档位', hit: true });
+  if (info.next) sliceRows.push({ row: info.next, tag: '下一档（超重预警）', hit: false });
+  tbody.replaceChildren(...sliceRows.map(item => {
+    const tr = document.createElement('tr');
+    if (item.hit) tr.className = 'is-hit';
+    const lim = item.row[0] != null ? '≤ ' + item.row[0].toLocaleString() + ' g' : '> 15,000 g';
+    [lim, usd(item.row[1]), usd(item.row[2]), item.tag].forEach(val => {
+      const td = document.createElement('td');
+      td.textContent = val;
+      tr.append(td);
+    });
+    return tr;
+  }));
+  hide('weightTierTable', false);
+}
+
+function renderQuickNetStrip(bridge, rule, local) {
+  const qNet = number('quickNetUsd');
+  if (!(qNet > 0) || !bridge || !bridge.eligible) { hide('quickNetStrip', true); return; }
+  hide('quickNetStrip', false);
+  text('quickNetOut', usd(bridge.estimate));
+  text('quickNetLocal', bridge.estimate != null && local ? '约 ' + asLocal(bridge.estimate * local, rule.currency) : '');
+  text('quickNetDetail', bridge.estimate != null
+    ? '净收益 ' + usd(bridge.net) + ' ＋ 销售费 ' + usd(bridge.fee) + ' ＋ 运费 ' + usd(bridge.shipping)
+    : '补齐佣金扣点与运费（或点击自动套用菜鸟运费）即可直出前台标价');
 }
 
 function runInputValidation({fx, local, buy, inbound, discount, commission, variable, taxRate, retained, full}) {
@@ -2272,7 +2537,7 @@ $('demo').addEventListener('click',()=>{
   $('form').reset();
   chooseMode('standard');
   activeRoute = route();
-  const sample = {fx:7.15,local:19.8,cost:45,inbound:5,price:24.9,goal:4,commission:16,fixed:0,discount:5,shipping:4.8,taxRate:0,adInputMode:'budget',adSpend:300,adRoasInput:6,adSharePct:50,adTargetProfit:1200,adCpc:0.22,adCvr:7.5};
+  const sample = {fx:7.15,local:19.8,cost:45,inbound:5,grams:280,length:18,width:12,height:8,cnMode:'official',price:24.9,goal:4,quickNetUsd:12.5,bridgeNet:12.5,bridgeSource:'manual',bridgeMethod:'model',bridgeFreight:'cainiao',bridgePercent:16,bridgeFlat:0,commission:16,fixed:0,discount:5,taxRate:0,adInputMode:'budget',adSpend:300,adRoasInput:6,adSharePct:50,adTargetProfit:1200,adCpc:0.22,adCvr:7.5};
   Object.entries(sample).forEach(([id,value])=>{ $(id).value=value; });
   update();
   text('modeNote','附件演示数据。实单请换成平台报价和店铺实际扣点。');
@@ -2336,6 +2601,46 @@ document.querySelectorAll('.rail nav a').forEach(link => link.addEventListener('
   const destination = $(link.hash.slice(1));
   if (destination instanceof HTMLDetailsElement) destination.open = true;
 }));
+
+$('applyOfficialFreightBtn').addEventListener('click', () => {
+  $('cnMode').value = $('cnMode').value === 'official' ? 'account' : 'official';
+  update();
+  remember();
+});
+$('applySiteRefTax').addEventListener('click', () => {
+  const ref = rules[$('site').value]?.refTaxPct;
+  if (Number.isFinite(ref)) { $('taxRate').value = String(ref); update(); remember(); }
+});
+$('clearSiteTax').addEventListener('click', () => {
+  $('taxRate').value = '0';
+  $('withholding').value = '0';
+  update();
+  remember();
+});
+$('btnFetchOfficialCat').addEventListener('click', () => {
+  fetchedFor = '';
+  if (!$('catPick').value) {
+    text('catStatus', '请先在下方搜索并选择一个官方品类细类（如 耳机、Headphones），再拉取官网实时佣金。');
+    $('catQuery').focus();
+    return;
+  }
+  requestCategory();
+});
+$('quickNetUsd').addEventListener('input', () => {
+  const v = $('quickNetUsd').value;
+  $('bridgeNet').value = v;
+  if (v && Number(v) > 0) {
+    $('bridgeSource').value = 'manual';
+    if ($('bridgeMethod').value !== 'model' && !$('bridgeFee').value) {
+      $('bridgeMethod').value = 'model';
+      if (mode === 'standard' && $('fulfillment').value === 'direct') $('bridgeFreight').value = 'cainiao';
+    }
+  }
+});
+$('bridgeNet').addEventListener('input', () => {
+  $('quickNetUsd').value = $('bridgeNet').value;
+});
+
 initializePreferences();
 if (hostedRates) $('fxKeyInput').closest('details').hidden = true;
 if (matchMedia('(max-width:850px)').matches) $('breakdown').open = false;
@@ -2345,6 +2650,8 @@ if (lastDraft && ['standard','fti','semi','full'].includes(lastDraft.mode) && la
   chooseMode(lastDraft.mode);
   activeRoute = route();
 }
+applyGlobalDefaultsToForm(false);
+renderGlobalActiveBar();
 renderScenarios();
 displayComparisons();
 loadCatalogue();
