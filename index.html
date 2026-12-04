@@ -474,7 +474,7 @@ html.dark .advice-box.danger { color: #fecaca; }
 .meter-cost-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; background: var(--cost-color); }
 .meter-copy { border: 1px solid var(--border); color: var(--text); background: var(--bg); border-radius: 8px; padding: 6px 10px; min-height: 40px; cursor: pointer; }
 .meter-diagnosis #adviseBox { margin-top: 8px; }
-@media(min-width: 760px) { .meter-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.meter-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media(max-width: 640px) { .meter-module { padding: 12px; } .meter-heading { font-size: .875rem; } .header-actions { flex-wrap: wrap; } }
 @media(prefers-reduced-motion: reduce) { #roasFill, .meter-cost-track span { transition: none; } }
 .ad-entry { padding: 10px; border: 1px solid var(--primary); border-radius: 12px; }
@@ -692,12 +692,11 @@ html.dark .advice-box.danger { color: #fecaca; }
   letter-spacing: .015em;
 }
 .meter-contact small { margin-top: 2px; font-size: .75rem; }
-@media (max-width: 680px) {
-  .header { grid-template-columns: minmax(0,1fr) 40px; gap: 10px 8px; }
-  .header-actions { display: contents; }
-  .header-actions #toggleDark { grid-column: 2; grid-row: 1; }
-  .meter-contact { grid-column: 1 / -1; grid-row: 2; }
-}
+.header { grid-template-columns: minmax(0,1fr) 40px; gap: 10px 8px; }
+.header-actions { display: contents; }
+.header-actions #toggleDark { grid-column: 2; grid-row: 1; }
+.meter-contact { grid-column: 1 / -1; grid-row: 2; }
+
 
 @media (pointer: coarse) {
   .platform-bar, .tab-bar, .bottom-bar, .icon-btn { backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -745,7 +744,7 @@ html.dark .advice-box.danger { color: #fecaca; }
   .meter-contact::before { animation: none; }
 }
 
-.header-main { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; min-width:0; }
+.header-main { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; min-width:0; grid-column:1; grid-row:1; }
 .release-notes { position:relative; font-size:.8125rem; }
 .release-notes summary { display:inline-flex; align-items:center; gap:8px; min-height:42px; padding:4px 11px 4px 5px; list-style:none; border:1px solid var(--border); border-radius:999px; background:var(--card); color:var(--text); cursor:pointer; white-space:nowrap; }
 .release-notes summary::-webkit-details-marker { display:none; }
@@ -761,7 +760,6 @@ html.dark .advice-box.danger { color: #fecaca; }
 .release-content ul:last-child { margin-bottom:0; }
 #activOverlay { overflow-y:auto; }
 @media (max-width: 680px) {
-  .header-main { grid-column:1; grid-row:1; }
   .meter-contact .release-notes summary { min-height:44px; }
 }
 .meter-contact .wechat-trigger { appearance:none; border:0; border-radius:8px; padding:6px 8px; background:var(--primary-light); color:var(--text); font:700 .875rem ui-monospace, Consolas, monospace; cursor:pointer; }
@@ -774,7 +772,7 @@ html.dark .advice-box.danger { color: #fecaca; }
 .wechat-close { min-width:44px; min-height:44px; padding:6px; border:1px solid var(--border); border-radius:12px; background:var(--card); color:var(--text); cursor:pointer; }
 .wechat-dialog img { display:block; width:100%; max-height:58vh; object-fit:contain; border-radius:12px; background:#fff; }
 .wechat-dialog p { margin-top:10px; font-size:.8125rem; color:var(--text-secondary); }
-.meter-contact { width:min(100%,326px); min-width:0; padding:13px; gap:10px; }
+.meter-contact { width:100%; min-width:0; padding:13px; gap:10px; }
 .contact-identity { padding:2px 3px 0; }
 .contact-identity small { display:block; margin-top:4px; padding:0; border:0; }
 .contact-links { display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px; padding-top:8px; border-top:1px solid var(--border); }
@@ -790,7 +788,6 @@ html.dark .advice-box.danger { color: #fecaca; }
 .contact-links .release-tag { grid-area:2 / 1; padding:0; background:none; font-size:.85rem; }
 .contact-links .release-chevron { grid-area:1 / 2 / span 2; align-self:center; }
 .contact-links .release-content { max-width:none; }
-@media (max-width:680px) { .meter-contact { width:100%; } }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -832,8 +829,9 @@ html.dark .advice-box.danger { color: #fecaca; }
         <div class="contact-links">
           <button class="wechat-trigger" id="wechatTrigger" type="button" aria-haspopup="dialog" aria-controls="wechatDialog"><span>开发者微信</span><b>yueshen0413</b></button>
           <details class="release-notes">
-          <summary><span class="release-tag">v1.1.6</span><span class="release-caption">更新日志</span><span class="release-chevron" aria-hidden="true"></span></summary>
+          <summary><span class="release-tag">v1.1.7</span><span class="release-caption">更新日志</span><span class="release-chevron" aria-hidden="true"></span></summary>
           <div class="release-content">
+            <strong>v1.1.7 · 2026 年 12 月 4 日</strong><ul><li>电脑版采用与手机一致的页头和两列核心指标。</li></ul>
             <strong>v1.1.6 · 2026 年 12 月 4 日</strong><ul><li>重新排版开发者卡片，并列显示微信和更新日志。</li></ul>
             <strong>v1.1.5 · 2026 年 12 月 4 日</strong><ul><li>版本号和更新日志移入主页开发者卡片。</li></ul>
             <strong>v1.1.4 · 2026 年 12 月 4 日</strong><ul><li>点击主页微信号可查看开发者二维码。</li></ul>
