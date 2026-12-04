@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>美客多 ROAS 计算器 · 激活码发码管理</title>
+<style>
+:root{color-scheme:light;font:16px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#172d25;background:#f1f4eb}
+*{box-sizing:border-box}
+body{margin:0;padding:18px}
+main{max-width:620px;margin:16px auto;padding:clamp(18px,5vw,36px);background:#fff;border:1px solid #d8e3d5;border-radius:18px;box-shadow:0 2px 10px rgba(23,45,37,.05)}
+.toplinks{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px;font-size:14px}
+.toplinks a{color:#285740;font-weight:700;text-decoration:none}
+.toplinks a:hover{text-decoration:underline}
+.brand{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:#285740;margin-bottom:6px}
+.brand::before{content:"";width:16px;height:16px;border-radius:5px;background:#b9e86d}
+h1{margin:4px 0 8px;font-size:clamp(24px,5.5vw,32px);line-height:1.2;letter-spacing:-.03em}
+p{color:#4a6154;margin:.55rem 0}
+.pill-note{background:#edf4e8;border:1px solid #d4e3cb;border-radius:10px;padding:10px 13px;font-size:13.5px;color:#1f4332;margin:12px 0 16px}
+label{display:block;font-weight:700;font-size:14px;margin-top:13px;color:#172d25}
+input,textarea,button{font:inherit;border:1px solid #cddbd0;border-radius:9px;min-height:44px;padding:8px 11px}
+input,textarea{width:100%;background:#fbfdf9;margin-top:5px}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid #478563;outline-offset:2px}
+.btn-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+button{cursor:pointer;background:#fff;color:#172d25;font-weight:750;padding:8px 15px}
+button.primary{background:#d9f99b;border-color:#c2e684}
+button:hover{filter:brightness(.97)}
+button:disabled{opacity:.55;cursor:default}
+textarea{min-height:165px;font:13.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+a{color:#285740}
+#admin-status{font-weight:700;color:#1b4d35;margin-top:12px;overflow-wrap:anywhere}
+#admin-status.err{color:#a12d27}
+@media(max-width:520px){body{padding:12px}.btn-row button{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<main>
+  <div class="toplinks">
+    <a href="../">← 返回美客多计算器</a>
+    <a href="../../lotmi/">Lotmi 计算器</a>
+    <a href="../../">投产计算器</a>
+    <a href="../rules/">试用与激活规则</a>
+  </div>
+  <div class="brand">ROAS Calculator Pro · 通用发码后台</div>
+  <h1>激活码发码管理</h1>
+  <div class="pill-note">
+    <strong>三端通用 · 沿用原管理员密钥：</strong>此处生成的激活码可用于公开版（<strong>美客多 / Lotmi / 投产计算器</strong>），每个码仅可核销 <strong>1 次</strong>，核销后当前浏览器永久通用，手机与电脑均可操作发码。
+  </div>
+  <form id="admin-form">
+    <label for="key">管理员密钥（沿用原密钥）</label>
+    <input id="key" type="password" required autocomplete="current-password" placeholder="输入原管理员密钥">
+    <label for="count">本次生成数量（1–100）</label>
+    <input id="count" type="number" min="1" max="100" value="1" required>
+    <div class="btn-row">
+      <button type="submit" id="issue" class="primary">生成激活码</button>
+      <button type="button" id="check">查询累计生成与核销数</button>
+    </div>
+  </form>
+  <p style="font-size:13.5px">发码前请提醒买家在常用浏览器的普通窗口中兑换，不要使用无痕模式。<a href="../rules/">查看完整试用与激活规则</a></p>
+  <p id="admin-status" role="status"></p>
+  <section id="issued" hidden>
+    <label for="codes">本次生成的激活码（每码仅核销一次）</label>
+    <textarea id="codes" readonly></textarea>
+    <div class="btn-row">
+      <button type="button" id="copy" class="primary">一键复制全部激活码</button>
+    </div>
+    <p style="font-size:13px">请妥善保存本次生成的激活码。核销后自动绑定该浏览器，美客多、Lotmi 与投产计算器通用。</p>
+  </section>
+</main>
+<script>
+const endpoint='https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/lotmi-access';
+const form=document.getElementById('admin-form');
+const issue=document.getElementById('issue');
+const check=document.getElementById('check');
+const statusLine=document.getElementById('admin-status');
+const codes=document.getElementById('codes');
+
+async function admin(count) {
+  if (issue.disabled) return;
+  issue.disabled=check.disabled=true;
+  statusLine.classList.remove('err');
+  statusLine.textContent='正在连接发码服务…';
+  try {
+    const response=await fetch(endpoint,{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+document.getElementById('key').value.trim()},
+      body:JSON.stringify({action:'issue',count})
+    });
+    const result=await response.json();
+    if (!response.ok) throw new Error(result.error || '请求失败，请检查管理员密钥或网络。');
+    statusLine.textContent='累计生成 '+result.total+' 个，已核销 '+result.used+' 个，剩余未核销 '+Math.max(0,(result.total||0)-(result.used||0))+' 个。';
+    if (Array.isArray(result.codes) && result.codes.length) {
+      codes.value=result.codes.join('\n');
+      document.getElementById('issued').hidden=false;
+    }
+  } catch (error) {
+    statusLine.classList.add('err');
+    statusLine.textContent=error.message || '暂时无法连接发码服务，请在 GitHub Pages 线上地址打开。';
+  } finally {
+    issue.disabled=check.disabled=false;
+  }
+}
+form.addEventListener('submit',event=>{
+  event.preventDefault();
+  admin(Number(document.getElementById('count').value));
+});
+check.addEventListener('click',()=>{ if (document.getElementById('key').reportValidity()) admin(0); });
+document.getElementById('copy').addEventListener('click',async()=>{
+  codes.select();
+  try { await navigator.clipboard.writeText(codes.value); statusLine.classList.remove('err'); statusLine.textContent='已复制全部激活码到剪贴板。'; }
+  catch { statusLine.textContent='已选中激活码，请手动复制。'; }
+});
+</script>
+</body>
+</html>
