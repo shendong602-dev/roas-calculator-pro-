@@ -698,6 +698,15 @@ html.dark .advice-box.danger { color: #fecaca; }
   .header-actions #toggleDark { grid-column: 2; grid-row: 1; }
   .meter-contact { grid-column: 1 / -1; grid-row: 2; }
 }
+
+@media (pointer: coarse) {
+  .platform-bar, .tab-bar, .bottom-bar, .icon-btn { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .bottom-bar { background: var(--card); }
+  .panel, .card, .metric, .tab, .platform-btn, .template-btn { animation: none; transition: none; }
+  .card:hover, .metric:hover, .tab:hover, .platform-btn:hover, .template-btn:hover { transform: none; }
+  .card::after, .metric::after { display: none; }
+}
+#adScenario { touch-action: none; }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -1322,7 +1331,7 @@ function showToast(msg) {
 function animateNumber(el, target, decimals = 2, suffix = "", immediate = false) {
   cancelAnimationFrame(el._numberFrame);
   const start = parseFloat(el.dataset.val || "0") || 0;
-  if (immediate || Math.abs(start - target) < 0.001) {
+  if (immediate || matchMedia("(pointer: coarse), (prefers-reduced-motion: reduce)").matches || Math.abs(start - target) < 0.001) {
     el.innerText = target.toFixed(decimals) + suffix;
     el.dataset.val = target;
     return;
@@ -1805,11 +1814,20 @@ function updateAdScenario(gross, ad, live) {
     : profit > 0 ? "预计每单赚 ¥" + profit.toFixed(2) : "预计每单保本";
   $("adScenarioResult").dataset.outcome = profit < 0 ? "loss" : "gain";
 }
+let adPreviewFrame = null;
 adScenario.addEventListener("input", () => {
   adInput.value = adScenario.value;
-  calcSingle(true);
+  $("adScenarioValue").textContent = "¥" + Number(adScenario.value).toFixed(2);
+  if (adPreviewFrame === null) {
+    adPreviewFrame = requestAnimationFrame(() => {
+      adPreviewFrame = null;
+      calcSingle(true);
+    });
+  }
 });
 adScenario.addEventListener("change", () => {
+  if (adPreviewFrame !== null) cancelAnimationFrame(adPreviewFrame);
+  adPreviewFrame = null;
   adInput.value = adScenario.value;
   calcSingle();
   saveParams();
