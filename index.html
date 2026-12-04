@@ -677,6 +677,8 @@ html.dark .advice-box.danger { color: #fecaca; }
 .return-dragging body { overflow-anchor: none; }
 .roas-scale-title { flex-wrap: wrap; gap: 8px; }
 #roasScaleText { overflow-wrap: anywhere; }
+.empty-calculation .meter-module:not(.ad-impact), .empty-calculation .risk-grid { display: none; }
+.empty-calculation #adImpact { display:none; }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -811,12 +813,12 @@ html.dark .advice-box.danger { color: #fecaca; }
         </div>
         <div class="form-group">
           <label class="form-label">商品售价（元）</label>
-          <input class="form-input" id="price" type="number" step="0.01" value="99">
+          <input class="form-input" id="price" type="number" step="0.01">
         </div>
         <div class="form-group ad-entry" data-p-ad>
           <label class="form-label" for="adCost">每单广告费</label>
           <div class="ad-cost-control">
-            <input class="form-input" id="adCost" type="number" inputmode="decimal" min="0" step="0.01" value="3" aria-describedby="adCostHelp">
+            <input class="form-input" id="adCost" type="number" inputmode="decimal" min="0" step="0.01" aria-describedby="adCostHelp">
             <span class="ad-cost-unit" aria-hidden="true">元 / 单</span>
           </div>
           <div class="ad-entry-help" id="adCostHelp">广告总花费 ÷ 对应支付订单数。未投放填 0。</div>
@@ -861,11 +863,11 @@ html.dark .advice-box.danger { color: #fecaca; }
         </div>
         <div class="form-group">
           <label class="form-label">货品成本（元）</label>
-          <input class="form-input" id="costGoods" type="number" step="0.01" value="50">
+          <input class="form-input" id="costGoods" type="number" step="0.01">
         </div>
         <div class="form-group">
           <label class="form-label">快递+包装（元）</label>
-          <input class="form-input" id="costShip" type="number" step="0.01" value="3">
+          <input class="form-input" id="costShip" type="number" step="0.01">
         </div>
         <div class="form-group adv-row">
           <label class="form-label">运费险（元/单）</label>
@@ -914,8 +916,8 @@ html.dark .advice-box.danger { color: #fecaca; }
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label">活动售价（元）</label>
-            <input class="form-input" id="promoPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="默认跟随单品售价" aria-describedby="promoPriceHint">
-            <small id="promoPriceHint" class="form-label">留空跟随单品售价，也可单独填写活动价。</small>
+            <input class="form-input" id="promoPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="请输入活动售价" aria-describedby="promoPriceHint">
+            <small id="promoPriceHint" class="form-label">填写活动售价后开始测算。</small>
           </div>
           <div class="form-group">
             <label class="form-label">活动额外扣点（%）</label>
@@ -995,19 +997,19 @@ html.dark .advice-box.danger { color: #fecaca; }
       <div class="form-grid">
         <div class="form-group">
           <label class="form-label">客单价（元）</label>
-          <input class="form-input" id="bidPrice" type="number" step="0.01" value="99">
+          <input class="form-input" id="bidPrice" type="number" step="0.01">
         </div>
         <div class="form-group">
           <label class="form-label">目标投产 ROAS</label>
-          <input class="form-input" id="bidRoas" type="number" step="0.01" value="2.5">
+          <input class="form-input" id="bidRoas" type="number" step="0.01">
         </div>
         <div class="form-group">
           <label class="form-label">预估转化率（%）</label>
-          <input class="form-input" id="bidCvr" type="number" step="0.01" value="3">
+          <input class="form-input" id="bidCvr" type="number" step="0.01">
         </div>
         <div class="form-group">
           <label class="form-label">预估点击率（%）</label>
-          <input class="form-input" id="bidCtr" type="number" step="0.01" value="3">
+          <input class="form-input" id="bidCtr" type="number" step="0.01">
         </div>
       </div>
       <div class="dashboard" style="margin-top:18px">
@@ -1038,19 +1040,19 @@ html.dark .advice-box.danger { color: #fecaca; }
       <div class="form-grid">
         <div class="form-group">
           <label class="form-label">每日目标净利润（元）</label>
-          <input class="form-input" id="dayTargetProfit" type="number" step="1" value="500">
+          <input class="form-input" id="dayTargetProfit" type="number" step="1">
         </div>
         <div class="form-group">
           <label class="form-label">预计单条净利润（元）</label>
-          <input class="form-input" id="unitProfit" type="number" step="0.01" value="10">
+          <input class="form-input" id="unitProfit" type="number" step="0.01">
         </div>
         <div class="form-group">
           <label class="form-label">预计投产 ROAS</label>
-          <input class="form-input" id="targetRoas" type="number" step="0.01" value="3">
+          <input class="form-input" id="targetRoas" type="number" step="0.01">
         </div>
         <div class="form-group">
           <label class="form-label">客单价（元）</label>
-          <input class="form-input" id="targetPrice" type="number" step="0.01" value="99">
+          <input class="form-input" id="targetPrice" type="number" step="0.01">
         </div>
       </div>
       <div class="target-section">
@@ -1111,7 +1113,7 @@ html.dark .advice-box.danger { color: #fecaca; }
         </div>
         <div class="form-group">
           <label class="form-label">平均平台扣点（%）</label>
-          <input class="form-input" id="planRate" type="number" step="0.01" value="0.6">
+          <input class="form-input" id="planRate" type="number" step="0.01">
         </div>
       </div>
       <div class="dashboard" style="margin-top:18px">
@@ -1940,6 +1942,19 @@ function calcSingle(preview = false) {
   const grossProfit = effectiveSale - totalCostNoAd;
   // 净利润（扣广告）
   const profit = grossProfit - ad;
+  const readyForSingle = price > 0 && coupon >= 0 && netSale > 0 && $("costGoods").value !== "" && goods >= 0;
+  $("panel-single").classList.toggle("empty-calculation", !readyForSingle);
+  if (!readyForSingle) {
+    clearTimeout(window._histTimer);
+    lastCalc = null;
+    lastNetRoas = 0;
+    calcPromo();
+    for (const id of ["metRoas","metProfit","metGross","metAdRatio"]) {
+      cancelAnimationFrame($(id)._numberFrame);
+      $(id).textContent = "—";
+    }
+    return;
+  }
   const grossRate = netSale > 0 ? grossProfit / netSale : 0;
   const adRatio = netSale > 0 ? ad / netSale : 0;
 
@@ -2098,6 +2113,7 @@ function calcSingle(preview = false) {
   $("adviseBox").innerHTML = smartHtml + `<div class="advice-box ${level}">${adviseHtml}</div>`;
 
   drawTrendChart(grossProfit, ad);
+  calcBid();
   calcPromo();
   // 历史记录防抖：1.5 秒内连续输入只记一次
   if (window._histTimer) clearTimeout(window._histTimer);
@@ -2109,16 +2125,13 @@ function calcSingle(preview = false) {
 /* ============ 活动价专项测算 ============ */
 function currentPromoPrice() {
   const field = $("promoPrice");
-  return field.value === "" ? Number($("price").value) : Number(field.value);
+  return Number(field.value);
 }
 function calcPromo() {
-  if (!lastCalc) return;
   const pPrice = currentPromoPrice();
-  const followsPrice = $("promoPrice").value === "";
-  $("promoPrice").placeholder = followsPrice && pPrice > 0 ? pPrice.toFixed(2) : "默认跟随单品售价";
-  $("promoPriceHint").textContent = followsPrice ? "当前跟随单品售价。输入金额可单独测算。"
-    : "当前使用手填活动价，清空后恢复跟随。";
-  if (pPrice <= 0) {
+  $("promoPrice").placeholder = "请输入活动售价";
+  $("promoPriceHint").textContent = "填写活动售价后开始测算。";
+  if (!lastCalc || pPrice <= 0 || Number($("promoCoupon").value) < 0 || Number($("promoCoupon").value) >= pPrice) {
     $("promoBeRoas").innerText = "—";
     $("promoProfit").innerText = "—";
     $("promoAdvice").style.display = "none";
@@ -2199,26 +2212,30 @@ $("copyRes").onclick = () => {
 $("copyDiagnosis").onclick = () => $("copyRes").click();
 
 /* ============ 出价助手 ============ */
+const calculationFields = {"bid":["bidPrice","bidRoas","bidCvr","bidCtr"],"target":["dayTargetProfit","unitProfit","targetRoas","targetPrice"],"plan":["planSales","planOrd","planAd","planGoods","planOther","planRate"],"compare":["caPriceA","caGoodsA","caShipA","caRateA","caAdA","caPriceB","caGoodsB","caShipB","caRateB","caAdB"]};
+function completedFields(ids) {
+  return ids.every(id => $(id).value !== "" && Number.isFinite(Number($(id).value)) && Number($(id).value) >= 0);
+}
+function blankResults(ids) { for (const id of ids) $(id).innerText = "—"; }
 function calcBid() {
+  if (!lastCalc || !completedFields(["bidPrice","bidRoas"]) || Number($("bidPrice").value) <= 0 || Number($("bidRoas").value) <= 0) {
+    blankResults(["bidOcpx","bidCpc"]);
+    return;
+  }
   const price = Number($("bidPrice").value) || 0;
   const roas = Number($("bidRoas").value) || 0;
   const cvr = (Number($("bidCvr").value) || 0) / 100;
-  const ctr = (Number($("bidCtr").value) || 0) / 100;
-  // 用毛利算：广告费最多只能花毛利那么多
-  // OCPX出价 = 每成交一单最多能花的广告费
-  // 这里用简化估算：假设毛利率20%，毛利 = price * 0.2
-  const grossMargin = lastCalc ? (lastCalc.grossRate || 0.2) : 0.2;
-  const grossPerOrder = price * grossMargin;
-  const ocpxBid = roas > 0 ? grossPerOrder / roas : 0;
-  // CPC出价 = OCPX出价 × 转化率
-  const cpcBid = (cvr > 0 && roas > 0) ? ocpxBid * cvr : 0;
+  const grossPerOrder = lastCalc.profit + lastCalc.ad;
+  const ocpxBid = Math.max(0, Math.min(grossPerOrder, price / roas));
+  const cpcBid = cvr > 0 && cvr <= 1 ? ocpxBid * cvr : null;
   $("bidOcpx").innerText = ocpxBid.toFixed(2);
-  $("bidCpc").innerText = cpcBid.toFixed(2);
+  $("bidCpc").innerText = cpcBid === null ? "—" : cpcBid.toFixed(2);
 }
 ["bidPrice", "bidRoas", "bidCvr", "bidCtr"].forEach(id => $(id).oninput = calcBid);
 
 /* ============ 目标拆解 ============ */
 function calcTarget() {
+  if (!completedFields(calculationFields.target) || Number($("unitProfit").value) <= 0 || Number($("targetRoas").value) <= 0 || Number($("targetPrice").value) <= 0) { blankResults(["tgOrders","tgSales","tgAd"]); return; }
   const dayProfit = Number($("dayTargetProfit").value) || 0;
   const unitProf = Number($("unitProfit").value) || 0;
   const roas = Number($("targetRoas").value) || 0;
@@ -2458,6 +2475,7 @@ document.addEventListener("keydown", (e) => {
 
 /* ============ 投放大盘 ============ */
 function calcPlan() {
+  if (!completedFields(calculationFields.plan)) { blankResults(["planRoas","planGross","planNet"]); return; }
   const sales = Number($("planSales").value) || 0;
   const ord = Number($("planOrd").value) || 0;
   const ad = Number($("planAd").value) || 0;
@@ -2470,7 +2488,7 @@ function calcPlan() {
   const fee = sales * r;
   const gross = sales - totalCost - fee;
   const net = gross - ad;
-  $("planRoas").innerText = roas.toFixed(2);
+  $("planRoas").innerText = ad > 0 ? roas.toFixed(2) : "—";
   $("planGross").innerText = gross.toFixed(2);
   $("planNet").innerText = net.toFixed(2);
 }
@@ -2486,8 +2504,8 @@ function calcCompare() {
   const sa = Number($("caShipA").value) || 0, ra = Number($("caRateA").value) || 0, ada = Number($("caAdA").value) || 0;
   const pb = Number($("caPriceB").value) || 0, gb = Number($("caGoodsB").value) || 0;
   const sb = Number($("caShipB").value) || 0, rb = Number($("caRateB").value) || 0, adb = Number($("caAdB").value) || 0;
-  $("resA").innerText = one(pa, ga, sa, ra, ada).toFixed(2);
-  $("resB").innerText = one(pb, gb, sb, rb, adb).toFixed(2);
+  $("resA").innerText = !completedFields(calculationFields.compare.filter(id=>id.endsWith("A"))) || Number($("caPriceA").value)<=0 ? "—" : one(pa, ga, sa, ra, ada).toFixed(2);
+  $("resB").innerText = !completedFields(calculationFields.compare.filter(id=>id.endsWith("B"))) || Number($("caPriceB").value)<=0 ? "—" : one(pb, gb, sb, rb, adb).toFixed(2);
 }
 ["caPriceA", "caGoodsA", "caShipA", "caRateA", "caAdA", "caPriceB", "caGoodsB", "caShipB", "caRateB", "caAdB"]
   .forEach(id => $(id).oninput = calcCompare);
@@ -2541,7 +2559,14 @@ function doReset() {
   // 重建类目费率为当前平台默认
   rebuildRateOptions(PLATFORMS[curPlatform]);
   calcSingle();
-  showToast("已重置清空");
+  for (const id of Object.values(calculationFields).flat()) $(id).value = "";
+  $("planSummary").textContent = "";
+  $("csvFile").value = "";
+  trendState = null;
+  calcBid(); calcTarget(); calcPlan(); calcCompare();
+  clearTimeout(window._autoSaveTimer);
+  saveParams();
+  showToast("已清空各测算表单");
 }
 $("resetSingle").onclick = doReset;
 
@@ -2551,15 +2576,16 @@ function schemeMetrics(s) {
   const rate = (s.rateSel === "custom" ? Number(s.customRate) : Number(s.rateSel)) / 100;
   const totalFixed = Number(s.costGoods) + Number(s.costShip) + Number(s.insurance || 0) + Number(s.overhead || 0);
   const retRate = (Number(s.returnRate) || 0) / 100;
-  const lossGoods = netSale * retRate;
+  const effectiveSale = netSale * (1 - retRate);
+  const refundFee = netSale * (Number(s.refundQuickRate || 0) / 100);
   const ad = Number(s.adCost) || 0;
-  const fee = netSale * rate;
-  const jjb = netSale * (Number(s.jjbRate || 0) / 100);
-  const liveComm = netSale * (Number(s.liveRate || 0) / 100);
+  const fee = effectiveSale * rate;
+  const jjb = effectiveSale * (Number(s.jjbRate || 0) / 100);
+  const liveComm = effectiveSale * (Number(s.liveRate || 0) / 100);
   // 不含广告的成本
-  const costNoAd = totalFixed + fee + jjb + liveComm + lossGoods;
-  const grossProfit = netSale - costNoAd;
-  const roas = grossProfit > 0 ? netSale / grossProfit : 0;
+  const costNoAd = totalFixed + fee + jjb + liveComm + refundFee + Number(s.penalty || 0) + Number(s.costReturnBack || 0) * retRate;
+  const grossProfit = effectiveSale - costNoAd;
+  const roas = grossProfit > 0 ? (netSale - refundFee) / grossProfit : 0;
   const profit = grossProfit - ad;
   return { roas, profit };
 }
@@ -2811,7 +2837,7 @@ function saveHistory(item) {
   renderHist();
 }
 function renderHist(filter = "") {
-  let h = lsGet("pddHist");
+  let h = lsGet("pddHist").map((item, originalIndex) => ({ ...item, originalIndex }));
   // 更新统计
   const allWin = h.filter(x => Number(x.profit) >= 0).length;
   const allLose = h.length - allWin;
@@ -2824,7 +2850,7 @@ function renderHist(filter = "") {
   box.innerHTML = "";
   if (h.length === 0) { box.innerHTML = '<div class="empty-state">暂无历史记录</div>'; return; }
   h.forEach((x, i) => {
-    const realIdx = lsGet("pddHist").indexOf(x);
+    const realIdx = x.originalIndex;
     const div = document.createElement("div");
     div.className = "history-item";
     div.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
