@@ -143,6 +143,7 @@ input,select { background-color: #fafcf8; border-color: #cfdccd; }
 
 .bridge-method,.price-reference,.freight-planning{margin:14px 0}.price-reference summary,.bridge-example summary{cursor:pointer;font-weight:650}.price-reference .grid,.freight-fields,.bridge-method + div{margin-top:10px}.bridge-summary{background:#e9f5d5;border-color:#cedfb8}.bridge-summary div{display:flex;align-items:center;justify-content:space-between;gap:12px}.bridge-summary strong{font-size:24px}.bridge-summary p{margin:4px 0}.bridge-summary a{font-size:14px}.advice-row{border-top:1px solid var(--line);padding:12px 0}.advice-row:first-child{margin-top:10px}.advice-row p{font-size:14px;margin:4px 0;color:var(--muted)}.advice-row.attention strong{color:#805416}
 .bridge-site{margin-bottom:12px}textarea{width:100%;border:1px solid var(--line);background:#fafcf8;border-radius:8px;padding:9px;color:var(--ink);font:inherit;resize:vertical}.price-reference button{margin:6px 0}.bridge-output{background:#edf5e8}
+.quick-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.quick-tools a{background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:14px;font-weight:650;text-decoration:none}.quick-tools a:hover{background:var(--surface);text-decoration:underline}.prefs-card{max-width:none}@media(min-width:1100px){.prefs .prefs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head><body>
 <aside class="rail">
@@ -159,6 +160,10 @@ input,select { background-color: #fafcf8; border-color: #cfdccd; }
 <div class="workspace" id="calculator">
 <header><div><h1>美客多定价计算器</h1><p>按站点倒推前台售价，测算每件利润和跨档运费。</p></div>
 <div class="inline"><button type="button" id="demo" class="primary">试用示例</button><button type="button" id="clearForm">清空当前</button></div></header>
+<div class="quick-tools" aria-label="快捷计算">
+<a href="#categoryCard">选品类查佣金</a><a href="#packageQuoteCard">填重量算运费</a><a href="#netBridge">净收益倒推</a>
+<a href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">打开美客多官方收益计算器</a>
+</div>
 <div class="tabs" role="group" aria-label="店铺模式"><button type="button" data-mode="standard" aria-pressed="true">普通跨境店</button><button type="button" data-mode="fti" aria-pressed="false">FTI 跨境VIP店</button><button type="button" data-mode="semi" aria-pressed="false">半托管</button><button type="button" data-mode="full" aria-pressed="false">全托管</button></div>
 <main class="layout">
 <form class="stack" id="form" novalidate>
@@ -255,7 +260,7 @@ input,select { background-color: #fafcf8; border-color: #cfdccd; }
 </div><div class="inline inline-actions"><button id="publicFees" type="button" hidden>套用本站公开单件费</button></div>
 <p id="officialNote" class="small"></p>
 </section>
-<section class="card">
+<section class="card" id="packageQuoteCard">
 <div class="head"><h2>包裹与物流</h2><a class="small" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">查官方运费</a></div>
 <div class="grid weight-grid">
 <label>实重 · g<input id="grams" type="number" min="1" step="any" placeholder="含包装"></label>
@@ -385,7 +390,7 @@ input,select { background-color: #fafcf8; border-color: #cfdccd; }
 </div>
 
 <section class="workspace prefs" id="preferences" aria-labelledby="preferencesTitle" hidden>
-  <header><div><h1 id="preferencesTitle" tabindex="-1">全局参数</h1><p>统一管理常用费用和目标利润率。保存后在此浏览器中使用。</p></div><a href="#calculator">返回定价计算</a></header>
+  <header><div><h1 id="preferencesTitle" tabindex="-1">参数设置</h1><p>统一管理常用费用和目标利润率。保存后在此浏览器中使用。</p></div><a href="#calculator">返回定价计算</a></header>
   <form class="card prefs-card" id="preferencesForm">
     <div class="head"><h2>常用费用</h2></div>
     <div class="grid prefs-grid">
