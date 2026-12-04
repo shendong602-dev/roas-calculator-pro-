@@ -1402,6 +1402,11 @@ const number = id => {
   const input = $(id);
   return input.value.trim() && input.validity.valid && Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null;
 };
+const optNumber = (id, fallback = 0) => {
+  const input = $(id);
+  if (!input || !input.value.trim()) return fallback;
+  return input.validity.valid && Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null;
+};
 let mode = 'standard';
 const fxCacheKey = 'meli-calculator-reference-rates-v1';
 const autoRate = {fx:'',local:''};
@@ -2200,7 +2205,7 @@ function update() {
   const storageRate = autoStorage ? Number($('storageTier').value) : 0;
   hide('storageDaysField',!storageRate);
   const storageDays = storageRate > 0 ? number('storageDays') : 0;
-  const storageExtra = mxFull ? number('storageExtra') : 0;
+  const storageExtra = mxFull ? optNumber('storageExtra', 0) : 0;
   const storage = !mxFull ? 0 : storageDays == null || storageExtra == null ?
     null : storageRate * storageDays + storageExtra;
   text('storageOut',usd(storage));
@@ -2268,17 +2273,17 @@ function update() {
   text('shipNote',quoteHint + (mxFull ?
     ' 官网墨西哥 Full 说明中，订单达到 MXN 299 时由卖家承担运费，适用信誉折扣。' : ''));
 
-  const fx = number('fx'), local = number('local'), buy = number('cost'), inbound = number('inbound');
-  const quote = number('shipping'), price = number('price');
-  const goal = number(marginMode ? 'goalMargin' : 'goal');
-  const other = number('other'), withholding = number('withholding'), taxRate = number('taxRate') ?? 0, intl = full ? 0 : number('intl');
+  const fx = number('fx'), local = number('local'), buy = number('cost'), inbound = optNumber('inbound', 0);
+  const quote = full ? optNumber('shipping', 0) : number('shipping'), price = number('price');
+  const goal = optNumber(marginMode ? 'goalMargin' : 'goal', 0);
+  const other = optNumber('other', 0), withholding = optNumber('withholding', 0), taxRate = optNumber('taxRate', 0), intl = full ? 0 : optNumber('intl', 0);
   const extra = other == null || withholding == null || storage == null ? null : other + withholding + storage;
-  const skuVarRate = number('variable');
+  const skuVarRate = optNumber('variable', 0);
   const nonAdGlobalRates = globalRates();
   const variableNonAd = skuVarRate == null ? null : skuVarRate + ($('globalRateMode').value === 'apply' ? (nonAdGlobalRates.settlement + nonAdGlobalRates.returns) : 0);
-  const variable = combinedVariableRate(skuVarRate), accountMin = full ? 0 : number('minimum');
+  const variable = combinedVariableRate(skuVarRate), accountMin = full ? 0 : optNumber('minimum', 0);
   const minimum = accountMin == null ? null : Math.max(accountMin,full ? 0 : publishedMin ?? 0);
-  const discount = full ? 0 : number('discount');
+  const discount = full ? 0 : optNumber('discount', 0);
   const rawCommission = selectedCategory ? selectedCategory.rate : publicCommission === 'manual' ? (number('commission') ?? ($('quickEstToggle')?.checked ? globalPreferences.defaultCommission : null)) :
     site === 'BR' ? (publicCommission === 'Classic' ? 12.5 : 16.5) : null;
   const commission = full ? 0 : rawCommission;
@@ -2464,7 +2469,7 @@ function update() {
   renderSiteBannerAndTax(rule, full, publishedMin);
   renderWeightTierPanel(site, rule, full, publicChina);
   renderQuickNetStrip(bridge, rule, local);
-  updateOzonStyleChrome(rule, selectedCategory, commission, profit, target, missing, full);
+  updateOzonStyleChrome(rule, selectedCategory, commission, profit, target, missing, full, rawCommission);
   runInputValidation({fx, local, buy, inbound, discount, commission, variable, taxRate, retained, full});
   // Auto reverse-calculate buyer-facing listing price from Net Proceeds!
   const isNetReverseMode = !fullyManaged && full;
@@ -2512,6 +2517,18 @@ function update() {
         text('profit', usd(netProfitEst));
         $('profit').classList.toggle('negative', netProfitEst < 0);
         text('margin', netMarginOnListing);
+        if (fx) text('profitCny', '¥' + (netProfitEst * fx).toFixed(2));
+      }
+      if (breakEven != null) {
+        text('breakEvenLabel', '保本净结算额');
+        text('breakEven', usd(breakEven));
+      }
+      if (cost != null && netProfitEst != null) {
+        const pill = $('heroStatusPill');
+        if (pill) {
+          pill.className = netProfitEst < 0 ? 'hero-status-pill bad' : 'hero-status-pill ok';
+          pill.textContent = netProfitEst < 0 ? '当前净收益亏损' : '净收益倒推就绪 · 盈利';
+        }
       }
       text('mainShipping', usd(netReverse.shippingUsd));
       text('sales', usd(netReverse.salePrice));
@@ -3081,12 +3098,15 @@ $('undoClearBtn').addEventListener('click', () => {
   text('actionNote', '已恢复清空前的测算输入。');
 });
 
-function updateOzonStyleChrome(rule, selectedCategory, commission, profit, target, missing, full) {
+function updateOzonStyleChrome(rule, selectedCategory, commission, profit, target, missing, full, rawCommission) {
   // Reference commission strip inside Card 1
   const commVal = commission != null ? Number(commission.toFixed(2)) + '%' : '未填';
-  text('refCommTitle', full ? '净收益结算模式（平台已扣佣金）' : '参考佣金 ' + commVal);
-  text('refCommSub', full
-    ? '当前按卖家净结算额核算，无需重复扣除平台佣金。'
+  const showCommVal = (mode !== 'full' && full) ? (rawCommission != null ? Number(rawCommission.toFixed(2)) + '%' : '未填') : commVal;
+  text('refCommTitle', mode === 'full' ? '全托管净结算（不另扣佣金）' : full ? '净收益倒推口径 · 平台佣金 ' + showCommVal : '参考佣金 ' + commVal);
+  text('refCommSub', mode === 'full'
+    ? '全托管按供货净结算额核算，无需扣除平台佣金。'
+    : full
+      ? '按卖家净收益自动叠加平台佣金（' + showCommVal + '）与运费倒推前台售价；选择官方品类或手填佣金可实时调整。'
     : selectedCategory
       ? '来源：' + selectedCategory.label + '（' + $('catPlan').value + '）。清空品类选择可切回默认或手动覆盖。'
       : '来源：参数设置默认佣金或手动输入。选择适用官方品类后将自动优先使用官网扣点。');
@@ -3108,7 +3128,7 @@ function updateOzonStyleChrome(rule, selectedCategory, commission, profit, targe
   const refPill = $('heroRefPill');
   if (refPill) {
     const modeName = document.querySelector('[data-mode="' + mode + '"]')?.textContent || '';
-    const commText = full ? '净结算口径' : '佣金 ' + commVal;
+    const commText = mode === 'full' ? '全托管净结算' : full ? '净收益倒推 · 佣金 ' + showCommVal : '佣金 ' + commVal;
     refPill.textContent = ($('quickEstToggle')?.checked ? '快速估算 · ' : '手动口径 · ') + commText + ' · ' + rule.name + '站 (' + rule.currency + ') · ' + modeName;
   }
 

@@ -273,3 +273,30 @@ near(revLow.shippingUsd, 3.85, 1e-6, 'Low freight $3.85');
 assert.ok(revLow.achievedNet >= 5.0 - 1e-6, 'Low-band achieved net >= 5.0');
 
 console.log('ALL 14 TEST SUITES PASSED (including Net Proceeds -> Auto Reverse Listing Price across fee/freight bands).');
+
+// Test 15: User screenshot regression (MX, cost=¥20, inbound=0, fx=6.673478, net=$20, comm=16%, freight=$10.11)
+const revShot = E.reverseNetToListingPrice({
+  netProceeds: 20,
+  commissionPct: 16,
+  discountPct: 0,
+  localRate: 19.681736,
+  minUsd: 3,
+  useOfficialFee: true,
+  feeThresholdLocal: 299,
+  feeAmountLocal: 33,
+  usePairedFreight: false,
+  flatFreightUsd: 10.11
+});
+// (20 + 10.11) / 0.84 = 35.8452 -> 35.85 USD
+near(revShot.salePrice, 35.85, 1e-6, 'Screenshot reverse listing price $35.85');
+near(revShot.commissionUsd, 35.85 * 0.16, 1e-4, 'Screenshot commission $5.736');
+const unitShot = E.computeUnitEconomics({
+  salePrice: revShot.salePrice,
+  costUsd: 20 / 6.673478,
+  commissionPct: 16,
+  fixedFeeUsd: revShot.fixedFeeUsd,
+  shippingUsd: revShot.shippingUsd
+});
+near(unitShot.preAdProfit, 35.85 - (20 / 6.673478) - 35.85 * 0.16 - 10.11, 1e-4, 'Screenshot unit profit ~$17.00');
+near(unitShot.breakEvenRoas, revShot.salePrice / unitShot.preAdProfit, 1e-4, 'Screenshot BE ROAS ~2.11x');
+console.log('ALL 15 TEST SUITES PASSED (including blank-inbound net-reverse screenshot regression).');
