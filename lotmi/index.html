@@ -102,7 +102,7 @@ async function requestAccess(action,code) {
   const result=await response.json();
   if (!response.ok) {
     if (response.status===403 && action==='trial') remaining=0;
-    throw new Error(result.error || '暂时无法读取激活状态。');
+    throw new Error(action==='redeem' ? '激活码错误，请购买正版激活码' : (result.error || '暂时无法读取激活状态。'));
   }
   return result;
 }

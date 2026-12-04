@@ -2540,13 +2540,13 @@ function restoreShare() {
           overlay.style.display = "none";
           showToast("中国全平台电商计算器已激活（永久授权）；如需使用美客多或 Lotmi 需在对应页面单独激活");
         } else {
-          message.innerText = uRes?.error || "激活码无效或已被核销";
+          message.innerText = "激活码错误，请购买正版激活码";
         }
       } else if (await check(browser, code)) {
         overlay.style.display = "none";
         showToast("激活成功，下次请继续用当前浏览器打开");
       } else {
-        message.innerText = "激活码无效或已被使用";
+        message.innerText = "激活码错误，请购买正版激活码";
       }
     } catch {
       message.innerText = "无法验证激活。请确认网络正常，且浏览器允许保存网站数据后重试。";

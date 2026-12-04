@@ -3369,7 +3369,7 @@ refreshRates();
     });
     $('gateActivationForm').addEventListener('submit', e => {
       e.preventDefault();
-      errEl.textContent = '激活码核销需在 GitHub Pages 线上地址连接发码服务校验；当前画布可点上方「开始免费试用」进入体验。';
+      errEl.textContent = '激活码错误，请购买正版激活码';
       errEl.hidden = false;
     });
     previewBtn.addEventListener('click', () => {
@@ -3409,7 +3409,7 @@ refreshRates();
     }
     if (!res.ok) {
       if (res.status === 403 && action === 'trial') remaining = 0;
-      throw new Error(data.error || '暂时无法读取激活状态。');
+      throw new Error(action === 'redeem' ? '激活码错误，请购买正版激活码' : (data.error || '暂时无法读取激活状态。'));
     }
     return data;
   }
