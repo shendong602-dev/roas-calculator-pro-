@@ -1914,7 +1914,7 @@ function calcSingle(preview = false) {
   const grossProfit = effectiveSale - totalCostNoAd;
   // 净利润（扣广告）
   const profit = grossProfit - ad;
-  const readyForSingle = price > 0 && coupon >= 0 && netSale > 0 && $("costGoods").value !== "" && goods >= 0;
+  const readyForSingle = $("rateSel").value !== "" && ($("rateSel").value !== "custom" || $("customRate").value !== "") && price > 0 && coupon >= 0 && netSale > 0 && $("costGoods").value !== "" && goods >= 0;
   $("panel-single").classList.toggle("empty-calculation", !readyForSingle);
   if (!readyForSingle) {
     $("adImpact").hidden = curPlatform === "xy";
@@ -1922,7 +1922,7 @@ function calcSingle(preview = false) {
     adScenario.value = String(ad);
     $("adScenarioValue").textContent = "¥" + ad.toFixed(2);
     $("trendLimit").textContent = "—";
-    $("adScenarioResult").textContent = "填好售价和货品成本后显示盈亏";
+    $("adScenarioResult").textContent = "填好售价、成本和类目费率后显示盈亏";
     delete $("adScenarioResult").dataset.outcome;
     clearTimeout(window._histTimer);
     lastCalc = null;
@@ -2529,36 +2529,30 @@ function calcCompare() {
 
 /* ============ 重置 ============ */
 function doReset() {
-  // 所有业务字段清空/归零，rateSel 回到当前平台默认
-  $("schName").value = "";
-  $("price").value = "";
-  $("coupon").value = "0";
-  $("customRate").value = "";
-  $("customRateWrap").style.display = "none";
-  $("costGoods").value = "";
-  $("costShip").value = "";
-  $("insurance").value = "0";
-  $("overhead").value = "0";
-  $("costReturnBack").value = "0";
-  $("penalty").value = "0";
-  $("liveRate").value = "0";
-  $("jjbRate").value = "0";
-  retSlider.value = 0; $("retVal").innerText = 0;
-  $("refundQuickRate").value = "0";
-  adInput.value = 0;
-  $("realRoas").value = "";
-  $("promoPrice").value = "";
-  $("promoExtraRate").value = "0";
-  $("promoCoupon").value = "0";
-  $("promoAd").value = "0";
-  // 重建类目费率为当前平台默认
+  for (const id of [
+    "schName", "price", "coupon", "customRate", "costGoods", "costShip", "insurance",
+    "overhead", "costReturnBack", "penalty", "liveRate", "jjbRate", "refundQuickRate",
+    "realRoas", "promoPrice", "promoExtraRate", "promoCoupon", "promoAd", "adCost",
+    ...Object.values(calculationFields).flat()
+  ]) $(id).value = "";
+  retSlider.value = "0";
+  const rate = $("rateSel");
   rebuildRateOptions(PLATFORMS[curPlatform]);
-  calcSingle();
-  for (const id of Object.values(calculationFields).flat()) $(id).value = "";
-  delete loadedCompare.A; delete loadedCompare.B;
+  rate.prepend(new Option("请选择类目费率", ""));
+  rate.value = "";
+  $("customRateWrap").style.display = "none";
+  delete loadedCompare.A;
+  delete loadedCompare.B;
   $("planSummary").textContent = "";
-  $("csvFile").value = "";
-  calcBid(); calcTarget(); calcPlan(); calcCompare();
+  for (const id of ["csvFile", "schemeSearch", "histSearch", "bjPct"]) $(id).value = "";
+  $("schemeSort").value = "default";
+  searchKw = "";
+  sortMode = "default";
+  $("batchPanel").style.display = "none";
+  $("bjCost").checked = true;
+  $("bjShip").checked = $("bjAd").checked = false;
+  calcSingle(); calcBid(); calcTarget(); calcPlan(); calcCompare();
+  renderSchemes(); renderHist();
   showToast("已清空各测算表单");
 }
 $("resetSingle").onclick = doReset;
