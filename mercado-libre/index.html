@@ -25,7 +25,20 @@ button:hover{background:#f0f4fa}button:disabled{opacity:.55;cursor:wait}.primary
 label{display:grid;gap:5px;min-width:0;font-size:14px;font-weight:650}
 input,select{width:100%;min-height:43px;padding:8px 10px;border:1px solid #cdd7e4;border-radius:8px;background:#f8fafc;color:inherit}
 select{appearance:none;padding-right:29px;background-image:linear-gradient(45deg,transparent 50%,#526176 50%),linear-gradient(135deg,#526176 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat}
-.small{color:var(--muted);font-size:14px;margin:10px 0 0}.small:empty{display:none}.rate-settings{margin-top:12px}.rate-settings summary{cursor:pointer;font-size:14px;color:#254774}.rate-settings .grid{margin-top:9px}.head .small{margin:0}.inline{display:flex;gap:8px;flex-wrap:wrap}
+.small{color:var(--muted);font-size:14px;margin:10px 0 0}.small:empty{display:none}
+:root{--surface:#edf3fa;--accent:#243d62}
+.quote-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.hero .quote-tools button{background:#263752;border-color:#51617b;color:white}
+.hero .quote-tools button:hover{background:#384b6c}
+.hero .quote-tools button:disabled{opacity:.55;cursor:default}
+.scenario-list{display:grid;gap:9px;margin-top:12px}
+.scenario{background:#f3f6fa;border-radius:10px;padding:11px;overflow-wrap:anywhere}
+.scenario p{margin:4px 0 9px}.scenario-title{font-weight:750}
+.target-guide{border-radius:9px;background:#283954;margin-top:10px!important;padding:9px 12px}
+.helper{padding:9px 11px;border-radius:8px;background:var(--surface)}
+.inline-actions{margin-top:12px}.action-note{min-height:1.3em}
+@media(max-width:520px){.grid{gap:10px}.quote-tools button{flex:1}.scenario .inline button{min-height:38px}}
+.rate-settings{margin-top:12px}.rate-settings summary{cursor:pointer;font-size:14px;color:#254774}.rate-settings .grid{margin-top:9px}.head .small{margin:0}.inline{display:flex;gap:8px;flex-wrap:wrap}
 .result{position:sticky;top:22px;max-height:calc(100dvh - 44px);overflow:auto;scrollbar-width:thin}.hero{background:var(--navy);border-color:var(--navy);color:#f5f7fd;padding:23px}
 .hero .head{padding-bottom:13px;border-bottom:1px solid #38465f}.hero p{margin:0;color:#c8d3e4}.headline{font-size:clamp(38px,5vw,64px);line-height:1.13;color:var(--gold);font-weight:780;letter-spacing:-.055em;font-variant-numeric:tabular-nums;margin:4px 0 11px}
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:12px;border-top:1px solid #38465f}.metric{padding:9px 0;color:#c8d3e4;font-size:14px}.metric strong{display:block;color:white;font-size:23px;font-variant-numeric:tabular-nums}
@@ -49,12 +62,12 @@ details.card summary{cursor:pointer;font-weight:750}details .grid{margin-top:14p
 <div class="workspace" id="calculator">
 <p class="context">跨境定价工作台</p>
 <header><div><h1>美客多定价计算器</h1><p>按站点和履约方式测算单件利润、保本价与目标报价。</p></div>
-<div class="inline"><button type="button" id="demo" class="primary">试用示例</button><button type="button" id="clearForm">重置</button></div></header>
+<div class="inline"><button type="button" id="demo" class="primary">试用示例</button><button type="button" id="clearForm">清空当前</button></div></header>
 <div class="tabs" role="group" aria-label="店铺模式"><button type="button" data-mode="standard" aria-pressed="true">普通跨境店</button><button type="button" data-mode="fti" aria-pressed="false">FTI 跨境VIP店</button><button type="button" data-mode="semi" aria-pressed="false">半托管</button><button type="button" data-mode="full" aria-pressed="false">全托管</button></div>
 <main class="layout">
 <form class="stack" id="form" novalidate>
 <section class="card">
-<div class="head"><h2>商品与价格</h2></div>
+<div class="head"><h2>商品与价格</h2><a class="small" href="#results">查看结果</a></div>
 
 <div class="grid">
 <label>站点<select id="site"><option value="MX">墨西哥</option><option value="BR">巴西</option><option value="CL">智利</option><option value="CO">哥伦比亚</option><option value="AR">阿根廷</option><option value="UY">乌拉圭</option></select></label>
@@ -64,7 +77,11 @@ details.card summary{cursor:pointer;font-weight:750}details .grid{margin-top:14p
 <label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="0"></label>
 <label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="gross">按前台价格核算</option><option value="net">按卖家净结算额核算</option></select></label>
 <label><span id="priceLabel">当前标价 · USD</span><input id="price" type="number" min=".01" step="any" placeholder="填后显示当前利润"></label>
-<label>目标单件利润 · USD<input id="goal" type="number" min="0" step="any" value="0"></label>
+<label>定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
+<label id="goalAmountField">目标单件利润 · USD<input id="goal" type="number" min="0" step="any" value="0"></label>
+<label id="goalMarginField" hidden>目标净利润率 %<input id="goalMargin" type="number" min="0" max="99.99" step="any" value="15"></label>
+<label id="publishedField" hidden>全托管商品状态<select id="published"><option value="draft">准备刊登</option><option value="live">已刊登，请校验净收益</option></select></label>
+<label class="full-width">SKU 或报价名称（选填）<input id="sku" type="text" maxlength="80" placeholder="用于保存和区分方案"></label>
 </div><p class="small" id="modeNote"></p>
 <div class="inline" style="align-items:center;margin-top:12px"><button type="button" id="useReference">使用参考汇率</button><a class="small" style="margin:0" href="https://www.exchangerate-api.com" target="_blank" rel="noopener">汇率来源 ExchangeRate-API</a></div>
 <details class="rate-settings"><summary>连接汇率 API</summary>
@@ -79,10 +96,12 @@ details.card summary{cursor:pointer;font-weight:750}details .grid{margin-top:14p
 <label id="commissionModeField">佣金口径<select id="commissionMode"><option value="manual">店铺实际扣点</option><option value="Classic">公开巴西 Classic</option><option value="Premium">公开巴西 Premium</option></select></label>
 <label id="commissionField"><span id="commissionLabel">类目扣点 %</span><input id="commission" type="number" min="0" max="99.99" step="any" placeholder="查询后输入"></label>
 <label id="fixedModeField">低价单件费<select id="fixedMode"><option value="manual">手填后台单件费</option><option value="official">使用官网公开档</option></select></label>
+<label id="thresholdBasisField" hidden>低价档使用哪种价格<select id="thresholdBasis"><option value="sale">折后成交价</option><option value="listing">活动前标价</option></select></label>
 <label id="fixedField">单件费 · USD<input id="fixed" type="number" min="0" step="any" placeholder="确认免收时填 0"></label>
 <label id="localField" hidden><span id="localLabel">当地币 / 1 USD</span><input id="local" type="number" min=".0001" step="any" placeholder="使用平台汇率"></label>
 <label>卖家承担折扣 %<input id="discount" type="number" min="0" max="99.99" step="any" value="0"></label>
-</div><p id="officialNote" class="small"></p>
+</div><div class="inline inline-actions"><button id="publicFees" type="button" hidden>套用本站公开费率</button></div>
+<p id="officialNote" class="small"></p>
 </section>
 <section class="card">
 <div class="head"><h2>包裹与物流</h2><a class="small" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">查官方运费</a></div>
@@ -101,8 +120,9 @@ details.card summary{cursor:pointer;font-weight:750}details .grid{margin-top:14p
 <p id="weightResult" class="small" aria-live="polite"></p>
 <div class="grid" style="margin-top:13px">
 <label><span id="shippingLabel">卖家实付尾程 / 全程运费</span><input id="shipping" type="number" min="0" step="any" placeholder="确认无额外扣费时填 0"></label>
-<label>运费报价币种<select id="currency"><option value="USD">USD · 美元</option><option value="local" id="localOption">MXN · 站点币种</option></select></label>
+<label>运费报价币种<select id="currency"><option value="USD">USD · 美元</option><option value="CNY">CNY · 人民币</option><option value="local" id="localOption">MXN · 站点币种</option></select></label>
 </div>
+<div class="inline inline-actions"><button type="button" id="noShipping">确认卖家承担运费为 0</button></div>
 <p id="shipNote" class="small"></p>
 </section>
 <details class="card" id="settings"><summary>其他费用与参数</summary><div class="grid">
@@ -114,7 +134,7 @@ details.card summary{cursor:pointer;font-weight:750}details .grid{margin-top:14p
 </div><p class="small">代扣税费填本单实际由卖家承担、且尚未计入结算的金额。按比例计提的费用另填，避免重复计入。<a href="https://global-selling.mercadolibre.com/devsite/en_us/seller-campaign/taxes-withholdings-and-reconciliation" target="_blank" rel="noopener">官方税费与对账说明</a></p></details>
 <details class="card" id="storageCard" hidden><summary>墨西哥 Full 仓储</summary>
 <div class="grid">
-<label>后台商品尺寸档<select id="storageTier"><option value="">暂不套用公开日费</option><option value="0.0006">小件 · $0.0006 / 天</option><option value="0.0022">中件 · $0.0022 / 天</option><option value="0.005">大件 · $0.0050 / 天</option><option value="0.0276">超大或重件 · $0.0276 / 天</option></select></label>
+<label id="storageTierField">后台商品尺寸档<select id="storageTier"><option value="">暂不套用公开日费</option><option value="0.0006">小件 · $0.0006 / 天</option><option value="0.0022">中件 · $0.0022 / 天</option><option value="0.005">大件 · $0.0050 / 天</option><option value="0.0276">超大或重件 · $0.0276 / 天</option></select></label>
 <label id="storageDaysField" hidden>计费仓储天数<input id="storageDays" type="number" min="0" step="1" value="0"></label>
 <label>库龄、退仓或弃置分摊 · USD<input id="storageExtra" type="number" min="0" step="any" value="0"></label>
 </div>
@@ -133,9 +153,17 @@ details.card summary{cursor:pointer;font-weight:750}details .grid{margin-top:14p
 <div class="metric">卖家承担物流<strong id="mainShipping">—</strong></div>
 </div>
 <p class="quote-context" id="quoteContext"></p>
+<p class="target-guide small" id="targetGuide" hidden></p>
+<div class="quote-tools"><button id="applyTarget" type="button" disabled>用建议价试算</button>
+<button id="copyQuote" type="button" disabled>复制报价</button><button id="saveQuote" type="button" disabled>保存方案</button></div>
+<p id="actionNote" class="status action-note" role="status"></p>
 </section>
+<details class="card" id="scenarios"><summary>已保存方案 <span id="scenarioCount"></span></summary>
+<p class="small">最多保存 8 个，留在当前浏览器。打开旧方案时，自动汇率会按最新值重新计算。</p>
+<div class="scenario-list" id="scenarioList"></div></details>
 <details class="card" id="breakdown" open><summary>费用明细</summary><dl>
 <div><dt id="salesLabel">折后成交价</dt><dd id="sales">—</dd></div>
+<div><dt id="targetLocalLabel">建议价折合当地币</dt><dd id="targetLocal">—</dd></div>
 <div id="commissionLine"><dt>类目佣金</dt><dd id="commissionOut">—</dd></div>
 <div id="fixedLine"><dt>低价单件费</dt><dd id="fixedOut">—</dd></div>
 <div><dt>卖家承担物流</dt><dd id="shippingOut">—</dd></div>
@@ -144,12 +172,13 @@ details.card summary{cursor:pointer;font-weight:750}details .grid{margin-top:14p
 <div><dt>额外税费及其它费用</dt><dd id="extraOut">—</dd></div>
 <div><dt>人民币净利润</dt><dd id="profitCny">—</dd></div></dl></details>
 <details class="card" id="sources"><summary>官方规则和来源</summary>
+<p class="small">2026-12-04 核对公开规则。账号费用以卖家后台为准。</p>
 <p class="small" id="ruleSummary"></p>
 <p class="small">公开跨境费率适用性应与店铺核对。墨西哥、智利、哥伦比亚适用类目费率，巴西公开 Classic 为 12.5%，Premium 为 16.5%。</p>
 <p class="small"><a href="https://mercadolibre.cn/store" target="_blank" rel="noopener">美客多中国入驻指南</a> · <a href="https://global-selling.mercadolibre.com/landing/shipping-solutions" target="_blank" rel="noopener">官方履约方案</a></p>
 <p class="small"><a href="https://global-selling.mercadolibre.com/landing/pricing" target="_blank" rel="noopener">跨境公开费率</a> · <a href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">平台计算器</a> · <a href="https://global-selling.mercadolibre.com/devsite/en_us/manage-shipments" target="_blank" rel="noopener">商品运费与计费重接口</a></p>
 <p class="small"><a href="https://global-selling.mercadolibre.com/learning-center/news/what-to-consider-for-each-shipping-method/" target="_blank" rel="noopener">墨西哥 Full 包裹限制</a> · <a href="https://vendedores.mercadolibre.com.mx/aprender/nota/peso-fisico-vs-volumetrico-calcula-el-costo-real-de-tu-envio-y-optimiza-tu-embalaje" target="_blank" rel="noopener">墨西哥体积重教学</a> · <a href="https://global-selling.mercadolibre.com/devsite/zh_cn/bu-chang" target="_blank" rel="noopener">复测与运费补差</a></p>
-<p class="small"><a href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">墨西哥类目扣点</a> · <a href="https://global-selling.mercadolibre.com/devsite/global-listing" target="_blank" rel="noopener">自发货净收益刊登规则</a> · <a href="https://global-selling.mercadolibre.com/devsite/zh_cn/quan-tuo-guan" target="_blank" rel="noopener">全托管净结算规则</a></p>
+<p class="small"><a href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">墨西哥类目扣点</a> · <a href="https://global-selling.mercadolibre.com/devsite/global-listing" target="_blank" rel="noopener">自发货净收益刊登规则</a> · <a href="https://global-selling.mercadolibre.com/devsite/zh_cn/quan-tuo-guan" target="_blank" rel="noopener">全托管净结算规则</a> · <a href="https://global-selling.mercadolibre.com/devsite/en_us/manage-promotions-gs" target="_blank" rel="noopener">促销后的净收益设置</a></p>
 </details>
 </aside>
 </main>
@@ -164,7 +193,10 @@ const rules = {
   AR: { currency:'ARS', directMin:13 },
   UY: { currency:'UYU' }
 };
-const usd = n => n == null ? '—' : new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
+const usdFormat = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const usd = n => Number.isFinite(n) ? usdFormat.format(n) : '—';
+const asLocal = (n, currency) => Number.isFinite(n) ?
+  new Intl.NumberFormat('zh-CN',{style:'currency',currency,currencyDisplay:'code'}).format(n) : '—';
 const ceiling = n => Math.ceil(n * 100 - 1e-9) / 100;
 const cents = n => Math.round(n * 100 + 1e-9) / 100;
 const text = (id,value) => { $(id).textContent = value; };
@@ -222,9 +254,10 @@ async function refreshRates(force = false, reconnect = false) {
   if (fxData && !reconnect) applyRates(force);
   if (fxRequest) return;
   const checkHosted = hostedRates && !fxKey &&
-    (!checkedHostedRates || Date.now() >= (fxData?.time_next_update_unix ?? 0) * 1000);
+    (!checkedHostedRates || (rateSource === 'account' ?
+      Date.now() >= (fxData?.time_next_update_unix ?? 0) * 1000 : Date.now() - lastAttempt >= 300000));
   if (!reconnect && !checkHosted && fxData && Date.now() < fxData.time_next_update_unix * 1000) return;
-  if (!reconnect && Date.now() - lastAttempt < (fxKey ? 60000 : 3600000)) return;
+  if (!reconnect && Date.now() - lastAttempt < (checkHosted ? 300000 : fxKey ? 60000 : 3600000)) return;
   lastAttempt = Date.now();
   const account = Boolean(fxKey);
   for (const id of ['useReference','connectRates','disconnectRates']) $(id).disabled = true;
@@ -284,13 +317,120 @@ async function refreshRates(force = false, reconnect = false) {
     for (const id of ['useReference','connectRates','disconnectRates']) $(id).disabled = false;
   }
 }
-function targetPrice(base, retained, discount, minimum, fixed, lowCeiling) {
-  const below = ceiling((base + fixed) / retained);
-  const required = lowCeiling == null ? below : Math.min(
-    below <= lowCeiling ? below : Infinity,
-    Math.max(ceiling(base / retained), cents(lowCeiling + .01))
-  );
-  return Math.max(.01, ceiling(minimum), ceiling(required / (1 - discount)));
+// Both fee bands use the same rounded checkout price as the forward calculation.
+function targetPrice(base, retained, discount, minimum, fixed, threshold, basis) {
+  if (!(retained > 0)) return null;
+  const factor = 1 - discount;
+  const firstListingCent = saleCent => Math.max(0, Math.ceil((saleCent - .5 - 1e-9) / factor));
+  const lower = Math.max(1, Math.round(ceiling(minimum) * 100));
+  const needed = fee => firstListingCent(Math.round(ceiling((base + fee) / retained) * 100));
+  if (threshold == null) return Math.max(lower,needed(fixed)) / 100;
+  const thresholdCent = Math.round(threshold * 100);
+  const firstHigh = basis === 'listing' ? thresholdCent + 1 : firstListingCent(thresholdCent + 1);
+  const low = Math.max(lower,needed(fixed));
+  const high = Math.max(lower,firstHigh,needed(0));
+  return Math.min(low < firstHigh ? low : Infinity,high) / 100;
+}
+const scenarioKey = 'meli-pricing-scenarios-v2';
+const draftKey = 'meli-pricing-drafts-v2';
+const fields = [...$('form').querySelectorAll('input:not([type=password]),select')];
+const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin']);
+function readSaved(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+function saveLocal(key,value) {
+  try { localStorage.setItem(key,JSON.stringify(value)); return true; } catch { return false; }
+}
+let scenarios = readSaved(scenarioKey,[]);
+let drafts = readSaved(draftKey,{});
+let quoteResult;
+const route = () => Object.fromEntries(['site','fulfillment','pricingBasis'].map(id=>[id,$(id).value]));
+const profileKey = (selected,selection) => [selected,selection.site,selection.fulfillment,selection.pricingBasis].join('|');
+function capture() {
+  return Object.fromEntries(fields.map(field=>[field.id,
+    (field.id in autoRate && field.value === autoRate[field.id]) ? '' : field.value]));
+}
+function restore(data) {
+  for (const field of fields) if (typeof data[field.id] === 'string') field.value = data[field.id];
+}
+function chooseMode(next) {
+  mode = next;
+  document.querySelectorAll('[data-mode]').forEach(button=>
+    button.setAttribute('aria-pressed',String(button.dataset.mode === mode)));
+}
+let activeRoute = route();
+function remember() {
+  const values = capture();
+  drafts[profileKey(mode,activeRoute)] = values;
+  saveLocal(draftKey,{...drafts,current:{mode,values}});
+}
+function switchProfile(next,selection) {
+  const current = capture();
+  const key = profileKey(mode,activeRoute);
+  // A select change fires after the browser has changed its value.
+  drafts[key] = {...current,...activeRoute};
+  const retained = Object.fromEntries(Object.entries(current).filter(([id])=>sharedFields.has(id)));
+  const previous = drafts[profileKey(next,selection)] ?? {};
+  $('form').reset();
+  restore({...retained,...Object.fromEntries(Object.entries(previous).filter(([id])=>!sharedFields.has(id))),...selection});
+  chooseMode(next);
+  activeRoute = route();
+  text('actionNote','');
+  applyRates();
+  update();
+  remember();
+}
+function renderScenarios() {
+  text('scenarioCount',scenarios.length ? '（' + scenarios.length + '）' : '');
+  const list = $('scenarioList');
+  list.replaceChildren();
+  for (const item of scenarios) {
+    const card = document.createElement('article');
+    card.className = 'scenario';
+    const heading = document.createElement('div');
+    heading.className = 'scenario-title';
+    heading.textContent = item.title;
+    const summary = document.createElement('p');
+    summary.className = 'small';
+    summary.textContent = item.summary;
+    const actions = document.createElement('div');
+    actions.className = 'inline';
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.textContent = '载入';
+    open.addEventListener('click',()=>{
+      remember();
+      $('form').reset();
+      restore(item.values);
+      chooseMode(item.mode);
+      activeRoute = route();
+      applyRates();
+      update();
+      remember();
+      text('actionNote','已载入方案。');
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = '删除';
+    remove.addEventListener('click',()=>{
+      scenarios = scenarios.filter(entry=>entry !== item);
+      saveLocal(scenarioKey,scenarios);
+      renderScenarios();
+    });
+    actions.append(open,remove);
+    card.append(heading,summary,actions);
+    list.append(card);
+  }
+}
+function clearCurrent() {
+  delete drafts[profileKey(mode,activeRoute)];
+  $('form').reset();
+  restore(activeRoute);
+  activeRoute = route();
+  text('actionNote','');
+  applyRates();
+  update();
+  remember();
 }
 function update() {
   const fullyManaged = mode === 'full';
@@ -303,37 +443,50 @@ function update() {
   const netAvailable = (crossBorder && logistics === 'direct') || mode === 'semi';
   const full = fullyManaged || (netAvailable && $('pricingBasis').value === 'net');
   hide('pricingBasisField',!netAvailable);
+  hide('publishedField',!fullyManaged);
   const mxFull = crossBorder && site === 'MX' && logistics === 'warehouse';
+  const autoStorage = mxFull && standard;
   const publishedMin = standard ? (logistics === 'direct' ? rule.directMin :
     logistics === 'warehouse' ? rule.warehouseMin : undefined) : undefined;
   hide('storageCard',!mxFull);
   hide('storageLine',!mxFull);
-  const storageRate = Number($('storageTier').value);
+  hide('storageTierField',!autoStorage);
+  const storageRate = autoStorage ? Number($('storageTier').value) : 0;
   hide('storageDaysField',!storageRate);
   const storageDays = storageRate > 0 ? number('storageDays') : 0;
   const storageExtra = mxFull ? number('storageExtra') : 0;
   const storage = !mxFull ? 0 : storageDays == null || storageExtra == null ?
     null : storageRate * storageDays + storageExtra;
   text('storageOut',usd(storage));
-  text('storageNote',storageRate && storageDays != null ?
+  text('storageNote',!autoStorage ? 'FTI 跨境VIP店请填后台实际仓储和处理费的单件分摊。' : storageRate && storageDays != null ?
     '预计日费合计 ' + usd(storageRate * storageDays) + '。库龄费、退仓及弃置按后台报价另行分摊。' :
     '选后台确认的尺寸档，日费计入利润。库龄费、退仓及弃置按后台预计总额折算到单件。');
-  const useTiers = !full && !fti && $('fixedMode').value === 'official';
-  const publicCommission = fti ? 'manual' : $('commissionMode').value;
+  const publicSchedule = standard && (logistics === 'direct' || (logistics === 'warehouse' && rule.warehouseMin));
+  const useTiers = !full && publicSchedule && $('fixedMode').value === 'official';
+  const marginMode = $('goalType').value === 'margin';
+  hide('goalAmountField',marginMode);
+  hide('goalMarginField',!marginMode);
+  hide('thresholdBasisField',!useTiers);
+  hide('publicFees',full || !publicSchedule || rule.fee == null);
+  const publicCommission = publicSchedule && site === 'BR' ? $('commissionMode').value : 'manual';
   const useLocal = $('currency').value === 'local';
+  const useCny = $('currency').value === 'CNY';
+  const feeBasis = $('thresholdBasis').value;
   hide('fees',full); hide('commissionLine',full); hide('fixedLine',full);
   hide('intlField',full); hide('minimumField',full);
   hide('commissionField',publicCommission !== 'manual');
   hide('fixedField',useTiers); hide('localField',!useTiers);
-  hide('commissionModeField',fti);
-  hide('fixedModeField',fti);
+  hide('commissionModeField',!publicSchedule || site !== 'BR');
+  hide('fixedModeField',!publicSchedule || rule.fee == null);
   hide('fulfillmentField',!crossBorder);
   text('commissionLabel',fti ? 'FTI 实际扣点 %（含减免）' : '类目扣点 %');
   text('priceLabel',full ? '当前净结算额 · USD' : '当前标价 · USD');
   text('targetLabel',full ? (fullyManaged ? '建议供货净结算额' : '建议卖家净结算额') : '建议活动前标价');
   text('salesLabel',full ? '平台净结算额' : '折后成交价');
   text('shippingLabel',full ? '净结算之外的物流费' : '卖家实付尾程 / 全程运费');
-  text('modeNote',full ? '填平台净收益。平台把适用佣金和运费加到买家售价；测算利润时只扣卖家额外承担的成本。' :
+  text('modeNote',full ? (fullyManaged ?
+    '全托管以 global_net_proceeds 核算。官网说明发布后该值只能下调，请先核算成本。' :
+    '按后台净收益核算。平台依据适用费用生成买家售价，已计入的佣金和运费无需重复扣除。') :
     mode === 'semi' ? '按成交价核算。后台只给净结算额时，可使用净结算模型。' :
       fti ? '工贸一体。填写 FTI 后台已含减免的实际扣点、单件费和物流报价。' :
       '按成交价核算。先选履约方式，再按站点和类目查询官方费用。');
@@ -352,7 +505,7 @@ function update() {
   text('officialNote',useTiers ? (rule.fee == null ?
     '当前站点未核实公开固定费，请选手填。' :
     '官网公开档：售价 ≤ ' + rule.threshold.toLocaleString() + ' ' + rule.currency +
-    ' 时，每件 ' + rule.fee + ' ' + rule.currency + '。本页按折后价判断，请核对店铺计费口径。') :
+    ' 时，每件 ' + rule.fee + ' ' + rule.currency + '。按后台选择用标价或折后成交价判断。') :
     publicCommission !== 'manual' && site !== 'BR' ? '此公开佣金选项只适用巴西站。' : '');
   const packageValues = ['grams','length','width','height'].map(number);
   const complete = packageValues.every(n => n != null);
@@ -377,35 +530,57 @@ function update() {
     ' 官网墨西哥 Full 说明中，订单达到 MXN 299 时由卖家承担运费，适用信誉折扣。' : ''));
 
   const fx = number('fx'), local = number('local'), buy = number('cost'), inbound = number('inbound');
-  const quote = number('shipping'), price = number('price'), goal = number('goal');
+  const quote = number('shipping'), price = number('price');
+  const goal = number(marginMode ? 'goalMargin' : 'goal');
   const other = number('other'), withholding = number('withholding'), intl = full ? 0 : number('intl');
   const extra = other == null || withholding == null || storage == null ? null : other + withholding + storage;
   const variable = number('variable'), accountMin = full ? 0 : number('minimum');
-  const minimum = accountMin == null ? null : Math.max(accountMin,publishedMin ?? 0);
+  const minimum = accountMin == null ? null : Math.max(accountMin,full ? 0 : publishedMin ?? 0);
   const discount = full ? 0 : number('discount');
   const commission = full ? 0 : publicCommission === 'manual' ? number('commission') :
     site === 'BR' ? (publicCommission === 'Classic' ? 12.5 : 16.5) : null;
   const fixed = full ? 0 : useTiers ? (local && rule.fee != null ? rule.fee / local : null) : number('fixed');
   const lowCeiling = useTiers && fixed != null ? Math.floor(rule.threshold / local * 100 + 1e-9) / 100 : null;
-  const shipping = quote == null || (useLocal && !local) || intl == null ? null : quote / (useLocal ? local : 1) + intl;
+  const quoteFx = useLocal ? local : useCny ? fx : 1;
+  const shipping = quote == null || !quoteFx || intl == null ? null : quote / quoteFx + intl;
   const cost = fx && buy != null && inbound != null ? (buy + inbound) / fx : null;
   const retained = commission != null && variable != null ? 1 - (commission + variable) / 100 : 0;
   const ready = [shipping,cost,extra,fixed,discount].every(n => n != null) && retained > 0;
-  const sales = price == null || discount == null ? null : cents(price * (1 - discount / 100));
-  const actualFixed = ready && sales != null ? (lowCeiling != null && sales > lowCeiling ? 0 : fixed) : null;
-  const profit = actualFixed == null ? null : sales * retained - actualFixed - shipping - cost - extra;
+  const listPrice = price == null ? null : cents(price);
+  const sales = listPrice == null || discount == null ? null : cents(listPrice * (1 - discount / 100));
+  const feeAtPrice = (listing,sale) => fixed == null || sale == null ? null :
+    lowCeiling != null && (feeBasis === 'listing' ? listing : sale) > lowCeiling ? 0 : fixed;
+  const actualFixed = feeAtPrice(listPrice,sales);
+  const profit = !ready || actualFixed == null ? null : sales * retained - actualFixed - shipping - cost - extra;
+  const base = shipping + cost + extra;
   const target = ready && goal != null && minimum != null ?
-    targetPrice(shipping + cost + extra + goal, retained, discount / 100, minimum, fixed, lowCeiling) : null;
+    targetPrice(base + (marginMode ? 0 : goal), retained - (marginMode ? goal / 100 : 0),
+      discount / 100, minimum, fixed, lowCeiling, feeBasis) : null;
   const breakEven = ready && minimum != null ?
-    targetPrice(shipping + cost + extra, retained, discount / 100, minimum, fixed, lowCeiling) : null;
+    targetPrice(base, retained, discount / 100, minimum, fixed, lowCeiling, feeBasis) : null;
+  const targetSales = target == null ? null : cents(target * (1 - discount / 100));
+  const targetProfit = targetSales == null ? null :
+    targetSales * retained - feeAtPrice(target,targetSales) - base;
   text('target',usd(target)); text('profit',usd(profit));
   text('breakEvenLabel',full ? '保本净结算额' : '保本标价');
   text('breakEven',usd(breakEven));
   text('mainShipping',usd(shipping));
+  text('targetLocalLabel',full ? '建议净收益折合当地币' : '建议标价折合当地币');
+  text('targetLocal',asLocal(target != null && local ? target * local : null,rule.currency));
+  hide('targetGuide',target == null);
+  const targetMargin = targetSales > 0 ? (targetProfit / targetSales * 100).toFixed(1) + '%' : '—';
+  text('targetGuide',target == null ? '' :
+    (full ? '目标净收益 ' : '预计折后成交价 ') + usd(targetSales) + ' · 达标利润 ' +
+    usd(targetProfit) + ' · 利润率 ' + targetMargin);
+  for (const id of ['applyTarget','copyQuote','saveQuote']) $(id).disabled = target == null;
   const modeLabel = document.querySelector('[data-mode="' + mode + '"]').textContent;
   const siteLabel = $('site').selectedOptions[0].textContent;
   const deliveryLabel = crossBorder ? ' · ' + $('fulfillment').selectedOptions[0].textContent : '';
-  text('quoteContext',modeLabel + ' · ' + siteLabel + deliveryLabel);
+  const context = modeLabel + ' · ' + siteLabel + deliveryLabel;
+  const summary = (full ? '净收益报价 ' : '建议标价 ') + usd(target) +
+    ' · 保本 ' + usd(breakEven) + ' · 目标价净利 ' + usd(targetProfit);
+  quoteResult = target == null ? null : {target,summary,context};
+  text('quoteContext',context);
   $('profit').classList.toggle('negative',profit != null && profit < 0);
   text('margin',profit == null || !sales ? '—' : (profit / sales * 100).toFixed(1) + '%');
   text('sales',usd(sales)); text('fixedOut',usd(actualFixed));
@@ -425,52 +600,89 @@ function update() {
   if (commission == null) missing.push('类目扣点');
   if (fixed == null) missing.push('单件费口径');
   if (shipping == null) missing.push('运费报价与币种汇率');
-  if (!missing.length && target == null) missing.push('目标利润或其它费率');
+  if (!missing.length && target == null) missing.push(marginMode && goal != null && retained <= goal / 100 ?
+    '目标利润率过高，请降低目标或费率' : '目标利润或其它费率');
   text('status',missing.length ? '待补充：' + missing.join('、') :
-    full ? '' : (publishedMin ? '公开最低刊登价 ' + usd(publishedMin) + '。' : '') +
+    fullyManaged && $('published').value === 'live' && (listPrice == null || target > listPrice) ?
+      (listPrice == null ? '请输入已刊登的净收益额以比较。' :
+        '目标净收益高于已刊登金额。按全托管官网规则，发布后只能下调。') :
+    full ? '利润率按卖家净结算额计算。' :
+    (listPrice != null && listPrice < minimum ? '当前标价低于适用最低价 ' + usd(minimum) + '。' :
+      publishedMin ? '公开最低刊登价 ' + usd(publishedMin) + '。' : '') +
     '请用建议售价重新核对官方运费，跨档时更新后再算。');
-}
-function setMode(next) {
-  if (mode !== next) {
-    for (const id of ['price','shipping','commission','fixed','bill']) $(id).value = '';
-    for (const id of ['commissionMode','fixedMode','fulfillment','currency','pricingBasis','storageTier']) $(id).selectedIndex = 0;
-    for (const id of ['discount','intl','minimum','withholding','storageDays','storageExtra']) $(id).value = '0';
-  }
-  mode = next;
-  document.querySelectorAll('[data-mode]').forEach(button => {
-    button.setAttribute('aria-pressed',String(button.dataset.mode === mode));
-  });
-  update();
 }
 $('form').addEventListener('submit',event=>event.preventDefault());
 $('form').addEventListener('input',event=>{
-  if (event.target.id === 'pricingBasis') {
-    for (const id of ['price','shipping']) $(id).value = '';
-  }
-  if (event.target.id === 'site' || event.target.id === 'fulfillment') {
-    for (const id of ['shipping','commission','fixed','bill']) $(id).value = '';
-    if (event.target.id === 'site') {
-      $('local').value = '';
-      applyRates();
-    }
-    $('minimum').value = '0';
-    $('pricingBasis').selectedIndex = 0;
-    $('storageTier').selectedIndex = 0;
-    $('storageDays').value = '0';
-    $('storageExtra').value = '0';
+  if (event.target.type === 'password') return;
+  const id = event.target.id;
+  if (['site','fulfillment','pricingBasis'].includes(id)) {
+    const selection = route();
+    if (id === 'fulfillment' && selection.fulfillment !== 'direct') selection.pricingBasis = 'gross';
+    switchProfile(mode,selection);
+    return;
   }
   update();
+  remember();
 });
-document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click',()=>setMode(button.dataset.mode)));
+document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click',()=>{
+  const next = button.dataset.mode;
+  if (next !== mode) switchProfile(next,{site:$('site').value,fulfillment:'direct',pricingBasis:'gross'});
+}));
+$('publicFees').addEventListener('click',()=>{
+  $('fixedMode').value = 'official';
+  if ($('site').value === 'BR' && $('commissionMode').value === 'manual') $('commissionMode').value = 'Classic';
+  update();
+  remember();
+});
+$('noShipping').addEventListener('click',()=>{
+  $('shipping').value = '0';
+  update();
+  remember();
+});
 $('demo').addEventListener('click',()=>{
+  remember();
   $('form').reset();
-  setMode('standard');
+  chooseMode('standard');
+  activeRoute = route();
   const sample = {fx:7,local:18.5,cost:14,inbound:2.5,price:5.45,goal:2,commission:15.5,fixed:0,discount:5,shipping:1.1};
   Object.entries(sample).forEach(([id,value])=>{ $(id).value=value; });
   update();
   text('modeNote','附件演示数据。实单请换成平台报价和店铺实际扣点。');
 });
-$('clearForm').addEventListener('click',()=>{ $('form').reset(); setMode('standard'); applyRates(); });
+$('clearForm').addEventListener('click',clearCurrent);
+$('applyTarget').addEventListener('click',()=>{
+  if (!quoteResult) return;
+  $('price').value = quoteResult.target.toFixed(2);
+  update();
+  remember();
+  text('actionNote','已用建议价更新当前测算。');
+});
+$('copyQuote').addEventListener('click',async ()=>{
+  if (!quoteResult) return;
+  const title = $('sku').value.trim();
+  try {
+    await navigator.clipboard.writeText([title,quoteResult.context,quoteResult.summary].filter(Boolean).join('\n'));
+    text('actionNote','报价已复制。');
+  } catch {
+    text('actionNote','浏览器未开放剪贴板，请手动复制报价。');
+  }
+});
+$('saveQuote').addEventListener('click',()=>{
+  if (!quoteResult) return;
+  if (scenarios.length >= 8) {
+    $('scenarios').open = true;
+    text('actionNote','已保存 8 个方案，请先删除不需要的方案。');
+    return;
+  }
+  scenarios.unshift({
+    title:$('sku').value.trim() || quoteResult.context,
+    mode, values:capture(), summary:quoteResult.summary
+  });
+  const saved = saveLocal(scenarioKey,scenarios);
+  renderScenarios();
+  $('scenarios').open = true;
+  text('actionNote',saved ? '方案已写入此浏览器。' : '方案已保存至当前页面，关闭后会丢失。');
+});
 $('useReference').addEventListener('click',()=>refreshRates(true));
 window.addEventListener('online',()=>refreshRates());
 $('connectRates').addEventListener('click',()=>{
@@ -500,6 +712,13 @@ document.querySelectorAll('.rail nav a').forEach(link => link.addEventListener('
 }));
 if (hostedRates) $('fxKeyInput').closest('details').hidden = true;
 if (matchMedia('(max-width:850px)').matches) $('breakdown').open = false;
+const lastDraft = drafts.current;
+if (lastDraft && ['standard','fti','semi','full'].includes(lastDraft.mode) && lastDraft.values) {
+  restore(lastDraft.values);
+  chooseMode(lastDraft.mode);
+  activeRoute = route();
+}
+renderScenarios();
 update();
 refreshRates();
 </script></body></html>
