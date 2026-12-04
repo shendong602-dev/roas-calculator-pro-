@@ -537,13 +537,6 @@ html.dark .advice-box.danger { color: #fecaca; }
 
 .ad-impact [data-outcome="loss"] { color: var(--danger); }
 .ad-impact [data-outcome="gain"] { color: var(--success); }
-.ad-impact-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8125rem; color: var(--text); }
-.ad-impact-legend span:first-child { color: #1558d6; }
-.ad-impact-legend span:nth-child(2) { color: #8a5200; }
-.dark .ad-impact-legend span:first-child { color: #58ccff; }
-.dark .ad-impact-legend span:nth-child(2) { color: #ffcb67; }
-#trendChart { display: block; width: 100%; height: 190px; margin-top: 5px; }
-.ad-impact-axes { display: flex; justify-content: space-between; gap: 8px; }
 #adScenarioResult { font-weight: 700; }
 
 .ad-impact[hidden] { display: none; }
@@ -556,9 +549,6 @@ html.dark .advice-box.danger { color: #fecaca; }
 .ad-inline-control .meter-copy { font-size: .8125rem; }
 .ad-impact .slider-wrap { min-height: 34px; }
 .ad-inline-outcome { font-size: .875rem; }
-.ad-impact details { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 8px; }
-.ad-impact summary { cursor: pointer; font-size: .875rem; width: fit-content; padding: 5px 0; }
-.ad-impact-legend { margin-top: 6px; }
 
 .header-actions { align-items: center; gap: 10px; }
 .meter-contact {
@@ -825,21 +815,15 @@ html.dark .advice-box.danger { color: #fecaca; }
         </div>
         <section class="meter-module ad-impact form-group full" id="adImpact" aria-labelledby="adImpactHeading">
           <div class="ad-inline-heading">
-            <strong id="adImpactHeading">广告费试算</strong>
+            <strong id="adImpactHeading">调整每单广告费</strong>
             <span>每单保本上限 <b id="trendLimit">—</b></span>
           </div>
           <div class="ad-inline-control">
-            <label for="adScenario">试算广告费 <strong id="adScenarioValue">—</strong></label>
-            <button class="meter-copy" id="adScenarioReset" type="button">恢复当前广告费</button>
+            <label for="adScenario">每单广告费 <strong id="adScenarioValue">—</strong></label>
+
           </div>
           <div class="slider-wrap"><input id="adScenario" type="range" min="0" max="10" step="0.01" value="0"></div>
-          <div class="ad-inline-outcome"><strong id="adScenarioResult">—</strong><span>试算不改动上方广告费</span></div>
-          <details id="adTrendDetails">
-            <summary>查看利润曲线</summary>
-            <div class="ad-impact-legend"><span>● 当前投放</span><span>◆ 保本点</span><span>○ 试算</span></div>
-            <canvas id="trendChart" aria-label="广告投入与单件净利润关系图" role="img"></canvas>
-            <div class="ad-impact-axes"><span>纵轴：净利润（元/单）</span><span>横轴：广告费（元/单）</span></div>
-          </details>
+          <div class="ad-inline-outcome"><strong id="adScenarioResult">—</strong><span>滑杆和上方金额同步</span></div>
         </section>
         <div class="form-group">
           <label class="form-label">优惠券/满减（元）</label>
@@ -1781,121 +1765,26 @@ let lastCalc = null; // 保存最近一次完整计算结果，供生图用
 
 /* ============ 主计算 ============ */
 /* ============ 广告投入利润试算 ============ */
-const trendCanvas = $("trendChart");
 const adScenario = $("adScenario");
-let trendState = null;
-let trendFrame = null;
-
-function updateTrendScenario() {
-  if (!trendState) return;
-  const spend = Number(adScenario.value);
-  const profit = trendState.gross - spend;
-  $("adScenarioValue").textContent = "¥" + spend.toFixed(2);
-  $("adScenarioResult").textContent = profit < -0.005 ? "预计每单亏 ¥" + (-profit).toFixed(2)
-    : profit > 0.005 ? "预计每单赚 ¥" + profit.toFixed(2) : "预计每单保本";
-  $("adScenarioResult").dataset.outcome = profit < -0.005 ? "loss" : "gain";
-  scheduleTrendPaint();
+function updateAdScenario(gross, ad, live) {
+  if (!live) adScenario.max = String(Math.max(10, Math.ceil(Math.max(ad,gross,0) * 1.25 / 5) * 5));
+  adScenario.value = String(ad);
+  const profit = Number((gross-ad).toFixed(2));
+  $("trendLimit").textContent = gross >= 0 ? "¥" + gross.toFixed(2) : "无保本点";
+  $("adScenarioValue").textContent = "¥" + ad.toFixed(2);
+  $("adScenarioResult").textContent = profit < 0 ? "预计每单亏 ¥" + (-profit).toFixed(2)
+    : profit > 0 ? "预计每单赚 ¥" + profit.toFixed(2) : "预计每单保本";
+  $("adScenarioResult").dataset.outcome = profit < 0 ? "loss" : "gain";
 }
-
-function scheduleTrendPaint() {
-  if (trendFrame !== null) return;
-  trendFrame = requestAnimationFrame(() => {
-    trendFrame = null;
-    paintTrend();
-  });
-}
-
-function drawTrendChart(gross, ad) {
-  $("adImpact").hidden = curPlatform === "xy";
-  const feasible = gross >= 0;
-  const range = Math.max(10, Math.ceil(Math.max(ad, gross, 0) * 1.25 / 5) * 5);
-  const followCurrent = !trendState || Number(adScenario.value) === trendState.ad;
-  const trial = followCurrent ? ad : Number(adScenario.value);
-  trendState = { gross, ad, range, feasible };
-  $("trendLimit").textContent = feasible ? "¥" + gross.toFixed(2) : "无保本点";
-  adScenario.max = String(range);
-  adScenario.value = String(Math.min(range, Math.max(0, trial)));
-  updateTrendScenario();
-}
-
-function paintTrend() {
-  const w = trendCanvas.clientWidth, h = trendCanvas.clientHeight;
-  if (!trendState || w < 80 || h < 80) return;
-  const scale = Math.min(devicePixelRatio || 1, 2);
-  trendCanvas.width = Math.round(w * scale);
-  trendCanvas.height = Math.round(h * scale);
-  const ctx = trendCanvas.getContext("2d");
-  if (!ctx) return;
-  ctx.scale(scale, scale);
-  const { gross, ad, range, feasible } = trendState;
-  const left = 49, right = w - 18, top = 12, bottom = h - 32;
-  const high = Math.max(gross, 0) + range * .09;
-  const low = Math.min(gross - range, 0) - range * .09;
-  const x = spend => left + (right - left) * spend / range;
-  const y = profit => top + (bottom - top) * (high - profit) / (high - low);
-  const zero = y(0);
-  const dark = document.documentElement.classList.contains("dark");
-  ctx.fillStyle = dark ? "#a7b9d0" : "#465a73";
-  ctx.font = "12px system-ui";
-  ctx.textAlign = "right";
-  ctx.fillText("0", left - 6, zero + 4);
-  if (Math.abs(y(gross) - zero) > 20) ctx.fillText(gross.toFixed(0), left - 6, y(gross) + 4);
-  if (Math.abs(y(gross - range) - zero) > 20) ctx.fillText((gross - range).toFixed(0), left - 6, y(gross - range) + 4);
-  ctx.strokeStyle = dark ? "#8198b6" : "#71849c";
-  ctx.setLineDash([4, 4]);
-  ctx.beginPath(); ctx.moveTo(left, zero); ctx.lineTo(right, zero); ctx.stroke();
-  ctx.setLineDash([]);
-  const drawSegment = (from, to, color) => {
-    if (to <= from) return;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(x(from), y(gross - from));
-    ctx.lineTo(x(to), y(gross - to));
-    ctx.stroke();
-  };
-  const crossover = Math.max(0, Math.min(range, gross));
-  drawSegment(0, crossover, dark ? "#54dba2" : "#00865b");
-  drawSegment(crossover, range, dark ? "#ff8295" : "#d82453");
-  ctx.textAlign = "center";
-  for (const v of [0, range / 2, range]) {
-    if (v === 0) ctx.textAlign = "left";
-    else if (v === range) ctx.textAlign = "right";
-    else ctx.textAlign = "center";
-    ctx.fillText("¥" + v, x(v), h - 9);
-  }
-  function line(start, end, color) {
-    if (end <= start) return;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(x(start), y(gross - start)); ctx.lineTo(x(end), y(gross - end)); ctx.stroke();
-  }
-  const split = Math.max(0, gross);
-  line(0, split, dark ? "#34d399" : "#087f65");
-  line(split, range, dark ? "#fb7185" : "#dc3152");
-  if (feasible) {
-    ctx.fillStyle = dark ? "#ffcb67" : "#a76200";
-    ctx.beginPath(); ctx.moveTo(x(gross), zero - 6); ctx.lineTo(x(gross) + 6, zero);
-    ctx.lineTo(x(gross), zero + 6); ctx.lineTo(x(gross) - 6, zero); ctx.closePath(); ctx.fill();
-  }
-  const trial = Number(adScenario.value);
-  ctx.strokeStyle = dark ? "#dbeafe" : "#384e7e";
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(x(trial), y(gross - trial), 6, 0, 2 * Math.PI); ctx.stroke();
-  ctx.fillStyle = dark ? "#58ccff" : "#1558d6";
-  ctx.beginPath(); ctx.arc(x(ad), y(gross - ad), 4, 0, 2 * Math.PI); ctx.fill();
-}
-adScenario.addEventListener("input", updateTrendScenario);
-$("adScenarioReset").addEventListener("click", () => {
-  if (!trendState) return;
-  adScenario.value = String(trendState.ad);
-  updateTrendScenario();
+adScenario.addEventListener("input", () => {
+  adInput.value = adScenario.value;
+  calcSingle(true);
 });
-$("adTrendDetails").addEventListener("toggle", () => {
-  if ($("adTrendDetails").open) scheduleTrendPaint();
+adScenario.addEventListener("change", () => {
+  adInput.value = adScenario.value;
+  calcSingle();
+  saveParams();
 });
-if (typeof ResizeObserver === "function") new ResizeObserver(scheduleTrendPaint).observe(trendCanvas);
-else window.addEventListener("resize", scheduleTrendPaint);
 
 function calcSingle(preview = false) {
   const live = preview === true;
@@ -2015,6 +1904,8 @@ function calcSingle(preview = false) {
     $("risk" + id + "Roas").textContent = !ready ? "—"
       : result.gross > 0 && netAfterQkRef > 0 ? (netAfterQkRef / result.gross).toFixed(2) : "无保本点";
   }
+  $("adImpact").hidden = curPlatform === "xy";
+  updateAdScenario(grossProfit, ad, live);
   if (live) return;
 
   const totalCostForBar = totalCostNoAd + ad;
@@ -2112,7 +2003,6 @@ function calcSingle(preview = false) {
   $("adviseBox").dataset.outcome = level;
   $("adviseBox").innerHTML = smartHtml + `<div class="advice-box ${level}">${adviseHtml}</div>`;
 
-  drawTrendChart(grossProfit, ad);
   calcBid();
   calcPromo();
   // 历史记录防抖：1.5 秒内连续输入只记一次
@@ -2562,7 +2452,6 @@ function doReset() {
   for (const id of Object.values(calculationFields).flat()) $(id).value = "";
   $("planSummary").textContent = "";
   $("csvFile").value = "";
-  trendState = null;
   calcBid(); calcTarget(); calcPlan(); calcCompare();
   clearTimeout(window._autoSaveTimer);
   saveParams();
