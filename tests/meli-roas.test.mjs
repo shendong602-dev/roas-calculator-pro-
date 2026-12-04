@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const html = fs.readFileSync(new URL('../mercado-libre/index.html', import.meta.url), 'utf8');
+
+// 1. Verify full main <script> parses without syntax errors
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+assert.equal(scripts.length, 1, 'Expected exactly one executable <script> block');
+new vm.Script(scripts[0], { filename: 'mercado-libre/index.html' });
+
+// 2. Extract exact MeliCalcEngine from production HTML
+const engineMatch = scripts[0].match(/\/\* MELI_ENGINE_START \*\/([\s\S]*?)\/\* MELI_ENGINE_END \*\//);
+assert.ok(engineMatch, 'MeliCalcEngine markers must exist in mercado-libre/index.html');
+const ctx = {};
+vm.runInNewContext(engineMatch[1] + '\nthis.MeliCalcEngine = MeliCalcEngine;', ctx);
+const E = ctx.MeliCalcEngine;
+
+const near = (a, b, eps = 1e-4, msg = '') => {
+  assert.ok(Math.abs(a - b) <= eps, `${msg}: expected ${a} ≈ ${b} (diff ${Math.abs(a - b)})`);
+};
+
+// Test 1: Multi-site rules differentiation (MX, BR, CL, CO, AR, UY)
+assert.equal(E.SITE_RULES.MX.currency, 'MXN');
+assert.equal(E.SITE_RULES.MX.threshold, 299);
+assert.equal(E.SITE_RULES.MX.fee, 33);
+assert.equal(E.SITE_RULES.BR.currency, 'BRL');
+assert.equal(E.SITE_RULES.BR.threshold, 79);
+assert.equal(E.SITE_RULES.BR.fee, 9.6);
+assert.equal(E.SITE_RULES.BR.classicRate, 12.5);
+assert.equal(E.SITE_RULES.BR.premiumRate, 16.5);
+assert.equal(E.SITE_RULES.CL.currency, 'CLP');
+assert.equal(E.SITE_RULES.CL.threshold, 15650);
+assert.equal(E.SITE_RULES.CL.fee, 1650);
+assert.equal(E.SITE_RULES.CO.currency, 'COP');
+assert.equal(E.SITE_RULES.CO.threshold, 60000);
+assert.equal(E.SITE_RULES.CO.fee, 7200);
+assert.equal(E.SITE_RULES.AR.directMin, 13);
+assert.equal(E.SITE_RULES.AR.fee, undefined);
+assert.equal(E.SITE_RULES.UY.currency, 'UYU');
+assert.equal(E.SITE_RULES.UY.fee, undefined);
+
+// Test 2: Unit Economics & Break-even ROAS / ACOS (Mexico Standard example)
+// Sale price = 24.90 * 0.95 = 23.66 USD
+// Cost = (45 + 5) / 7.15 = 6.993007 USD
+// Commission 16% = 3.7856 USD, Fixed = 0, Shipping = 4.80, Tax = 0, Other = 0
+const unitMX = E.computeUnitEconomics({
+  salePrice: 23.66,
+  costUsd: 50 / 7.15,
+  commissionPct: 16,
+  fixedFeeUsd: 0,
+  shippingUsd: 4.8,
+  storageUsd: 0,
+  taxRatePct: 0,
+  withholdingUsd: 0,
+  otherFixedUsd: 0,
+  nonAdVarPct: 0,
+  goalType: 'amount',
+  goalValue: 4
+});
+const expectedPreAdProfit = 23.66 - (50 / 7.15) - (23.66 * 0.16) - 4.8;
+near(unitMX.preAdProfit, expectedPreAdProfit, 1e-6, 'MX preAdProfit');
+near(unitMX.preAdMargin, expectedPreAdProfit / 23.66, 1e-6, 'MX preAdMargin');
+near(unitMX.breakEvenAcos, (expectedPreAdProfit / 23.66) * 100, 1e-4, 'MX BE ACOS');
+near(unitMX.breakEvenRoas, 23.66 / expectedPreAdProfit, 1e-4, 'MX BE ROAS');
+near(unitMX.breakEvenRoas * (unitMX.breakEvenAcos / 100), 1, 1e-6, 'BE_ROAS * BE_ACOS = 1');
+near(unitMX.allowableAdPerUnit, expectedPreAdProfit - 4, 1e-6, 'Allowable ad/unit');
+near(unitMX.targetRoas, 23.66 / (expectedPreAdProfit - 4), 1e-4, 'Target ROAS');
+
+// Test 3: Tax Rate % + Withholding USD accuracy
+const unitTax = E.computeUnitEconomics({
+  salePrice: 100,
+  costUsd: 30,
+  commissionPct: 15,
+  fixedFeeUsd: 2,
+  shippingUsd: 10,
+  storageUsd: 1,
+  taxRatePct: 16,
+  withholdingUsd: 2,
+  otherFixedUsd: 1,
+  nonAdVarPct: 3,
+  goalType: 'margin',
+  goalValue: 10
+});
+// Total cost = 30 + 15 + 2 + 10 + 1 + (16 + 2) + (1 + 3) = 80 -> preAdProfit = 20, margin = 20%
+near(unitTax.taxTotalUsd, 18, 1e-6, 'Tax total');
+near(unitTax.preAdProfit, 20, 1e-6, 'Pre-ad profit with tax');
+near(unitTax.breakEvenAcos, 20, 1e-6, 'BE ACOS 20%');
+near(unitTax.breakEvenRoas, 5, 1e-6, 'BE ROAS 5.0');
+near(unitTax.targetAcos, 10, 1e-6, 'Target ACOS 10% for 10% target margin');
+near(unitTax.targetRoas, 10, 1e-6, 'Target ROAS 10.0 for 10% target margin');
+
+// Test 4: Ad Metrics (Budget mode, 50% ad share, CPC/CVR funnel)
+const adBudget = E.computeAdMetrics(unitTax, {
+  mode: 'budget',
+  adSpend: 200,
+  adRoas: 5,
+  adSharePct: 50,
+  cpc: 0.25,
+  cvr: 5
+});
+// adSales = 1000, totalSales = 2000, organicSales = 1000
+// ACOS = 20%, TACOS = 10%, totalOrders = 20, adOrders = 10
+// totalCampaignProfit = 20 * 20 - 200 = 200 (10% blended net margin!)
+near(adBudget.adSales, 1000, 1e-6, 'Ad sales');
+near(adBudget.totalSales, 2000, 1e-6, 'Total sales');
+near(adBudget.organicSales, 1000, 1e-6, 'Organic sales');
+near(adBudget.acos, 20, 1e-6, 'ACOS');
+near(adBudget.tacos, 10, 1e-6, 'TACOS');
+near(adBudget.beRoasAdOnly, 5, 1e-6, 'Ad-only BE ROAS');
+near(adBudget.beRoasBlended, 2.5, 1e-6, 'Blended BE ROAS (50% share)');
+near(adBudget.totalCampaignProfit, 200, 1e-6, 'Campaign total profit');
+near(adBudget.postAdUnitProfitAdOnly, 0, 1e-6, 'Ad-only unit profit at BE ROAS');
+near(adBudget.postAdUnitProfitBlended, 10, 1e-6, 'Blended unit profit');
+near(adBudget.funnelCpa, 5, 1e-6, 'Funnel CPA = 0.25 / 0.05');
+near(adBudget.funnelRoas, 20, 1e-6, 'Funnel ROAS = 100 / 5');
+assert.equal(adBudget.health, 'good');
+
+// Test 5: Actual Mode identity check
+const adActual = E.computeAdMetrics(unitTax, {
+  mode: 'actual',
+  adSpend: 250,
+  adSales: 1000,
+  adSharePct: 100
+});
+near(adActual.roas, 4, 1e-6, 'Actual ROAS');
+near(adActual.acos, 25, 1e-6, 'Actual ACOS');
+near(adActual.tacos, 25, 1e-6, 'Actual TACOS');
+near(adActual.totalCampaignProfit, -50, 1e-6, 'Loss when ROAS < BE_ROAS');
+assert.equal(adActual.health, 'bad');
+
+// Test 6: Reverse Target Profit Solver (feasible & infeasible)
+const revOk = E.reverseSolveBudget(unitTax, adBudget, 1000);
+assert.equal(revOk.feasible, true);
+near(revOk.netMarginPct, 10, 1e-6, 'Reverse net margin');
+near(revOk.reqTotalSales, 10000, 1e-6, 'Required total sales');
+near(revOk.reqAdSales, 5000, 1e-6, 'Required ad sales');
+near(revOk.reqBudget, 1000, 1e-6, 'Required ad budget');
+assert.equal(revOk.reqUnits, 100);
+
+const revFail = E.reverseSolveBudget(unitTax, adActual, 1000);
+assert.equal(revFail.feasible, false);
+
+// Test 7: Budget Simulation & ROAS Scenario Simulation
+const simB = E.simulateBudgets(unitTax, adBudget);
+assert.equal(simB.length, 5);
+near(simB[0].totalProfit, 100, 1e-6, '0.5x budget profit');
+near(simB[2].totalProfit, 200, 1e-6, '1.0x budget profit');
+near(simB[4].totalProfit, 400, 1e-6, '2.0x budget profit');
+
+const simR = E.simulateRoasScenarios(unitTax, adBudget);
+assert.equal(simR.length, 5);
+// Index 1 is 综合盈亏平衡 -> totalProfit must be exactly 0!
+near(simR[1].totalProfit, 0, 1e-6, 'Break-even ROAS scenario must yield $0 profit');
+assert.ok(simR[0].totalProfit < 0, 'Below break-even scenario must be negative');
+assert.ok(simR[4].totalProfit > simR[2].totalProfit, 'Optimized ROAS scenario must beat current');
+
+// Test 8: Negative pre-ad margin guardrail
+const unitLoss = E.computeUnitEconomics({ salePrice: 10, costUsd: 9, commissionPct: 16, shippingUsd: 2 });
+assert.equal(unitLoss.breakEvenRoas, null);
+assert.equal(unitLoss.breakEvenAcos, null);
+const adLoss = E.computeAdMetrics(unitLoss, { mode: 'budget', adSpend: 50, adRoas: 5, adSharePct: 100 });
+assert.equal(adLoss.health, 'bad');
+
+console.log('ALL 8 TEST SUITES PASSED (100% deterministic formulas verified).');
