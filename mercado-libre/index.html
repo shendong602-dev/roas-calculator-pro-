@@ -1813,7 +1813,8 @@ function categoryInfo(){
 function showCategory(){
   hide('ftiBar', mode !== 'fti');
   const selected=$('catPick').value, rootVal=$('catRootFilter')?.value||'', found=categoryInfo();
-  text('catStatus',found?$('catPlan').value+' · 平台佣金 '+found.rate+'% · '+found.label+'。已自动带入本次测算。':
+  const arPremNote = ($('site').value === 'AR' && $('catPlan').value === 'Premium' && mode === 'standard') ? '（注：阿根廷跨境公开表通常仅提供 Classic，Premium 请以卖家后台为准）' : '';
+  text('catStatus',found?$('catPlan').value+' · 平台佣金 '+found.rate+'% · '+found.label+'。已自动带入本次测算。'+arPremNote:
     (selected||rootVal)?(catBusy===catKey()?'正在查询该站点的官网公开扣点…':'暂未匹配到该细类费率，可手动输入并记住后台扣点。'):'选择官方大类、搜索关键词或点击「官网智能预测类目」，选完自动显示对应店铺与站点的平台佣金。');
   $('catSave').disabled=!selected||number('catOverride')==null;
   $('catForget').disabled=!selected||!Object.hasOwn(catLibrary,catKey());
@@ -2242,7 +2243,9 @@ function update() {
     '按后台净收益核算。平台依据适用费用生成买家售价，已计入的佣金和运费无需重复扣除。') :
     mode === 'local' ? '本土店模式：适用当地站点本土经典/优质刊登佣金与本地物流/税费规则。' : mode === 'semi' ? '按成交价核算。后台只给净结算额时，可使用净结算模型。' :
       fti ? '工贸一体。填写 FTI 后台已含减免的实际扣点、单件费和物流报价。' :
-      '按成交价核算。先选履约方式，再按站点和类目查询官方费用。');
+      (logistics === 'warehouse' && !rule.warehouseMin
+        ? '提示：按美客多 Global Selling 公开规则，跨境官方海外仓（Full）目前仅开放墨西哥（MX）与智利（CL）；' + rule.name + '站跨境店通常走自发货（IDS），请核对店铺权限。'
+        : '按成交价核算。先选履约方式，再按站点和类目查询官方费用。'));
   text('localOption',rule.currency + ' · 站点币种');
   text('localLabel',rule.currency + ' / 1 USD');
   $('fx').parentElement.after($('localField')); hide('localField',false);
@@ -2530,6 +2533,13 @@ function update() {
           pill.textContent = netProfitEst < 0 ? '当前净收益亏损' : '净收益倒推就绪 · 盈利';
         }
       }
+      const netSummary = '倒推前台价 ' + usd(netReverse.listingPrice) +
+        (netReverse.localListingPrice ? '（' + asLocal(netReverse.localListingPrice, rule.currency) + '）' : '') +
+        ' · 卖家净收益 ' + usd(netReverse.netProceeds) +
+        (netProfitEst != null ? ' · 单件净利 ' + usd(netProfitEst) + '（' + netMarginOnListing + '）' : '') +
+        (breakEven != null ? ' · 保本净结算 ' + usd(breakEven) : '');
+      quoteResult = { target: netReverse.netProceeds, listingPrice: netReverse.listingPrice, summary: netSummary, context };
+      for (const id of ['copyQuote', 'saveQuote']) $(id).disabled = false;
       text('mainShipping', usd(netReverse.shippingUsd));
       text('sales', usd(netReverse.salePrice));
       text('commissionOut', usd(netReverse.commissionUsd));
@@ -2830,6 +2840,7 @@ function updateRoasPanel(ctx) {
   if (ad.funnelCpa != null) {
     parts.push('按 CPC ' + usd(number('adCpc')) + ' 与 CVR ' + number('adCvr') + '% 校验：理论获客成本 CPA 为 ' + usd(ad.funnelCpa) + '，对应理论 ROAS 为 ' + ad.funnelRoas.toFixed(2) + '×' + (ad.funnelClicks != null ? '（当前预算约获 ' + Math.round(ad.funnelClicks) + ' 次点击、' + ad.funnelOrders.toFixed(1) + ' 单转化）。' : '。'));
   }
+  if (globalPreferences.ads > 0 && ad.spend > 0) parts.push('（注：此处按实时广告预算与 ROAS 独立核算，未与「全局参数」中的静态广告费率重复扣减。）');
   text('adConversionSummary', parts.length ? parts.join(' ') : '广告前单件毛利 ' + usd(unit.preAdProfit) + '（毛利率 ' + (unit.preAdMargin * 100).toFixed(1) + '%），最高可承受单件广告费 ' + usd(unit.maxCpa) + '。输入广告花费与预期 ROAS 即可启动多预算利润模拟。');
 
   // Reverse Target Profit Solver
