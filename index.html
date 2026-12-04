@@ -791,9 +791,9 @@ html.dark .advice-box.danger { color: #fecaca; }
     <div class="header-main">
       <h1><span class="logo">📊</span>多平台投产计算器 Pro</h1>
       <details class="release-notes">
-        <summary aria-label="版本号 v1.1.1，查看更新日志">版本号：v1.1.1 <span>查看更新日志</span></summary>
+        <summary aria-label="版本号 v1.1.2，查看更新日志">版本号：v1.1.2 <span>查看更新日志</span></summary>
         <div class="release-content">
-          <strong>v1.1.1 · 2026 年 12 月 4 日</strong><ul><li>主页面明确显示版本号，点击可查看更新日志。</li></ul><strong>v1.1.0 · 2026 年 12 月 4 日</strong>
+          <strong>v1.1.2 · 2026 年 12 月 4 日</strong><ul><li>统一退款后投产口径，联动目标利润与广告预算，校验费用及费率。</li></ul><strong>v1.1.1 · 2026 年 12 月 4 日</strong><ul><li>主页面明确显示版本号，点击可查看更新日志。</li></ul><strong>v1.1.0 · 2026 年 12 月 4 日</strong>
           <ul>
             <li>广告费滑杆和金额框双向同步，空表也能调整。</li>
             <li>重置清空临时测算参数与筛选，保留已保存的 SKU 和历史。</li>
@@ -853,7 +853,7 @@ html.dark .advice-box.danger { color: #fecaca; }
           <div class="metric-icon">📊</div>
           <div class="metric-label">保本投产 ROAS</div>
           <div class="metric-value" id="metRoas">0.00</div>
-          <div class="metric-sub">净成交口径</div>
+          <div class="metric-sub">退款后成交额口径</div>
         </div>
         <div class="metric success">
           <div class="metric-icon">💰</div>
@@ -1081,7 +1081,7 @@ html.dark .advice-box.danger { color: #fecaca; }
       <div class="card-title">全站推广出价助手</div>
       <div class="form-grid">
         <div class="form-group">
-          <label class="form-label">客单价（元）</label>
+          <label class="form-label">退款后每单成交额（元）</label>
           <input class="form-input" id="bidPrice" type="number" step="0.01">
         </div>
         <div class="form-group">
@@ -1092,10 +1092,7 @@ html.dark .advice-box.danger { color: #fecaca; }
           <label class="form-label">预估转化率（%）</label>
           <input class="form-input" id="bidCvr" type="number" step="0.01">
         </div>
-        <div class="form-group">
-          <label class="form-label">预估点击率（%）</label>
-          <input class="form-input" id="bidCtr" type="number" step="0.01">
-        </div>
+        <p class="form-label" id="bidNote" aria-live="polite"></p>
       </div>
       <div class="dashboard" style="margin-top:18px">
         <div class="metric">
@@ -1110,10 +1107,7 @@ html.dark .advice-box.danger { color: #fecaca; }
         </div>
       </div>
       <div class="advice-box success">
-        <strong>运营建议：</strong><br>
-        • 冷启动期：建议上浮 10~15% 出价，优先拿量积累数据<br>
-        • 稳定期：按目标投产精准出价，维持在保本线以上<br>
-        • 放量期：可下调 5~10% 拖价，注意观察转化率波动
+        成交成本上限取目标投产允许的每单广告费与单品保本广告费中的较低值。
       </div>
     </div>
   </div>
@@ -1128,18 +1122,19 @@ html.dark .advice-box.danger { color: #fecaca; }
           <input class="form-input" id="dayTargetProfit" type="number" step="1">
         </div>
         <div class="form-group">
-          <label class="form-label">预计单条净利润（元）</label>
-          <input class="form-input" id="unitProfit" type="number" step="0.01">
+          <label class="form-label">预计每单净利润（自动计算）</label>
+          <input class="form-input" id="unitProfit" type="text" readonly placeholder="随单品和目标投产更新">
         </div>
         <div class="form-group">
           <label class="form-label">预计投产 ROAS</label>
           <input class="form-input" id="targetRoas" type="number" step="0.01">
         </div>
         <div class="form-group">
-          <label class="form-label">客单价（元）</label>
+          <label class="form-label">退款后每单成交额（元）</label>
           <input class="form-input" id="targetPrice" type="number" step="0.01">
         </div>
       </div>
+      <p id="targetNote" class="form-label" aria-live="polite"></p>
       <div class="target-section">
         <div class="card-title" style="font-size:14px">每日目标拆解</div>
         <div class="target-grid">
@@ -1248,7 +1243,7 @@ html.dark .advice-box.danger { color: #fecaca; }
           </div>
           <div class="metric" style="margin-top:10px">
             <div class="metric-label">单条盈亏</div>
-            <div class="metric-value" id="resA">0.00</div>
+            <div class="metric-value" id="resA">0.00</div><p class="form-label" id="compareNoteA"></p>
           </div>
         </div>
         <div>
@@ -1275,7 +1270,7 @@ html.dark .advice-box.danger { color: #fecaca; }
           </div>
           <div class="metric success" style="margin-top:10px">
             <div class="metric-label">单条盈亏</div>
-            <div class="metric-value" id="resB">0.00</div>
+            <div class="metric-value" id="resB">0.00</div><p class="form-label" id="compareNoteB"></p>
           </div>
         </div>
       </div>
@@ -1895,6 +1890,10 @@ adScenario.addEventListener("change", () => {
   calcSingle();
 });
 
+function validNumbers(ids, max = Infinity) {
+  return ids.every(id => { const v = Number($(id).value); return Number.isFinite(v) && v >= 0 && v <= max; });
+}
+function displayRoas(value) { return value > 0 ? value.toFixed(2) : "—"; }
 function calcSingle(preview = false) {
   const live = preview === true;
   $("retVal").textContent = retSlider.value;
@@ -1940,7 +1939,8 @@ function calcSingle(preview = false) {
   const grossProfit = effectiveSale - totalCostNoAd;
   // 净利润（扣广告）
   const profit = grossProfit - ad;
-  const readyForSingle = $("rateSel").value !== "" && ($("rateSel").value !== "custom" || $("customRate").value !== "") && price > 0 && coupon >= 0 && netSale > 0 && $("costGoods").value !== "" && goods >= 0;
+  const readyForSingle = $("rateSel").value !== "" && ($("rateSel").value !== "custom" || $("customRate").value !== "") && price > 0 && coupon >= 0 && netSale > 0 && $("costGoods").value !== "" && Number.isFinite(price) && validNumbers(["costGoods","costShip","insurance","overhead","costReturnBack", ...(curPlatform === "xy" ? [] : ["adCost"]), ...(curPlatform === "pdd" ? ["penalty"] : [])])
+    && rate >= 0 && liveRate >= 0 && jjbRate >= 0 && rate + liveRate + jjbRate <= 1 && qkRefRate >= 0 && qkRefRate <= 1;
   $("panel-single").classList.toggle("empty-calculation", !readyForSingle);
   if (!readyForSingle) {
     $("adImpact").hidden = curPlatform === "xy";
@@ -1948,12 +1948,14 @@ function calcSingle(preview = false) {
     adScenario.value = String(ad);
     $("adScenarioValue").textContent = "¥" + ad.toFixed(2);
     $("trendLimit").textContent = "—";
-    $("adScenarioResult").textContent = "填好售价、成本和类目费率后显示盈亏";
+    $("adScenarioResult").textContent = "请核对售价、成本和类目费率。费用不能为负，扣点和佣金合计不能超过 100%。";
     delete $("adScenarioResult").dataset.outcome;
     clearTimeout(window._histTimer);
     lastCalc = null;
     lastNetRoas = 0;
     calcPromo();
+    calcBid();
+    calcTarget();
     for (const id of ["metRoas","metProfit","metGross","metAdRatio"]) {
       cancelAnimationFrame($(id)._numberFrame);
       $(id).textContent = "—";
@@ -1967,8 +1969,8 @@ function calcSingle(preview = false) {
   // 意思：花1块钱广告，需要带来多少销售额才不亏
   let beRoas = grossProfit > 0 ? netSale / grossProfit : 0;
   // 扣除极速退款服务费后的保本ROAS
-  const netAfterQkRef = netSale - qkRefFee;
-  let beRoasNet = grossProfit > 0 ? netAfterQkRef / grossProfit : 0;
+  const netRoasRevenue = effectiveSale;
+  let beRoasNet = grossProfit > 0 ? netRoasRevenue / grossProfit : 0;
   lastNetRoas = beRoasNet;
 
   lastCalc = {
@@ -1981,7 +1983,8 @@ function calcSingle(preview = false) {
   };
 
   // 仪表盘
-  animateNumber($("metRoas"), beRoasNet, 2, "", live);
+  if (beRoasNet > 0) animateNumber($("metRoas"), beRoasNet, 2, "", live);
+  else { cancelAnimationFrame($("metRoas")._numberFrame); $("metRoas").textContent = "—"; }
   animateNumber($("metProfit"), profit, 2, "", live);
   animateNumber($("metGross"), grossRate * 100, 2, "%", live);
   animateNumber($("metAdRatio"), adRatio * 100, 2, "%", live);
@@ -1996,7 +1999,7 @@ function calcSingle(preview = false) {
     const recoveredSale = netSale * (1 - scenarioRate / 100);
     const gross = recoveredSale * (1 - rate - jjbRate - liveRate)
       - totalFixed - qkRefFee - retBack * scenarioRate / 100;
-    return { gross, profit: gross - scenarioAd };
+    return { gross, profit: gross - scenarioAd, revenue: recoveredSale };
   };
   const scenarios = [
     ["RetUp", Math.min(100, retPct + 5), ad],
@@ -2018,7 +2021,7 @@ function calcSingle(preview = false) {
     $("risk" + id + "Result").textContent = ready ? "¥" + result.profit.toFixed(2) : "—";
     $("risk" + id + "Prof").textContent = !ready ? "—" : diff === 0 ? "无变化" : (diff > 0 ? "多 ¥" : "少 ¥") + Math.abs(diff).toFixed(2);
     $("risk" + id + "Roas").textContent = !ready ? "—"
-      : result.gross > 0 && netAfterQkRef > 0 ? (netAfterQkRef / result.gross).toFixed(2) : "无保本点";
+      : result.gross > 0 ? displayRoas(result.revenue / result.gross) : "无保本点";
   }
   $("adImpact").hidden = curPlatform === "xy";
   updateAdScenario(grossProfit, ad, live);
@@ -2036,7 +2039,7 @@ function calcSingle(preview = false) {
   // 估算投产使用同一分子，避免与保本线混用口径。
   const realRoas = Number($("realRoas").value) || 0;
   const greatLine = beRoasNet * 1.2;
-  const current = ad > 0 && netAfterQkRef > 0 ? netAfterQkRef / ad : null;
+  const current = ad > 0 && netRoasRevenue > 0 ? netRoasRevenue / ad : null;
   const mismatchedRoas = realRoas > 0 && current !== null
     && Math.abs(realRoas - current) > Math.max(.05, current * .05);
   const comparableRoas = realRoas > 0 && current !== null && !mismatchedRoas;
@@ -2082,7 +2085,7 @@ function calcSingle(preview = false) {
       • 优化方案：<br>
       &nbsp;&nbsp;1. 降低广告费：最多只能花 ${needAd.toFixed(2)} 元/单，现在超了 ${adOver.toFixed(2)} 元<br>
       &nbsp;&nbsp;2. 提高售价：或降低拿货成本，把毛利率提到 ${(ad/netSale*100).toFixed(1)}% 以上<br>
-      &nbsp;&nbsp;3. 降低退货率：每降10%退货率，单件多赚 ${(netSale*0.1).toFixed(2)} 元`;
+      &nbsp;&nbsp;3. 降低退货率：若退货率降至 ${Math.max(0, retPct - 10)}%，预计单件净利润 ${changedProfit(Math.max(0, retPct - 10), ad).profit.toFixed(2)} 元`;
     level = "danger";
   } else if (mismatchedRoas) {
     adviseHtml = `<strong>后台投产与本单估算有差异</strong><br>
@@ -2120,11 +2123,12 @@ function calcSingle(preview = false) {
   $("adviseBox").innerHTML = smartHtml + `<div class="advice-box ${level}">${adviseHtml}</div>`;
 
   calcBid();
+  calcTarget();
   calcPromo();
   // 历史记录防抖：1.5 秒内连续输入只记一次
   if (window._histTimer) clearTimeout(window._histTimer);
   window._histTimer = setTimeout(() => {
-    saveHistory({ type: "单品", netSale: netSale.toFixed(2), beRoas: beRoas.toFixed(2), beRoasNet: beRoasNet.toFixed(2), profit: profit.toFixed(2) });
+    saveHistory({ type: "单品", netSale: netSale.toFixed(2), beRoas: beRoas.toFixed(2), beRoasNet: displayRoas(beRoasNet), profit: profit.toFixed(2) });
   }, 1500);
 }
 
@@ -2142,6 +2146,7 @@ function promoCalculation() {
   }
   const pCoupon = Number($("promoCoupon").value) || 0;
   const pExtraRate = (Number($("promoExtraRate").value) || 0) / 100;
+  if (!validNumbers(["promoPrice","promoCoupon","promoAd"]) || !validNumbers(["promoExtraRate"], 100) || (lastCalc.ratePct + lastCalc.livePct + lastCalc.jjbPct) / 100 + pExtraRate > 1) return null;
   const pAd = Number($("promoAd").value) || 0;
 
   const netSale = pPrice - pCoupon;
@@ -2160,7 +2165,7 @@ function promoCalculation() {
   const refundFee = curPlatform === "pdd" ? netSale * ((Number($("refundQuickRate").value) || 0) / 100) : 0;
   const costNoAd = totalFixed + fee + jjb + liveComm + lossRetBack + refundFee;
   const grossProfit = effectiveSale - costNoAd;
-  const beRoas = grossProfit > 0 && netSale > refundFee ? (netSale - refundFee) / grossProfit : 0;
+  const beRoas = grossProfit > 0 ? effectiveSale / grossProfit : 0;
   const profit = grossProfit - pAd;
 
   return {pPrice, pCoupon, pExtraRate, pAd, netSale, fee, lossRetBack, costNoAd, grossProfit, beRoas, profit};
@@ -2202,21 +2207,22 @@ function calcPromo() {
 
 /* ============ 复制 ============ */
 $("copyTargetRoas").onclick = () => {
-  const recommend = (lastNetRoas * 1.05).toFixed(2);
+  if (!(lastNetRoas > 0)) return showToast("当前没有可用的保本投产");
+  const recommend = displayRoas(lastNetRoas * 1.05);
   navigator.clipboard.writeText(recommend);
   showToast(`已复制推荐投产：${recommend}`);
 };
 $("copyRes").onclick = () => {
   if (!lastCalc) return;
   const profit = lastCalc.profit;
-  const roas = lastCalc.beRoasNet > 0 ? lastCalc.beRoasNet.toFixed(2) : "无";
+  const roas = lastCalc.beRoasNet > 0 ? lastCaldisplayRoas(c.beRoasNet) : "无";
   const gross = (lastCalc.grossRate * 100).toFixed(2) + "%";
   const txt = `【投产测算结果 · ${PLATFORMS[curPlatform].name}】
 方案：${$("schName").value || "未命名"}
-保本投产（净成交）：${roas}
+保本投产（退款后成交额）：${roas}
 单条净利润：${profit.toFixed(2)} 元
 毛利率：${gross}
-建议全站目标投产：${(lastNetRoas * 1.05).toFixed(2)}
+建议全站目标投产：${displayRoas(lastNetRoas * 1.05)}
 运营建议：日常投放维持在保本线以上，放量期预留5~10%缓冲空间`;
   const fullText = txt + "\n" + $("adHeadroom").innerText;
   if (navigator.clipboard) {
@@ -2226,13 +2232,14 @@ $("copyRes").onclick = () => {
 $("copyDiagnosis").onclick = () => $("copyRes").click();
 
 /* ============ 出价助手 ============ */
-const calculationFields = {"bid":["bidPrice","bidRoas","bidCvr","bidCtr"],"target":["dayTargetProfit","unitProfit","targetRoas","targetPrice"],"plan":["planSales","planOrd","planAd","planGoods","planOther","planRate"],"compare":["caPriceA","caGoodsA","caShipA","caRateA","caAdA","caPriceB","caGoodsB","caShipB","caRateB","caAdB"]};
+const calculationFields = {"bid":["bidPrice","bidRoas","bidCvr"],"target":["dayTargetProfit","targetRoas","targetPrice"],"plan":["planSales","planOrd","planAd","planGoods","planOther","planRate"],"compare":["caPriceA","caGoodsA","caShipA","caRateA","caAdA","caPriceB","caGoodsB","caShipB","caRateB","caAdB"]};
 function completedFields(ids) {
   return ids.every(id => $(id).value !== "" && Number.isFinite(Number($(id).value)) && Number($(id).value) >= 0);
 }
 function blankResults(ids) { for (const id of ids) $(id).innerText = "—"; }
 function calcBid() {
-  if (!lastCalc || !completedFields(["bidPrice","bidRoas"]) || Number($("bidPrice").value) <= 0 || Number($("bidRoas").value) <= 0) {
+  if (!lastCalc || curPlatform === "xy" || !completedFields(["bidPrice","bidRoas"]) || Number($("bidPrice").value) <= 0 || Number($("bidRoas").value) <= 0) {
+    $("bidNote").textContent = curPlatform === "xy" ? "当前平台不计算广告出价。" : "先填写单品测算，再填写退款后每单成交额和目标投产。";
     blankResults(["bidOcpx","bidCpc"]);
     return;
   }
@@ -2242,33 +2249,36 @@ function calcBid() {
   const grossPerOrder = lastCalc.profit + lastCalc.ad;
   const ocpxBid = Math.max(0, Math.min(grossPerOrder, price / roas));
   const cpcBid = cvr > 0 && cvr <= 1 ? ocpxBid * cvr : null;
-  $("bidOcpx").innerText = ocpxBid.toFixed(2);
-  $("bidCpc").innerText = cpcBid === null ? "—" : cpcBid.toFixed(2);
+  $("bidNote").textContent = grossPerOrder <= 0 ? "当前单品没有可用的广告预算。" : price / roas > grossPerOrder ? "目标对应的广告费超出保本上限，已按保本上限显示。" : "已按目标投产和单品保本广告费计算。";
+  $("bidOcpx").innerText = ocpxBid > 0 ? ocpxBid.toFixed(2) : "—";
+  $("bidCpc").innerText = cpcBid === null || ocpxBid <= 0 ? "—" : cpcBid.toFixed(2);
 }
-["bidPrice", "bidRoas", "bidCvr", "bidCtr"].forEach(id => $(id).oninput = calcBid);
+["bidPrice", "bidRoas", "bidCvr"].forEach(id => $(id).oninput = calcBid);
 
 /* ============ 目标拆解 ============ */
 function calcTarget() {
-  if (!completedFields(calculationFields.target) || Number($("unitProfit").value) <= 0 || Number($("targetRoas").value) <= 0 || Number($("targetPrice").value) <= 0) { blankResults(["tgOrders","tgSales","tgAd"]); return; }
-  const dayProfit = Number($("dayTargetProfit").value) || 0;
-  const unitProf = Number($("unitProfit").value) || 0;
-  const roas = Number($("targetRoas").value) || 0;
-  const price = Number($("targetPrice").value) || 0;
-  // 订单数 = 日利润 / 单件利润
-  const orders = unitProf > 0 ? Math.ceil(dayProfit / unitProf) : 0;
-  // 销售额 = 订单数 × 售价
-  const sales = orders * price;
-  // 广告花费 = 销售额 / 目标ROAS
-  const adCost = roas > 0 ? sales / roas : 0;
-  // 点击数 = 销售额 / 售价 / 转化率（简化估算）
-  const clicks = orders; // 简化：假设100%转化
-  // 千次展现成本
-  const cpm = clicks > 0 ? (adCost / clicks) * 1000 : 0;
+  blankResults(["tgOrders","tgSales","tgAd"]);
+  $("unitProfit").value = "";
+  const note = $("targetNote");
+  const roas = Number($("targetRoas").value);
+  const price = Number($("targetPrice").value);
+  const noAds = curPlatform === "xy";
+  const required = noAds ? ["dayTargetProfit","targetPrice"] : calculationFields.target;
+  if (!lastCalc || !completedFields(required) || (!noAds && roas <= 0) || price <= 0) {
+    note.textContent = "请先完成单品测算，再填写目标拆解参数。";
+    return;
+  }
+  const adPerOrder = noAds ? 0 : price / roas;
+  const profit = lastCalc.profit + lastCalc.ad - adPerOrder;
+  $("unitProfit").value = profit.toFixed(2);
+  if (!(profit > 0)) { note.textContent = "当前条件下每单无法盈利，请调整投产或单品成本。"; return; }
+  const orders = Math.ceil(Number($("dayTargetProfit").value) / profit);
   $("tgOrders").innerText = orders;
-  $("tgSales").innerText = sales.toFixed(0);
-  $("tgAd").innerText = adCost.toFixed(0);
+  $("tgSales").innerText = (orders * price).toFixed(2);
+  $("tgAd").innerText = (orders * adPerOrder).toFixed(2);
+  note.textContent = "预计每单净利润已扣除目标投产对应的每单广告费。";
 }
-["dayTargetProfit", "unitProfit", "targetRoas", "targetPrice"].forEach(id => $(id).oninput = calcTarget);
+calculationFields.target.forEach(id => $(id).oninput = calcTarget);
 
 /* ============ CSV 导入推广报表 ============ */
 $("importCsv").onclick = () => $("csvFile").click();
@@ -2320,6 +2330,7 @@ function parseCsvReport(text) {
     return total + Number(value);
   },0);
   const ad = sum(spend), gmv = sum(sales), ord = orders === undefined ? "" : String(sum(orders));
+  if (ord !== "" && !Number.isInteger(Number(ord))) throw new Error("订单数须为整数");
   $("planAd").value = ad.toFixed(2);
   $("planSales").value = gmv.toFixed(2);
   $("planOrd").value = ord;
@@ -2495,7 +2506,7 @@ document.addEventListener("keydown", (e) => {
 
 /* ============ 投放大盘 ============ */
 function calcPlan() {
-  if (!completedFields(calculationFields.plan)) { blankResults(["planRoas","planGross","planNet"]); return; }
+  if (!completedFields(calculationFields.plan) || !Number.isInteger(Number($("planOrd").value)) || !validNumbers(["planRate"], 100)) { blankResults(["planRoas","planGross","planNet"]); return; }
   const sales = Number($("planSales").value) || 0;
   const ord = Number($("planOrd").value) || 0;
   const ad = Number($("planAd").value) || 0;
@@ -2525,8 +2536,10 @@ function calcCompare() {
   const sa = Number($("caShipA").value) || 0, ra = Number($("caRateA").value) || 0, ada = Number($("caAdA").value) || 0;
   const pb = Number($("caPriceB").value) || 0, gb = Number($("caGoodsB").value) || 0;
   const sb = Number($("caShipB").value) || 0, rb = Number($("caRateB").value) || 0, adb = Number($("caAdB").value) || 0;
-  $("resA").innerText = !completedFields(calculationFields.compare.filter(id=>id.endsWith("A"))) || Number($("caPriceA").value)<=0 ? "—" : (loadedCompare.A ? schemeMetrics({...loadedCompare.A, price:pa, costGoods:ga, costShip:sa, rateSel:"custom",customRate:ra, adCost:ada}).profit : one(pa,ga,sa,ra,ada)).toFixed(2);
-  $("resB").innerText = !completedFields(calculationFields.compare.filter(id=>id.endsWith("B"))) || Number($("caPriceB").value)<=0 ? "—" : (loadedCompare.B ? schemeMetrics({...loadedCompare.B, price:pb, costGoods:gb, costShip:sb, rateSel:"custom",customRate:rb, adCost:adb}).profit : one(pb,gb,sb,rb,adb)).toFixed(2);
+  $("compareNoteA").textContent = loadedCompare.A ? "SKU 完整测算 · 计入方案内的退货和费用" : "手填简算 · 计入货品、运费、扣点和广告费";
+  $("resA").innerText = !completedFields(calculationFields.compare.filter(id=>id.endsWith("A"))) || Number($("caPriceA").value)<=Number(loadedCompare.A?.coupon || 0) || !validNumbers(["caRateA"], 100) ? "—" : (loadedCompare.A ? schemeMetrics({...loadedCompare.A, price:pa, costGoods:ga, costShip:sa, rateSel:"custom",customRate:ra, adCost:ada}).profit : one(pa,ga,sa,ra,ada)).toFixed(2);
+  $("compareNoteB").textContent = loadedCompare.B ? "SKU 完整测算 · 计入方案内的退货和费用" : "手填简算 · 计入货品、运费、扣点和广告费";
+  $("resB").innerText = !completedFields(calculationFields.compare.filter(id=>id.endsWith("B"))) || Number($("caPriceB").value)<=Number(loadedCompare.B?.coupon || 0) || !validNumbers(["caRateB"], 100) ? "—" : (loadedCompare.B ? schemeMetrics({...loadedCompare.B, price:pb, costGoods:gb, costShip:sb, rateSel:"custom",customRate:rb, adCost:adb}).profit : one(pb,gb,sb,rb,adb)).toFixed(2);
 }
 ["caPriceA", "caGoodsA", "caShipA", "caRateA", "caAdA", "caPriceB", "caGoodsB", "caShipB", "caRateB", "caAdB"]
   .forEach(id => $(id).oninput = calcCompare);
@@ -2599,7 +2612,7 @@ function schemeMetrics(s) {
   // 不含广告的成本
   const costNoAd = totalFixed + fee + jjb + liveComm + refundFee + (platform === "pdd" ? Number(s.penalty || 0) : 0) + Number(s.costReturnBack || 0) * retRate;
   const grossProfit = effectiveSale - costNoAd;
-  const roas = grossProfit > 0 ? (netSale - refundFee) / grossProfit : 0;
+  const roas = grossProfit > 0 ? effectiveSale / grossProfit : 0;
   const profit = grossProfit - ad;
   return { roas, profit };
 }
@@ -2607,6 +2620,7 @@ function schemeMetrics(s) {
 $("saveSch").onclick = () => {
   const name = $("schName").value.trim();
   if (!name) return showToast("请填写方案名称");
+  if (!lastCalc) return showToast("请先完成有效的单品测算");
   const arr = lsGet("pddSchemes");
   arr.push({
     platform: curPlatform,
@@ -2698,7 +2712,7 @@ function renderSchemes() {
         <div class="scheme-meta">
           <span>售价 ${s.price} 元</span>
           <span>成本 ${s.costGoods} 元</span>
-          <span class="tag tag-roas">保本ROAS ${m.roas.toFixed(2)}</span>
+          <span class="tag tag-roas">保本ROAS ${displayRoas(m.roas)}</span>
           ${profitTag}
         </div>
       </div>
@@ -2816,7 +2830,7 @@ $("copyAllText").onclick = () => {
     const m = schemeMetrics(s);
     const platName = PLATFORMS[s.platform] ? PLATFORMS[s.platform].name : "拼多多";
     const profitStr = m.profit >= 0 ? `+${m.profit.toFixed(2)}` : m.profit.toFixed(2);
-    txt += `${i + 1}. ${s.name} [${platName}] 售价${s.price} 成本${s.costGoods} 保本ROAS${m.roas.toFixed(2)} 利润${profitStr}\n`;
+    txt += `${i + 1}. ${s.name} [${platName}] 售价${s.price} 成本${s.costGoods} 保本ROAS${displayRoas(m.roas)} 利润${profitStr}\n`;
   });
   navigator.clipboard.writeText(txt);
   showToast("全部方案文本已复制");
@@ -2830,7 +2844,7 @@ $("exportSchCsv").onclick = () => {
   list.forEach(s => {
     const m = schemeMetrics(s);
     const netSale = Number(s.price) - Number(s.coupon);
-    csv += `${s.name},${PLATFORMS[s.platform] ? PLATFORMS[s.platform].name : "拼多多"},${s.price},${netSale},${s.costGoods},${s.costShip},${m.roas.toFixed(2)},${m.profit.toFixed(2)}\n`;
+    csv += `${s.name},${PLATFORMS[s.platform] ? PLATFORMS[s.platform].name : "拼多多"},${s.price},${netSale},${s.costGoods},${s.costShip},${displayRoas(m.roas)},${m.profit.toFixed(2)}\n`;
   });
   const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -2939,7 +2953,7 @@ function genResultImage() {
   y += 30;
 
   const metrics = [
-    { label: "保本投产 ROAS", val: c.beRoasNet.toFixed(2), color: primary, sub: "净成交口径" },
+    { label: "保本投产 ROAS", val: displayRoas(c.beRoasNet), color: primary, sub: "退款后成交额口径" },
     { label: "单品净利润", val: c.profit.toFixed(2) + " 元", color: c.profit >= 0 ? success : danger, sub: "元 / 单" },
     { label: "毛利率", val: (c.grossRate * 100).toFixed(2) + "%", color: primary, sub: "扣平台扣点" },
     { label: "广告占比", val: (c.adRatio * 100).toFixed(2) + "%", color: warning, sub: "营收占比" }
@@ -2985,7 +2999,7 @@ function genResultImage() {
     ctx.fillStyle = text; ctx.fillRect(mx - 1.5, barY - 6, 3, barH + 12);
   }
   ctx.fillStyle = sub; ctx.font = "11px -apple-system, sans-serif";
-  ctx.fillText(`保本 ${c.beRoasNet.toFixed(2)}`, barX, barY + 44);
+  ctx.fillText(`保本 ${displayRoas(c.beRoasNet)}`, barX, barY + 44);
   ctx.fillText(`优化 ${optLine.toFixed(2)}`, barX + segLossW, barY + 44);
   ctx.fillText(`优质 ${greatLine.toFixed(2)}`, barX + segLossW + segBeW, barY + 44);
   ctx.fillText(`实际投产 ${c.realRoas > 0 ? c.realRoas.toFixed(2) : "未填写"}`, barX, barY + 64);
@@ -3037,7 +3051,7 @@ function genResultImage() {
   ctx.fillStyle = "#ffffff"; ctx.font = "bold 15px -apple-system, sans-serif";
   ctx.fillText(c.profit >= 0 ? "✅ 当前可盈利，建议投产不低于保本线 5% 以上" : "❌ 当前亏损，优先压广告费、退货率或提价", 56, y + 30);
   ctx.font = "13px -apple-system, sans-serif";
-  ctx.fillText(`推荐目标投产：${(c.beRoasNet * 1.05).toFixed(2)}（预留 5% 安全缓冲）`, 56, y + 54);
+  ctx.fillText(`推荐目标投产：${displayRoas(c.beRoasNet * 1.05)}（预留 5% 安全缓冲）`, 56, y + 54);
 
   ctx.fillStyle = sub; ctx.font = "11px -apple-system, sans-serif";
   ctx.textAlign = "center";
