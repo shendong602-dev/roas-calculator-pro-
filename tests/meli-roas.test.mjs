@@ -191,3 +191,39 @@ for (const code of ['MX', 'BR', 'CL', 'CO', 'AR', 'UY']) {
   assert.ok(Number.isFinite(E.SITE_RULES[code].refTaxPct) && E.SITE_RULES[code].refTaxPct > 0, `${code} refTaxPct`);
 }
 console.log('ALL 10 TEST SUITES PASSED (including upfront weight-tier & multi-site tax presets).');
+
+// Test 11: Multi-Store-Type Category Commission Resolution (standard, FTI, local, semi, full, custom override)
+const cStdMX = E.resolveCategoryCommission({ mode: 'standard', site: 'MX', fulfillment: 'direct', plan: 'Classic', rootCategory: 'Electronics, Audio and Video' });
+near(cStdMX.rate, 15.5, 1e-6, 'MX Standard Electronics Classic');
+
+const cStdBR = E.resolveCategoryCommission({ mode: 'standard', site: 'BR', fulfillment: 'direct', plan: 'Premium', rootCategory: 'Electronics, Audio and Video' });
+near(cStdBR.rate, 16.5, 1e-6, 'BR Official CBT Premium 16.5%');
+
+const cFtiMX = E.resolveCategoryCommission({ mode: 'fti', site: 'MX', fulfillment: 'direct', plan: 'Classic', rootCategory: 'Electronics, Audio and Video', ftiDiscountPct: 2.5 });
+near(cFtiMX.rate, 13.0, 1e-6, 'MX FTI with 2.5% discount');
+
+const cLocalMX = E.resolveCategoryCommission({ mode: 'local', site: 'MX', fulfillment: 'direct', plan: 'Classic', rootCategory: 'Electronics, Audio and Video' });
+near(cLocalMX.rate, 14.0, 1e-6, 'MX Local store Classic reference');
+
+const cFull = E.resolveCategoryCommission({ mode: 'full', site: 'MX', fulfillment: 'direct', plan: 'Classic', rootCategory: 'Electronics, Audio and Video' });
+assert.equal(cFull.rate, 0);
+
+const cCustom = E.resolveCategoryCommission({ mode: 'standard', site: 'MX', fulfillment: 'direct', plan: 'Classic', rootCategory: 'Electronics, Audio and Video', customRate: 13.8 });
+near(cCustom.rate, 13.8, 1e-6, 'Custom store override takes highest priority');
+
+// Test 12: Domain Discovery -> CBT Category Matcher & Excel Bulk Parser
+const miniCat = [['CBT3518', 'CBT-HEADPHONES', 'Electronics › Headphones'], ['CBT417706', 'CBT-SMARTWATCHES', 'Cell Phones › Smartwatches']];
+const matched = E.matchDomainToCbt('MLM-HEADPHONES', miniCat);
+assert.equal(matched[0], 'CBT3518');
+
+const bulkParsed = E.parseCommissionBulk('MX\t普通\tCBT3518\tClassic\t15.5\nBR\tFTI\tCBT417706\tPremium\t14.5\nCBT3518\tPremium\t19.5', 'standard', 'MX', 'direct');
+assert.equal(bulkParsed.length, 3);
+assert.equal(bulkParsed[0].site, 'MX');
+assert.equal(bulkParsed[0].mode, 'standard');
+near(bulkParsed[0].rate, 15.5, 1e-6, 'Bulk row 1');
+assert.equal(bulkParsed[1].site, 'BR');
+assert.equal(bulkParsed[1].mode, 'fti');
+near(bulkParsed[1].rate, 14.5, 1e-6, 'Bulk row 2');
+near(bulkParsed[2].rate, 19.5, 1e-6, 'Bulk row 3 (3-col shorthand)');
+
+console.log('ALL 12 TEST SUITES PASSED (including store-type commissions, domain predictor & Excel bulk import).');
