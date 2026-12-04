@@ -1846,18 +1846,18 @@ function calcSingle(preview = false) {
   const ins = Number($("insurance").value) || 0;
   const overhead = Number($("overhead").value) || 0;
   const retBack = Number($("costReturnBack").value) || 0;
-  const penalty = Number($("penalty").value) || 0;
+  const penalty = curPlatform === "pdd" ? Number($("penalty").value) || 0 : 0;
 
-  const livePct = Number($("liveRate").value) || 0;
+  const livePct = curPlatform === "xy" ? 0 : Number($("liveRate").value) || 0;
   const liveRate = livePct / 100;
-  const jjbPct = Number($("jjbRate").value) || 0;
+  const jjbPct = ["pdd","tb","dy","ks"].includes(curPlatform) ? Number($("jjbRate").value) || 0 : 0;
   const jjbRate = jjbPct / 100;
 
   const retPct = Number(retSlider.value) || 0;
   const retRate = retPct / 100;
-  const qkRefPct = Number($("refundQuickRate").value) || 0;
+  const qkRefPct = curPlatform === "pdd" ? Number($("refundQuickRate").value) || 0 : 0;
   const qkRefRate = qkRefPct / 100;
-  const ad = Math.max(0, Number(adInput.value) || 0);
+  const ad = curPlatform === "xy" ? 0 : Math.max(0, Number(adInput.value) || 0);
 
   const netSale = price - coupon;
   // 退货影响：退货的订单收不到销售额，但货品成本+运费已经花了
@@ -2064,15 +2064,12 @@ function currentPromoPrice() {
   const field = $("promoPrice");
   return Number(field.value);
 }
-function calcPromo() {
+function promoCalculation() {
   const pPrice = currentPromoPrice();
   $("promoPrice").placeholder = "请输入活动售价";
   $("promoPriceHint").textContent = "填写活动售价后开始测算。";
   if (!lastCalc || pPrice <= 0 || Number($("promoCoupon").value) < 0 || Number($("promoCoupon").value) >= pPrice) {
-    $("promoBeRoas").innerText = "—";
-    $("promoProfit").innerText = "—";
-    $("promoAdvice").style.display = "none";
-    return;
+    return null;
   }
   const pCoupon = Number($("promoCoupon").value) || 0;
   const pExtraRate = (Number($("promoExtraRate").value) || 0) / 100;
@@ -2091,11 +2088,22 @@ function calcPromo() {
 
   const totalFixed = lastCalc.goods + lastCalc.ship + lastCalc.ins + lastCalc.overhead + lastCalc.penalty;
   // 不含广告的成本
-  const costNoAd = totalFixed + fee + jjb + liveComm + lossRetBack;
+  const refundFee = curPlatform === "pdd" ? netSale * ((Number($("refundQuickRate").value) || 0) / 100) : 0;
+  const costNoAd = totalFixed + fee + jjb + liveComm + lossRetBack + refundFee;
   const grossProfit = effectiveSale - costNoAd;
-  const beRoas = grossProfit > 0 ? netSale / grossProfit : 0;
+  const beRoas = grossProfit > 0 && netSale > refundFee ? (netSale - refundFee) / grossProfit : 0;
   const profit = grossProfit - pAd;
 
+  return {pPrice, pCoupon, pExtraRate, pAd, netSale, fee, lossRetBack, costNoAd, grossProfit, beRoas, profit};
+}
+function calcPromo() {
+  const result = promoCalculation();
+  if (!result) {
+    $("promoBeRoas").innerText = $("promoProfit").innerText = "—";
+    $("promoAdvice").style.display = "none";
+    return;
+  }
+  const {pPrice,pAd,fee,lossRetBack,costNoAd,grossProfit,beRoas,profit} = result;
   $("promoBeRoas").innerText = beRoas > 0 ? beRoas.toFixed(2) : "—";
   $("promoProfit").innerText = profit.toFixed(2);
   const box = $("promoAdvice");
@@ -2212,38 +2220,46 @@ $("csvFile").onchange = e => {
 };
 
 function parseCsvReport(text) {
-  // 去掉 BOM
   text = text.replace(/^\ufeff/, "");
-  const lines = text.split(/\r?\n/).filter(l => l.trim());
-  if (lines.length < 2) throw new Error("行数不足");
-  const headers = lines[0].split(/[,，\t]/).map(h => h.trim().replace(/^["']|["']$/g, ""));
-  // 找列索引
-  let idxAd = -1, idxSales = -1, idxOrd = -1, idxRoas = -1;
-  headers.forEach((h, i) => {
-    if (/(花费|消耗|支出|广告成本)/.test(h)) idxAd = i;
-    else if (/(成交金额|支付金额|GMV|成交额|销售额)/.test(h)) idxSales = i;
-    else if (/(订单数|成交订单|订单量)/.test(h)) idxOrd = i;
-    else if (/(ROI|ROAS|投产比|投产)/.test(h)) idxRoas = i;
-  });
-  if (idxAd < 0 && idxSales < 0) throw new Error("未找到花费/成交金额列");
-  let totalAd = 0, totalSales = 0, totalOrd = 0;
-  for (let i = 1; i < lines.length; i++) {
-    const cols = lines[i].split(/[,，\t]/).map(c => c.trim().replace(/^["']|["']$/g, ""));
-    if (idxAd >= 0) totalAd += parseFloat(cols[idxAd]) || 0;
-    if (idxSales >= 0) totalSales += parseFloat(cols[idxSales]) || 0;
-    if (idxOrd >= 0) totalOrd += parseFloat(cols[idxOrd]) || 0;
+  const delimiter = text.split(/\r?\n/, 1)[0].includes("\t") ? "\t" : ",";
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+  for (let i=0;i<text.length;i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      if (quoted && text[i+1] === '"') { cell += '"'; i++; }
+      else quoted = !quoted;
+    } else if (!quoted && (ch === delimiter || ch === "\n")) {
+      row.push(cell.trim()); cell = "";
+      if (ch === "\n") { if (row.some(Boolean)) rows.push(row); row = []; }
+    } else cell += ch;
   }
-  // 填到表单
-  $("planAd").value = totalAd.toFixed(2);
-  $("planSales").value = totalSales.toFixed(2);
-  if (totalOrd > 0) $("planOrd").value = totalOrd;
+  if (quoted) throw new Error("引号未闭合");
+  row.push(cell.trim()); if(row.some(Boolean)) rows.push(row);
+  const [headers, ...data] = rows;
+  if (!headers || !data.length || data.some(r => r.length !== headers.length || r.some(v => /^(合计|总计|汇总)$/.test(v)))) throw new Error("请核对列数并移除合计行");
+  function find(pattern, required = true) {
+    const matches = headers.flatMap((v,i) => pattern.test(v) ? [i] : []);
+    if (matches.length > 1 || (required && !matches.length)) throw new Error("花费、成交金额或订单数列缺失或口径不唯一");
+    return matches[0];
+  }
+  const spend = find(/花费|消耗|支出|广告成本/), sales = find(/成交金额|支付金额|GMV|成交额|销售额/i);
+  const orders = find(/订单数|订单量/,false);
+  const sum = i => data.reduce((total,row) => {
+    const value=row[i].replace(/[,，]/g,"").replace(/^[￥¥]/,"");
+    if(!/^\d+(?:\.\d+)?$/.test(value) || !Number.isFinite(Number(value))) throw new Error("报表包含无效数字");
+    return total + Number(value);
+  },0);
+  const ad = sum(spend), gmv = sum(sales), ord = orders === undefined ? "" : String(sum(orders));
+  $("planAd").value = ad.toFixed(2);
+  $("planSales").value = gmv.toFixed(2);
+  $("planOrd").value = ord;
+  $("planSummary").textContent = "已导入 "+data.length+" 行";
   calcPlan();
-  const roas = totalAd > 0 ? totalSales / totalAd : 0;
-  $("planSummary").innerText = `已导入 ${lines.length - 1} 天数据`;
-  showToast(`导入成功：花费 ${totalAd.toFixed(2)}，成交 ${totalSales.toFixed(2)}，ROAS ${roas.toFixed(2)}`);
 }
 
 /* ============ 分享链接 ============ */
+const shareFields = ["coupon","customRate","insurance","overhead","costReturnBack","penalty","liveRate","jjbRate","refundQuickRate","realRoas","promoPrice","promoCoupon","promoExtraRate","promoAd"];
 function doShare() {
   const params = new URLSearchParams();
   params.set("p", $("price").value);
@@ -2253,6 +2269,7 @@ function doShare() {
   params.set("a", $("adCost").value);
   params.set("ret", $("returnRate").value);
   params.set("plat", curPlatform);
+  for (const id of shareFields) params.set(id, $(id).value);
   params.set("ref", "yueshen0413"); // 推广人
   const url = location.origin + location.pathname + "#" + params.toString();
   navigator.clipboard.writeText(url).then(() => {
@@ -2264,24 +2281,21 @@ function doShare() {
 // 分享按钮事件（在底部栏更多弹窗里）
 $("bbShare").onclick = () => { $("bbCloseMore").click(); switchTab("single"); doShare(); };
 
-/* 打开时读取 URL 参数自动填充 */
-(function() {
-  if (!location.hash) return;
+/* 应用分享参数，优先于本地草稿。 */
+function restoreShare() {
   const params = new URLSearchParams(location.hash.slice(1));
-  if (params.get("price")) $("price").value = params.get("price");
-  if (params.get("c")) $("costGoods").value = params.get("c");
-  if (params.get("s")) $("costShip").value = params.get("s");
-  if (params.get("r")) { $("rateSel").value = params.get("r"); rebuildRateOptions(PLATFORMS[curPlatform]); }
-  if (params.get("a")) { $("adCost").value = params.get("a"); }
-  if (params.get("ret")) { $("returnRate").value = params.get("ret"); $("retVal").innerText = params.get("ret"); }
-  if (params.get("plat") && PLATFORMS[params.get("plat")]) {
-    curPlatform = params.get("plat");
-    document.querySelectorAll(".platform-btn").forEach(b => b.classList.toggle("active", b.dataset.platform === curPlatform));
-    rebuildRateOptions(PLATFORMS[curPlatform]);
-    updateFormByPlatform();
+  if (!params.has("plat") && !params.has("p") && !params.has("price")) return;
+  const platform = params.get("plat");
+  if (Object.hasOwn(PLATFORMS, platform)) curPlatform = platform;
+  document.querySelectorAll(".platform-btn").forEach(b => b.classList.toggle("active", b.dataset.platform === curPlatform));
+  $("curPlatformLabel").textContent = PLATFORMS[curPlatform].name;
+  rebuildRateOptions(PLATFORMS[curPlatform]);
+  for (const [key,id] of Object.entries({p:"price",price:"price",c:"costGoods",s:"costShip",r:"rateSel",a:"adCost",ret:"returnRate"})) {
+    if (params.has(key)) $(id).value = params.get(key);
   }
-  calcSingle();
-})();
+  for (const id of shareFields) if (params.has(id)) $(id).value = params.get(id);
+  $("customRateWrap").style.display = $("rateSel").value === "custom" ? "block" : "none";
+}
 
 /* ============ 激活验证 ============ */
 (async function() {
@@ -2432,6 +2446,7 @@ function calcPlan() {
 ["planSales", "planOrd", "planAd", "planGoods", "planOther", "planRate"].forEach(id => $(id).oninput = calcPlan);
 
 /* ============ AB对比 ============ */
+const loadedCompare = {};
 function calcCompare() {
   function one(p, g, sh, rPct, ad) {
     const r = rPct / 100;
@@ -2441,8 +2456,8 @@ function calcCompare() {
   const sa = Number($("caShipA").value) || 0, ra = Number($("caRateA").value) || 0, ada = Number($("caAdA").value) || 0;
   const pb = Number($("caPriceB").value) || 0, gb = Number($("caGoodsB").value) || 0;
   const sb = Number($("caShipB").value) || 0, rb = Number($("caRateB").value) || 0, adb = Number($("caAdB").value) || 0;
-  $("resA").innerText = !completedFields(calculationFields.compare.filter(id=>id.endsWith("A"))) || Number($("caPriceA").value)<=0 ? "—" : one(pa, ga, sa, ra, ada).toFixed(2);
-  $("resB").innerText = !completedFields(calculationFields.compare.filter(id=>id.endsWith("B"))) || Number($("caPriceB").value)<=0 ? "—" : one(pb, gb, sb, rb, adb).toFixed(2);
+  $("resA").innerText = !completedFields(calculationFields.compare.filter(id=>id.endsWith("A"))) || Number($("caPriceA").value)<=0 ? "—" : (loadedCompare.A ? schemeMetrics({...loadedCompare.A, price:pa, costGoods:ga, costShip:sa, rateSel:"custom",customRate:ra, adCost:ada}).profit : one(pa,ga,sa,ra,ada)).toFixed(2);
+  $("resB").innerText = !completedFields(calculationFields.compare.filter(id=>id.endsWith("B"))) || Number($("caPriceB").value)<=0 ? "—" : (loadedCompare.B ? schemeMetrics({...loadedCompare.B, price:pb, costGoods:gb, costShip:sb, rateSel:"custom",customRate:rb, adCost:adb}).profit : one(pb,gb,sb,rb,adb)).toFixed(2);
 }
 ["caPriceA", "caGoodsA", "caShipA", "caRateA", "caAdA", "caPriceB", "caGoodsB", "caShipB", "caRateB", "caAdB"]
   .forEach(id => $(id).oninput = calcCompare);
@@ -2497,6 +2512,7 @@ function doReset() {
   rebuildRateOptions(PLATFORMS[curPlatform]);
   calcSingle();
   for (const id of Object.values(calculationFields).flat()) $(id).value = "";
+  delete loadedCompare.A; delete loadedCompare.B;
   $("planSummary").textContent = "";
   $("csvFile").value = "";
   calcBid(); calcTarget(); calcPlan(); calcCompare();
@@ -2513,13 +2529,14 @@ function schemeMetrics(s) {
   const totalFixed = Number(s.costGoods) + Number(s.costShip) + Number(s.insurance || 0) + Number(s.overhead || 0);
   const retRate = (Number(s.returnRate) || 0) / 100;
   const effectiveSale = netSale * (1 - retRate);
-  const refundFee = netSale * (Number(s.refundQuickRate || 0) / 100);
-  const ad = Number(s.adCost) || 0;
+  const platform = s.platform || "pdd";
+  const refundFee = platform === "pdd" ? netSale * (Number(s.refundQuickRate || 0) / 100) : 0;
+  const ad = platform === "xy" ? 0 : Math.max(0, Number(s.adCost) || 0);
   const fee = effectiveSale * rate;
-  const jjb = effectiveSale * (Number(s.jjbRate || 0) / 100);
-  const liveComm = effectiveSale * (Number(s.liveRate || 0) / 100);
+  const jjb = effectiveSale * ((["pdd","tb","dy","ks"].includes(platform) ? Number(s.jjbRate || 0) : 0) / 100);
+  const liveComm = effectiveSale * ((platform === "xy" ? 0 : Number(s.liveRate || 0)) / 100);
   // 不含广告的成本
-  const costNoAd = totalFixed + fee + jjb + liveComm + refundFee + Number(s.penalty || 0) + Number(s.costReturnBack || 0) * retRate;
+  const costNoAd = totalFixed + fee + jjb + liveComm + refundFee + (platform === "pdd" ? Number(s.penalty || 0) : 0) + Number(s.costReturnBack || 0) * retRate;
   const grossProfit = effectiveSale - costNoAd;
   const roas = grossProfit > 0 ? (netSale - refundFee) / grossProfit : 0;
   const profit = grossProfit - ad;
@@ -2653,12 +2670,12 @@ function renderSchemes() {
       $("costGoods").value = s.costGoods;
       $("costShip").value = s.costShip;
       $("insurance").value = s.insurance || 0;
-      $("overhead").value = s.overhead || 1;
+      $("overhead").value = s.overhead ?? 1;
       $("costReturnBack").value = s.costReturnBack || "0";
       $("penalty").value = s.penalty || "0";
       $("liveRate").value = s.liveRate || 0;
       $("jjbRate").value = s.jjbRate;
-      retSlider.value = s.returnRate || 3; $("retVal").innerText = s.returnRate || 3;
+      retSlider.value = s.returnRate ?? 3; $("retVal").innerText = retSlider.value;
       $("refundQuickRate").value = s.refundQuickRate || "0";
       adInput.value = s.adCost ?? 3;
       $("customRateWrap").style.display = s.rateSel === "custom" ? "block" : "none";
@@ -2666,22 +2683,26 @@ function renderSchemes() {
       switchTab("single");
       showToast("载入方案成功");
     } else if (act === "loadA") {
+      loadedCompare.A = s;
       // 载入到AB对比的A组
       $("caPriceA").value = s.price;
       $("caGoodsA").value = s.costGoods;
-      $("caShipA").value = s.costShip;
+      $("caShipA").value = Number(s.costShip) || 0;
       $("caRateA").value = s.rateSel === "custom" ? s.customRate : s.rateSel;
-      $("caAdA").value = s.adCost;
+      $("caAdA").value = Number(s.adCost) || 0;
       switchTab("compare");
+      calcCompare();
       showToast("已载入A组");
     } else if (act === "loadB") {
+      loadedCompare.B = s;
       // 载入到AB对比的B组
       $("caPriceB").value = s.price;
       $("caGoodsB").value = s.costGoods;
-      $("caShipB").value = s.costShip;
+      $("caShipB").value = Number(s.costShip) || 0;
       $("caRateB").value = s.rateSel === "custom" ? s.customRate : s.rateSel;
-      $("caAdB").value = s.adCost;
+      $("caAdB").value = Number(s.adCost) || 0;
       switchTab("compare");
+      calcCompare();
       showToast("已载入B组");
     } else if (act === "copy") {
       arr.splice(idx + 1, 0, { ...s, name: s.name + " 副本" });
@@ -2823,8 +2844,8 @@ $("exportHis").onclick = () => {
 function genResultImage() {
   if (!lastCalc) return;
   const c = lastCalc;
-  const pPrice = currentPromoPrice();
-  const hasPromo = pPrice > 0 && curPlatform !== "xy" && ["promoPrice", "promoCoupon", "promoExtraRate", "promoAd"].some(id => Number($(id).value) > 0);
+  const activity = curPlatform === "xy" ? null : promoCalculation();
+  const hasPromo = !!activity;
   const W = 750;
   const H = hasPromo ? 1380 : 1180;
   const canvas = document.createElement("canvas");
@@ -2933,22 +2954,8 @@ function genResultImage() {
   y += 170;
 
   // 活动价测算（如果填了）
-  if (hasPromo && lastCalc) {
-    const pCoupon = Number($("promoCoupon").value) || 0;
-    const pExtraRate = (Number($("promoExtraRate").value) || 0) / 100;
-    const pAd = Number($("promoAd").value) || 0;
-    const pNet = pPrice - pCoupon;
-    const pRate = (c.ratePct / 100) + pExtraRate;
-    const pFee = pNet * pRate;
-    const pLive = pNet * (c.livePct / 100);
-    const pJjb = pNet * (c.jjbPct / 100);
-    const pRet = c.retPct / 100;
-    const pLossGoods = pNet * pRet;
-    const pRetBack = Number($("costReturnBack").value) || 0;
-    const pLossRetBack = pRetBack * pRet;
-    const pOut = c.totalFixed + pFee + pJjb + pLive + pAd + pLossGoods + pLossRetBack;
-    const pBe = pOut > 0 ? pNet / pOut : 0;
-    const pProfit = pNet - pOut;
+  if (hasPromo) {
+    const {pPrice, netSale: pNet, pExtraRate, pAd, beRoas: pBe, profit: pProfit} = activity;
     ctx.fillStyle = cardBg; roundRect(ctx, 40, y, W - 80, 130, 12); ctx.fill();
     ctx.fillStyle = purple; ctx.font = "bold 16px -apple-system, sans-serif";
     ctx.fillText("⚡ 活动期专项测算", 56, y + 30);
@@ -3142,6 +3149,7 @@ document.querySelectorAll("input, select").forEach(el => {
 });
 // 页面加载时恢复
 loadParams();
+restoreShare();
 
 /* ============ 初始化 ============ */
 rebuildRateOptions(PLATFORMS[curPlatform]);
