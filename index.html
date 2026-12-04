@@ -852,7 +852,7 @@ html.dark .advice-box.danger { color: #fecaca; }
     </div>
     <p id="activMsg" style="font-size:12px;color:#ef4444;text-align:center;margin-top:10px;min-height:16px;"></p>
     <p style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);line-height:1.6">
-      <strong>免费试用 3 次。每码仅核销 1 次，激活后当前浏览器永久使用，中国全平台电商 / 美客多 / Lotmi 三大计算器通用。</strong><br>
+      <strong>免费试用 3 次。激活码三个计算器均可选用，但每码仅核销 1 次、仅解锁当前计算器（不跨端共用）；三个都要使用需分别激活 3 次。</strong><br>
       购买激活码请联系微信：<strong>yueshen0413</strong> · <a href="./mercado-libre/rules/" target="_blank" rel="noopener">查看完整规则</a>
     </p>
   </div>
@@ -2468,7 +2468,7 @@ function restoreShare() {
 /* ============ 激活验证 ============ */
 (async function() {
   const universalEndpoint = "https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/lotmi-access";
-  const universalBrowserKey = "lotmi-hosted-browser-v1";
+  const universalBrowserKey = "cn-hosted-browser-v1";
   const endpoint = "https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/roas-activation";
   const legacyKey = "td_calculator_activated";
   const browserKey = "roas_activation_browser";
@@ -2538,7 +2538,7 @@ function restoreShare() {
         const uRes = await checkUniversal("redeem", code);
         if (uRes && uRes.activated) {
           overlay.style.display = "none";
-          showToast("激活成功！三大计算器（中国全平台 / 美客多 / Lotmi）已永久通用");
+          showToast("中国全平台电商计算器已激活（永久授权）；如需使用美客多或 Lotmi 需在对应页面单独激活");
         } else {
           message.innerText = uRes?.error || "激活码无效或已被核销";
         }
