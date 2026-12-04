@@ -3353,14 +3353,31 @@ refreshRates();
   let remaining = 0;
   let busy = false;
 
-  // In non-GitHub-Pages local/preview mode, allow instant direct usage while still supporting gate UI testing
+  hide('meliAccessGate', false);
+
+  // In non-GitHub-Pages local/Canvas preview, show the exact login/activation gate UI for inspection,
+  // and allow clicking "开始免费试用" (simulated 3 local trials) to enter the calculator;
+  // on https://shendong602-dev.github.io, strict Supabase server-side verification is always enforced!
   if (!isHostedProd) {
-    hide('meliAccessGate', true);
-    if (badge) { badge.textContent = '预览模式'; badge.hidden = false; }
+    remaining = 3;
+    statusEl.textContent = '剩余免费试用 3 次。每次点击可进入一次。（画布预览模式）';
+    trialBtn.disabled = false;
+    redeemBtn.disabled = false;
+    previewBtn.hidden = false;
+    trialBtn.addEventListener('click', () => {
+      unlock({ activated: false, remaining: 2 });
+    });
+    $('gateActivationForm').addEventListener('submit', e => {
+      e.preventDefault();
+      errEl.textContent = '激活码核销需在 GitHub Pages 线上地址连接发码服务校验；当前画布可点上方「开始免费试用」进入体验。';
+      errEl.hidden = false;
+    });
+    previewBtn.addEventListener('click', () => {
+      hide('meliAccessGate', true);
+      if (badge) { badge.textContent = '预览模式'; badge.hidden = false; }
+    });
     return;
   }
-
-  hide('meliAccessGate', false);
 
   function renderGate() {
     trialBtn.disabled = busy || remaining <= 0;
