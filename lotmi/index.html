@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lotmi 跨境计算器</title>
+<title>Lotmi 俄罗斯站跨境计算器</title>
 <style>
 :root{color-scheme:light;font:16px/1.5 system-ui,sans-serif;color:#182825;background:#f1f4eb}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
@@ -23,7 +23,8 @@ input{width:100%;background:#fbfdf9;padding:8px 10px;min-width:0}form button{wid
 <body>
 <main>
   <span class="brand">Lotmi</span>
-  <h1>跨境计算器</h1>
+  <h1>俄罗斯站跨境计算器</h1>
+  <p class="muted">用于 Lotmi 俄罗斯站跨境定价，也可切换其他销售站点。</p>
   <p id="access-status" role="status">正在读取试用次数…</p>
   <button type="button" id="trial" disabled>开始免费试用</button>
   <hr>
@@ -64,6 +65,9 @@ function showCalculator(result) {
   document.open();
   document.write(result.html);
   document.close();
+  document.title="Lotmi 俄罗斯站跨境计算器";
+  const heading=document.querySelector("#calculator h1");
+  if (heading) heading.textContent=document.title;
   const header=document.querySelector(".topline");
   if (!header) return;
   const badge=header.querySelector(".pill");
