@@ -1340,7 +1340,8 @@ const number = id => {
 let mode = 'standard';
 const fxCacheKey = 'meli-calculator-reference-rates-v1';
 const autoRate = {fx:'',local:''};
-let fxData;
+const fallbackFxData = {"result": "success", "base_code": "USD", "time_last_update_unix": 1796342552, "time_next_update_unix": 1796428952, "rates": {"CNY": 6.6735, "MXN": 19.6817, "BRL": 5.6164, "CLP": 1021.5159, "COP": 3469.7725, "ARS": 1617.5855, "UYU": 40.8629}, "_fallback": true};
+let fxData = fallbackFxData;
 let fxRequest;
 let fxKey = '';
 let rateSource = 'public';
@@ -1378,7 +1379,7 @@ function showRateStatus() {
   if (!fxData) return;
   const stale = Date.now() >= fxData.time_next_update_unix * 1000;
   const edited = ['fx','local'].some(id => $(id).value && $(id).value !== autoRate[id]);
-  text('fxStatus',(stale ? '缓存参考汇率 · ' : rateSource === 'account' ? '账户 API 参考汇率 · ' : '市场参考汇率 · ') +
+  text('fxStatus',(fxData._fallback ? '内置最新参考汇率（联网后自动刷新） · ' : stale ? '缓存参考汇率 · ' : rateSource === 'account' ? '账户 API 参考汇率 · ' : '实时市场参考汇率 · ') +
     rateTime.format(fxData.time_last_update_unix * 1000) + '（北京时间）' +
     (edited ? '。正在使用部分手填汇率。' : '。可手填平台结算汇率。'));
 }
@@ -1388,7 +1389,7 @@ async function refreshRates(force = false, reconnect = false) {
   const checkHosted = hostedRates && !fxKey &&
     (!checkedHostedRates || (rateSource === 'account' ?
       Date.now() >= (fxData?.time_next_update_unix ?? 0) * 1000 : Date.now() - lastAttempt >= 300000));
-  if (!reconnect && !checkHosted && fxData && Date.now() < fxData.time_next_update_unix * 1000) return;
+  if (!reconnect && !checkHosted && fxData && !fxData._fallback && Date.now() < fxData.time_next_update_unix * 1000) return;
   if (!reconnect && Date.now() - lastAttempt < (checkHosted ? 300000 : fxKey ? 60000 : 3600000)) return;
   lastAttempt = Date.now();
   const account = Boolean(fxKey);
@@ -1441,6 +1442,29 @@ async function refreshRates(force = false, reconnect = false) {
       const detail = ['密钥无效。','账户尚未激活。','账户请求额度已用完。'].includes(error.message) ?
         error.message : '暂时无法连接账户 API。';
       text('apiStatus',detail + '现有汇率仍可使用。');
+    }
+    if (!account) {
+      try {
+        const bRes = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', {
+          signal: AbortSignal.timeout(5000), credentials: 'omit'
+        });
+        if (bRes.ok) {
+          const bj = await bRes.json();
+          const u = bj?.usd;
+          if (u && Number.isFinite(u.cny)) {
+            const nowSec = Math.floor(Date.now() / 1000);
+            fxData = {
+              result: 'success', base_code: 'USD',
+              time_last_update_unix: nowSec, time_next_update_unix: nowSec + 43200,
+              rates: { CNY: u.cny, MXN: u.mxn, BRL: u.brl, CLP: u.clp, COP: u.cop, ARS: u.ars, UYU: u.uyu }
+            };
+            rateSource = 'public';
+            try { localStorage.setItem(fxCacheKey, JSON.stringify(fxData)); } catch {}
+            applyRates(force);
+            return;
+          }
+        }
+      } catch {}
     }
     if (fxData) showRateStatus();
     else text('fxStatus','暂时无法获取市场汇率，仍可手动填写。');
@@ -3084,6 +3108,7 @@ if (lastDraft && ['standard','fti','semi','full','local'].includes(lastDraft.mod
   chooseMode(lastDraft.mode);
   activeRoute = route();
 }
+applyRates(false);
 applyGlobalDefaultsToForm(false);
 renderGlobalActiveBar();
 renderScenarios();
