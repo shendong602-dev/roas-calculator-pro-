@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotmi 激活码管理</title>
+<style>
+:root{font:16px/1.6 system-ui,sans-serif;color:#172d25;background:#f1f4eb}
+*{box-sizing:border-box}body{margin:0;padding:24px}main{max-width:600px;margin:20px auto;padding:clamp(18px,5vw,35px);background:#fff;border:1px solid #d8e3d5;border-radius:18px}
+h1{margin:0 0 10px}p{color:#4a6154}label{display:block;font-weight:650;margin-top:12px}input,textarea,button{font:inherit;border:1px solid #cddbd0;border-radius:8px;min-height:43px;padding:7px 10px}input,textarea{width:100%;background:#fbfdf9}button{margin-top:9px;cursor:pointer;background:#d9f99b;font-weight:750}button:disabled{opacity:.55}textarea{min-height:155px;font:13px/1.7 ui-monospace,monospace}a{color:#285740}#admin-status{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+  <a href="../">返回 Lotmi 计算器</a>
+  <h1>激活码管理</h1>
+  <form id="admin-form">
+    <label for="key">管理员密钥</label>
+    <input id="key" type="password" required autocomplete="current-password">
+    <label for="count">生成数量</label>
+    <input id="count" type="number" min="1" max="100" value="1" required>
+    <button type="submit" id="issue">生成激活码</button>
+    <button type="button" id="check">查询核销数量</button>
+  </form>
+  <p id="admin-status" role="status"></p>
+  <section id="issued" hidden>
+    <label for="codes">本次生成的激活码</label>
+    <textarea id="codes" readonly></textarea>
+    <button type="button" id="copy">复制激活码</button>
+    <p>请保存这批激活码。系统保留核销记录，每个激活码只能使用一次。</p>
+  </section>
+</main>
+<script>
+const form=document.getElementById('admin-form');
+const issue=document.getElementById('issue');
+const check=document.getElementById('check');
+const statusLine=document.getElementById('admin-status');
+const codes=document.getElementById('codes');
+
+async function admin(count) {
+  if (issue.disabled) return;
+  issue.disabled=check.disabled=true;
+  statusLine.textContent='处理中…';
+  try {
+    const response=await fetch('https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/lotmi-access',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+document.getElementById('key').value.trim()},
+      body:JSON.stringify({action:"issue",count})});
+    const result=await response.json();
+    if (!response.ok) throw new Error(result.error || '请求失败。');
+    statusLine.textContent='累计生成 '+result.total+' 个，已核销 '+result.used+' 个。';
+    if (result.codes.length) {
+      codes.value=result.codes.join('\n');
+      document.getElementById('issued').hidden=false;
+    }
+  } catch (error) {
+    statusLine.textContent=error.message;
+  } finally {
+    issue.disabled=check.disabled=false;
+  }
+}
+form.addEventListener('submit',event=>{
+  event.preventDefault();
+  admin(Number(document.getElementById('count').value));
+});
+check.addEventListener('click',()=>{ if (document.getElementById('key').reportValidity()) admin(0); });
+document.getElementById('copy').addEventListener('click',async()=>{
+  codes.select();
+  try { await navigator.clipboard.writeText(codes.value); statusLine.textContent='已复制激活码。'; }
+  catch { statusLine.textContent='已选中激活码，可以手动复制。'; }
+});
+</script>
+</body>
+</html>
