@@ -22,12 +22,13 @@ h1{margin:0 0 10px}p{color:#4a6154}label{display:block;font-weight:650;margin-to
     <button type="submit" id="issue">生成激活码</button>
     <button type="button" id="check">查询核销数量</button>
   </form>
+  <p>发码前请告知买家在常用浏览器的普通窗口中兑换。<a href="../rules/">查看试用与激活规则</a></p>
   <p id="admin-status" role="status"></p>
   <section id="issued" hidden>
     <label for="codes">本次生成的激活码</label>
     <textarea id="codes" readonly></textarea>
     <button type="button" id="copy">复制激活码</button>
-    <p>请保存这批激活码。系统保留核销记录，每个激活码只能使用一次。</p>
+    <p>请保存本次生成的激活码。每个激活码仅可兑换 1 次，授权兑换时的浏览器永久使用。</p>
   </section>
 </main>
 <script>

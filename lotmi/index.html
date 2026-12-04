@@ -34,7 +34,8 @@ input{width:100%;background:#fbfdf9;padding:8px 10px;min-width:0}form button{wid
   </form>
   <p class="error" id="access-error" role="alert" hidden></p>
   <p class="contact">购买激活码请联系 <strong>yueshen0413</strong></p>
-  <p class="muted">每个激活码只能兑换一次。激活绑定当前浏览器，请在常用设备上激活。</p>
+  <p class="muted"><strong>免费试用 3 次。每码仅兑换 1 次，激活后当前浏览器永久使用。</strong></p>
+  <p class="muted">授权无到期日，使用次数不限。请用常用浏览器的普通窗口激活，并保留本站数据。<a href="./rules/">查看完整试用与激活规则</a></p>
 </main>
 <script>
 const endpoint="https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/lotmi-access";
@@ -58,10 +59,21 @@ function showError(message) {
   errorBox.hidden=false;
 }
 
-function showCalculator(html) {
+function showCalculator(result) {
+  const rulesUrl=new URL("./rules/",location.href);
   document.open();
-  document.write(html);
+  document.write(result.html);
   document.close();
+  const header=document.querySelector(".topline");
+  if (!header) return;
+  const badge=header.querySelector(".pill");
+  if (result.activated && badge) badge.textContent="已激活 · 永久授权";
+  const link=document.createElement("a");
+  link.href=rulesUrl.href;
+  link.target="_blank";
+  link.rel="noopener";
+  link.textContent="试用与激活规则";
+  header.append(link);
 }
 
 async function requestAccess(action,code) {
@@ -86,7 +98,7 @@ async function loadAccess() {
     throw new Error('请允许保存网站数据后重新打开。');
   }
   const result=await requestAccess('status');
-  if (result.html) { showCalculator(result.html); return; }
+  if (result.html) { showCalculator(result); return; }
   remaining=result.remaining;
   renderAccess();
 }
@@ -99,7 +111,7 @@ async function enter(action,code) {
   try {
     const result=await requestAccess(action,code);
     if (!result.html) throw new Error('未能载入计算器，请重试。');
-    showCalculator(result.html);
+    showCalculator(result);
   } catch (error) {
     busy=false;
     renderAccess();
