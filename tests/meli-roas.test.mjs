@@ -300,3 +300,12 @@ const unitShot = E.computeUnitEconomics({
 near(unitShot.preAdProfit, 35.85 - (20 / 6.673478) - 35.85 * 0.16 - 10.11, 1e-4, 'Screenshot unit profit ~$17.00');
 near(unitShot.breakEvenRoas, revShot.salePrice / unitShot.preAdProfit, 1e-4, 'Screenshot BE ROAS ~2.11x');
 console.log('ALL 15 TEST SUITES PASSED (including blank-inbound net-reverse screenshot regression).');
+
+// Test 16: Independent per-store-type default commissions (standard / FTI / semi / full / local)
+const storePrefs = { defaultCommission: 16, ftiCommission: 13, semiCommission: 12, localCommission: 14 };
+assert.equal(E.getStoreDefaultCommission('standard', storePrefs), 16);
+assert.equal(E.getStoreDefaultCommission('fti', storePrefs), 13);
+assert.equal(E.getStoreDefaultCommission('semi', storePrefs), 12);
+assert.equal(E.getStoreDefaultCommission('full', storePrefs), 0);
+assert.equal(E.getStoreDefaultCommission('local', storePrefs), 14);
+console.log('ALL 16 TEST SUITES PASSED (including independent per-store-type default commissions).');

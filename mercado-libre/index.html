@@ -713,7 +713,10 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
     <div class="head"><h2>自动计算默认值（设置后填成本与重量即可直接出数）</h2></div>
     <div class="grid prefs-grid">
       <label>初始目标利润率 %<input id="prefMargin" type="number" min="0" max="99.99" step="any" value="15" required><span class="small">作为利润率模式的默认值，可按商品调整。</span></label>
-      <label>默认类目佣金 %<input id="prefDefaultCommission" type="number" min="0" max="99.99" step="any" value="16" required><span class="small">未选具体品类且未手填时自动带入（如 16%）。</span></label>
+      <label>普通跨境默认佣金 %<input id="prefDefaultCommission" type="number" min="0" max="99.99" step="any" value="16" required><span class="small">普通跨境店未选品类时自动带入（巴西公开 12.5%/16.5%）。</span></label>
+      <label>FTI VIP 默认佣金 %<input id="prefFtiCommission" type="number" min="0" max="99.99" step="any" value="13" required><span class="small">FTI 跨境VIP店折后默认扣点（全托管自动锁定 0%）。</span></label>
+      <label>半托管默认佣金 %<input id="prefSemiCommission" type="number" min="0" max="99.99" step="any" value="12" required><span class="small">半托管按成交价口径默认扣点（净结算模式自动按净额算）。</span></label>
+      <label>本土店默认佣金 %<input id="prefLocalCommission" type="number" min="0" max="99.99" step="any" value="14" required><span class="small">本土店未选品类时默认参考扣点。</span></label>
       <label>默认贴标与入仓 · 人民币<input id="prefDefaultInbound" type="number" min="0" step="any" value="0" required><span class="small">新建或清空测算时自动带入的单件国内打包贴标费。</span></label>
       <label>默认卖家折扣 %<input id="prefDefaultDiscount" type="number" min="0" max="99.99" step="any" value="0" required><span class="small">日常活动折扣默认比例。</span></label>
       <label>默认站点税率 %<input id="prefDefaultTax" type="number" min="0" max="99.99" step="any" value="0" required><span class="small">卖家自行承担税费时可设为默认（默认 0%）。</span></label>
@@ -1194,8 +1197,16 @@ const MeliCalcEngine = (function () {
     return null;
   }
 
+  function getStoreDefaultCommission(storeMode, prefs) {
+    if (storeMode === 'full') return 0;
+    if (storeMode === 'fti') return prefs.ftiCommission ?? 13;
+    if (storeMode === 'semi') return prefs.semiCommission ?? 12;
+    if (storeMode === 'local') return prefs.localCommission ?? 14;
+    return prefs.defaultCommission ?? 16;
+  }
+
   return {
-    SITE_RULES, CATEGORY_GROUP_RATES, r2, ceil2, resolveWeightTier,
+    SITE_RULES, CATEGORY_GROUP_RATES, getStoreDefaultCommission, r2, ceil2, resolveWeightTier,
     resolveCategoryCommission, matchDomainToCbt, parseCommissionBulk,
     reverseNetToListingPrice,
     computeUnitEconomics, computeAdMetrics,
@@ -1207,17 +1218,27 @@ const MeliCalcEngine = (function () {
 
 const prefDefaults = Object.freeze({
   settlement: 0, ads: 0, returns: 0, margin: 15,
-  defaultCommission: 16, defaultInbound: 0, defaultDiscount: 0,
+  defaultCommission: 16, ftiCommission: 13, semiCommission: 12, localCommission: 14,
+  defaultInbound: 0, defaultDiscount: 0,
   defaultTax: 0, defaultRoas: 5, defaultAdShare: 50,
   autoFreight: true, autoFixed: true
 });
 const prefKey = 'meli-pricing-preferences-v1';
 const prefInputs = {
   settlement: 'prefSettlement', ads: 'prefAds', returns: 'prefReturns', margin: 'prefMargin',
-  defaultCommission: 'prefDefaultCommission', defaultInbound: 'prefDefaultInbound',
+  defaultCommission: 'prefDefaultCommission', ftiCommission: 'prefFtiCommission',
+  semiCommission: 'prefSemiCommission', localCommission: 'prefLocalCommission',
+  defaultInbound: 'prefDefaultInbound',
   defaultDiscount: 'prefDefaultDiscount', defaultTax: 'prefDefaultTax',
   defaultRoas: 'prefDefaultRoas', defaultAdShare: 'prefDefaultAdShare'
 };
+function defaultCommissionForMode(m = mode) {
+  if (m === 'full') return 0;
+  if (m === 'fti') return globalPreferences.ftiCommission;
+  if (m === 'semi') return globalPreferences.semiCommission;
+  if (m === 'local') return globalPreferences.localCommission;
+  return globalPreferences.defaultCommission;
+}
 const prefBoolInputs = { autoFreight: 'prefAutoFreight', autoFixed: 'prefAutoFixed' };
 function loadGlobalPreferences() {
   const values = {...prefDefaults};
@@ -1229,7 +1250,7 @@ function loadGlobalPreferences() {
         if (!Number.isFinite(v) || v < 0) continue;
         if (k === 'defaultRoas' && v <= 0) continue;
         if (k === 'defaultAdShare' && (v < 1 || v > 100)) continue;
-        if (['settlement','ads','returns','margin','defaultCommission','defaultDiscount','defaultTax'].includes(k) && v > 99.99) continue;
+        if (['settlement','ads','returns','margin','defaultCommission','ftiCommission','semiCommission','localCommission','defaultDiscount','defaultTax'].includes(k) && v > 99.99) continue;
         values[k] = v;
       }
       for (const k of Object.keys(prefBoolInputs)) {
@@ -1246,7 +1267,7 @@ function applyGlobalDefaultsToForm(force = false) {
     if (!el) return;
     if (force || el.value === '' || el.value === el.defaultValue) el.value = String(val);
   };
-  setIf('commission', p.defaultCommission);
+  setIf('commission', defaultCommissionForMode(mode));
   setIf('inbound', p.defaultInbound);
   setIf('discount', p.defaultDiscount);
   setIf('taxRate', p.defaultTax);
@@ -1263,7 +1284,7 @@ function applyGlobalDefaultsToForm(force = false) {
 function renderGlobalActiveBar() {
   const p = globalPreferences;
   const items = [];
-  items.push('默认佣金 ' + p.defaultCommission + '%');
+  items.push((mode === 'full' ? '全托管佣金 0%' : '本店默认佣金 ' + defaultCommissionForMode(mode) + '%'));
   if (p.autoFreight) items.push('菜鸟运费自动匹配');
   if (p.autoFixed) items.push('公开单件费自动套用');
   if (p.defaultTax > 0) items.push('税率 ' + p.defaultTax + '%');
@@ -1587,6 +1608,8 @@ function switchProfile(next,selection) {
   restore({...retained,...Object.fromEntries(Object.entries(previous).filter(([id])=>!sharedFields.has(id))),...selection});
   chooseMode(next);
   activeRoute = route();
+  if (!$('commission').value) $('commission').value = String(defaultCommissionForMode(next));
+  renderGlobalActiveBar();
   text('actionNote','');
   applyRates();
   update();
@@ -2287,7 +2310,7 @@ function update() {
   const variable = combinedVariableRate(skuVarRate), accountMin = full ? 0 : optNumber('minimum', 0);
   const minimum = accountMin == null ? null : Math.max(accountMin,full ? 0 : publishedMin ?? 0);
   const discount = full ? 0 : optNumber('discount', 0);
-  const rawCommission = selectedCategory ? selectedCategory.rate : publicCommission === 'manual' ? (number('commission') ?? ($('quickEstToggle')?.checked ? globalPreferences.defaultCommission : null)) :
+  const rawCommission = selectedCategory ? selectedCategory.rate : publicCommission === 'manual' ? (number('commission') ?? ($('quickEstToggle')?.checked ? defaultCommissionForMode(mode) : null)) :
     site === 'BR' ? (publicCommission === 'Classic' ? 12.5 : 16.5) : null;
   const commission = full ? 0 : rawCommission;
   const rawUseTiers = !fullyManaged && publicSchedule && $('fixedMode').value === 'official';
@@ -3145,9 +3168,10 @@ function updateOzonStyleChrome(rule, selectedCategory, commission, profit, targe
 
   // Preferences live summary strip
   const p = globalPreferences;
-  const totalVar = p.defaultCommission + p.settlement + p.ads + p.returns + p.defaultTax;
+  const curDefComm = defaultCommissionForMode(mode);
+  const totalVar = curDefComm + p.settlement + p.ads + p.returns + p.defaultTax;
   if ($('prefSummaryStrip')) {
-    text('prefSummaryStrip', '快速估算默认佣金 ' + p.defaultCommission + '%（缺项时自动使用）。有后台手填、导入或适用官方类目费率时，优先使用对应费率。默认总变动费率 ' + totalVar.toFixed(1) + '%（含佣金、收款、广告、税费与退货）。');
+    text('prefSummaryStrip', '分店铺默认佣金：普通跨境 ' + p.defaultCommission + '% · FTI ' + p.ftiCommission + '% · 半托管 ' + p.semiCommission + '% · 本土 ' + p.localCommission + '% · 全托管 0%（当前模式默认 ' + curDefComm + '%）。有后台手填、导入或适用官方类目费率时，优先使用对应费率。默认总变动费率 ' + totalVar.toFixed(1) + '%（含佣金、收款、广告、税费与退货）。');
   }
   // Keep tab visibility consistent after update() toggles hidden flags
   setWorkTab(activeWorkTab);
