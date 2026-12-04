@@ -669,6 +669,35 @@ html.dark .advice-box.danger { color: #fecaca; }
 #roasScaleText { overflow-wrap: anywhere; }
 .empty-calculation .meter-module:not(.ad-impact), .empty-calculation .risk-grid { display: none; }
 .empty-calculation #adImpact { display:none; }
+
+.meter-contact {
+  padding: 13px 16px;
+  gap: 5px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 #ffffff25, 0 6px 18px rgba(26,43,71,.07);
+}
+.meter-contact::before {
+  left: 16px; right: 16px; top: 0; bottom: auto; width: auto; height: 2px;
+  border-radius: 9px;
+  mask-image: linear-gradient(90deg,#000,transparent 85%);
+}
+.meter-contact::after { opacity: .065; mask-image: linear-gradient(225deg,#000,transparent 78%); }
+.meter-contact strong { font-size: 1rem; letter-spacing: -.015em; }
+.meter-contact > span { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.meter-contact b {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+  letter-spacing: .015em;
+}
+.meter-contact small { margin-top: 2px; font-size: .75rem; }
+@media (max-width: 680px) {
+  .header { grid-template-columns: minmax(0,1fr) 40px; gap: 10px 8px; }
+  .header-actions { display: contents; }
+  .header-actions #toggleDark { grid-column: 2; grid-row: 1; }
+  .meter-contact { grid-column: 1 / -1; grid-row: 2; }
+}
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
