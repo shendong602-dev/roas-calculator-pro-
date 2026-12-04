@@ -86,7 +86,14 @@ async function admin(count) {
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+document.getElementById('key').value.trim()},
       body:JSON.stringify({action:'issue',count})
     });
-    const result=await response.json();
+    const rawText=await response.text();
+    let result=null;
+    try { result=rawText ? JSON.parse(rawText) : null; } catch {}
+    if (!result || typeof result!=='object') {
+      throw new Error(location.origin!=='https://shendong602-dev.github.io'
+        ? '发码接口仅允许从 GitHub Pages 线上地址调用，请合并上线后在 shendong602-dev.github.io 打开此发码页。'
+        : '发码服务返回异常（HTTP '+response.status+'），请核对管理员密钥后重试。');
+    }
     if (!response.ok) throw new Error(result.error || '请求失败，请检查管理员密钥或网络。');
     statusLine.textContent='累计生成 '+result.total+' 个，已核销 '+result.used+' 个，剩余未核销 '+Math.max(0,(result.total||0)-(result.used||0))+' 个。';
     if (Array.isArray(result.codes) && result.codes.length) {

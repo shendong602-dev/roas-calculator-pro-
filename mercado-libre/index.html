@@ -3401,7 +3401,12 @@ refreshRates();
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, browser: browserToken, code })
     });
-    const data = await res.json();
+    const raw = await res.text();
+    let data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch {}
+    if (!data || typeof data !== 'object') {
+      throw new Error('激活服务返回异常（HTTP ' + res.status + '），请在 GitHub Pages 线上地址打开后重试。');
+    }
     if (!res.ok) {
       if (res.status === 403 && action === 'trial') remaining = 0;
       throw new Error(data.error || '暂时无法读取激活状态。');
