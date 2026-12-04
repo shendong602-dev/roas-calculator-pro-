@@ -22,7 +22,7 @@ input{width:100%;background:#fbfdf9;padding:8px 10px;min-width:0}form button{wid
 </head>
 <body>
 <main>
-  <div class="switchbar"><span class="brand">Lotmi</span><a href="../mercado-libre/">切换到美客多</a></div>
+  <div class="switchbar"><span class="brand">Lotmi</span><div style="display:flex;gap:10px;flex-wrap:wrap"><a href="../">中国全平台电商</a><a href="../mercado-libre/">美客多跨境</a></div></div>
   <h1>俄罗斯站跨境计算器</h1>
   <p class="muted">用于 Lotmi 俄罗斯站跨境定价，也可切换其他销售站点。</p>
   <p id="access-status" role="status">正在读取试用次数…</p>
@@ -35,7 +35,7 @@ input{width:100%;background:#fbfdf9;padding:8px 10px;min-width:0}form button{wid
   </form>
   <p class="error" id="access-error" role="alert" hidden></p>
   <p class="contact">购买激活码请联系 <strong>yueshen0413</strong></p>
-  <p class="muted"><strong>免费试用 3 次。每码仅兑换 1 次，激活后当前浏览器永久使用。</strong></p>
+  <p class="muted"><strong>免费试用 3 次（三端共用）。每码仅核销 1 次，激活后当前浏览器永久使用，中国全平台电商 / 美客多 / Lotmi 三大计算器通用。</strong></p>
   <p class="muted">授权无到期日，使用次数不限。请用常用浏览器的普通窗口激活，并保留本站数据。<a href="./rules/">查看完整试用与激活规则</a></p>
 </main>
 <script>
@@ -63,6 +63,7 @@ function showError(message) {
 function showCalculator(result) {
   const rulesUrl=new URL("./rules/",location.href);
   const mercadoUrl=new URL("../mercado-libre/",location.href);
+  const cnUrl=new URL("../",location.href);
   document.open();
   document.write(result.html);
   document.close();
@@ -73,13 +74,17 @@ function showCalculator(result) {
   if (!header) return;
   const mercadoLink=document.createElement("a");
   mercadoLink.href=mercadoUrl.href;
-  mercadoLink.textContent="切换到美客多";
+  mercadoLink.textContent="美客多跨境计算器";
+  const cnLink=document.createElement("a");
+  cnLink.href=cnUrl.href;
+  cnLink.textContent="中国全平台电商计算器";
   const links=header.querySelector(".site-links");
   if (links && !links.hidden && getComputedStyle(links).display!=="none") {
     const download=links.querySelector("a[download]");
+    links.insertBefore(cnLink,download);
     links.insertBefore(mercadoLink,download);
   } else {
-    header.append(mercadoLink);
+    header.append(cnLink,mercadoLink);
   }
   const badge=header.querySelector(".pill");
   if (result.activated && badge) badge.textContent="已激活 · 永久授权";

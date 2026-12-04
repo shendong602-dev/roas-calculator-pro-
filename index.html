@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>多平台投产全功能计算器 Pro</title>
+<title>中国全平台电商计算器 Pro</title>
 <style>
 :root {
   --bg: #f5f7fa;
@@ -828,7 +828,7 @@ html.dark .advice-box.danger { color: #fecaca; }
 <meta name="theme-color" content="#3b82f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="投产计算器">
+<meta name="apple-mobile-web-app-title" content="中国全平台电商计算器">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%233b82f6'/><text x='50' y='65' font-size='40' text-anchor='middle' fill='white' font-weight='bold'>算</text></svg>">
 </head>
 <body>
@@ -837,7 +837,7 @@ html.dark .advice-box.danger { color: #fecaca; }
   <div style="background:var(--card);border-radius:16px;padding:28px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
     <div style="text-align:center;margin-bottom:20px;">
       <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:inline-flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px;">🔐</div>
-      <h2 style="font-size:18px;font-weight:700;margin:0 0 6px 0;">多平台投产计算器 Pro</h2>
+      <h2 style="font-size:18px;font-weight:700;margin:0 0 6px 0;">中国全平台电商计算器</h2>
       <p style="font-size:13px;color:var(--text-secondary);margin:0;" id="activSubtitle">输入激活码解锁全部功能</p>
     </div>
     <div id="trialBox" style="display:none;padding:12px;background:var(--primary-light);border-radius:10px;margin-bottom:14px;text-align:center;">
@@ -846,10 +846,14 @@ html.dark .advice-box.danger { color: #fecaca; }
     <input type="text" id="activCode" placeholder="请输入激活码" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:15px;box-sizing:border-box;margin-bottom:12px;letter-spacing:1px;">
     <button id="activBtn" style="width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:white;font-size:15px;font-weight:600;cursor:pointer;">立即激活</button>
     <button id="trialBtn" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;margin-top:8px;">免费试用</button>
-    <a href="./lotmi/" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px">打开 Lotmi 跨境计算器</a>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;font-size:13px">
+      <a href="./mercado-libre/" style="padding:6px 10px;border-radius:8px;background:var(--primary-light);color:var(--primary);text-decoration:none;font-weight:600">美客多跨境计算器</a>
+      <a href="./lotmi/" style="padding:6px 10px;border-radius:8px;background:var(--primary-light);color:var(--primary);text-decoration:none;font-weight:600">Lotmi 俄罗斯站计算器</a>
+    </div>
     <p id="activMsg" style="font-size:12px;color:#ef4444;text-align:center;margin-top:10px;min-height:16px;"></p>
-    <p style="font-size:11px;color:var(--text-secondary);text-align:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
-      没有激活码？联系微信：yueshen0413
+    <p style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);line-height:1.6">
+      <strong>免费试用 3 次。每码仅核销 1 次，激活后当前浏览器永久使用，中国全平台电商 / 美客多 / Lotmi 三大计算器通用。</strong><br>
+      购买激活码请联系微信：<strong>yueshen0413</strong> · <a href="./mercado-libre/rules/" target="_blank" rel="noopener">查看完整规则</a>
     </p>
   </div>
 </div>
@@ -857,7 +861,7 @@ html.dark .advice-box.danger { color: #fecaca; }
 <div class="container">
   <div class="header">
     <div class="header-main">
-      <h1><span class="logo">📊</span>多平台投产计算器 Pro</h1>
+      <h1><span class="logo">📊</span>中国全平台电商计算器</h1>
     </div>
     <div class="header-actions">
       <div class="meter-contact">
@@ -890,8 +894,10 @@ html.dark .advice-box.danger { color: #fecaca; }
     </div>
   </div>
 
-  <nav aria-label="跨境计算器" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-    <a class="lotmi-link" style="text-decoration:none;flex:0 1 auto;min-height:44px" href="./lotmi/">Lotmi 跨境计算器</a>
+  <nav aria-label="三大电商计算器切换" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+    <a class="lotmi-link" style="text-decoration:none;flex:0 1 auto;min-height:44px" href="./mercado-libre/">美客多跨境计算器</a>
+    <a class="lotmi-link" style="text-decoration:none;flex:0 1 auto;min-height:44px" href="./lotmi/">Lotmi 俄罗斯站计算器</a>
+    <a class="lotmi-link" style="text-decoration:none;flex:0 1 auto;min-height:44px" href="./mercado-libre/rules/" target="_blank" rel="noopener">试用与激活规则</a>
   </nav>
 
   <!-- 平台切换 -->
@@ -2461,9 +2467,29 @@ function restoreShare() {
 
 /* ============ 激活验证 ============ */
 (async function() {
+  const universalEndpoint = "https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/lotmi-access";
+  const universalBrowserKey = "lotmi-hosted-browser-v1";
   const endpoint = "https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/roas-activation";
   const legacyKey = "td_calculator_activated";
   const browserKey = "roas_activation_browser";
+  function getUniversalBrowser() {
+    let t = read(universalBrowserKey);
+    if (!t || !/^[0-9a-f]{64}$/.test(t)) {
+      t = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, "0")).join("");
+      try { localStorage.setItem(universalBrowserKey, t); } catch {}
+    }
+    return t;
+  }
+  async function checkUniversal(action, code) {
+    const res = await fetch(universalEndpoint, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({action, browser: getUniversalBrowser(), code})
+    });
+    const data = await res.json();
+    if (!res.ok) return { ok: false, error: data?.error };
+    return data;
+  }
   const triesKey = "td_calculator_tries";
   const maxTries = 3;
   const overlay = $("activOverlay");
@@ -2507,7 +2533,16 @@ function restoreShare() {
           byte => byte.toString(16).padStart(2, "0")).join("");
         localStorage.setItem(browserKey, browser);
       }
-      if (await check(browser, code)) {
+      const norm = code.replace(/[-\s]/g, "");
+      if (/^LM[0-9A-F]{32}$/.test(norm)) {
+        const uRes = await checkUniversal("redeem", code);
+        if (uRes && uRes.activated) {
+          overlay.style.display = "none";
+          showToast("激活成功！三大计算器（中国全平台 / 美客多 / Lotmi）已永久通用");
+        } else {
+          message.innerText = uRes?.error || "激活码无效或已被核销";
+        }
+      } else if (await check(browser, code)) {
         overlay.style.display = "none";
         showToast("激活成功，下次请继续用当前浏览器打开");
       } else {
@@ -2538,6 +2573,12 @@ function restoreShare() {
   overlay.style.display = "flex";
   trial.style.display = "none";
   $("trialBox").style.display = "none";
+  if (location.origin === "https://shendong602-dev.github.io") {
+    try {
+      const uStatus = await checkUniversal("status");
+      if (uStatus && uStatus.activated) { overlay.style.display = "none"; return; }
+    } catch {}
+  }
   const browser = read(browserKey);
   if (browser) {
     activate.disabled = true;
