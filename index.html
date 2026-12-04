@@ -744,6 +744,14 @@ html.dark .advice-box.danger { color: #fecaca; }
 @media (prefers-reduced-motion: reduce) {
   .meter-contact::before { animation: none; }
 }
+
+.header-main { min-width: 0; }
+.release-notes { margin-top: 8px; font-size: .8125rem; }
+.release-notes summary { width: fit-content; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); cursor: pointer; font-weight: 700; }
+.release-notes summary span { color: var(--text-secondary); font-weight: 500; margin-left: 5px; }
+.release-content { margin-top: 8px; padding: 11px 13px; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 10px; line-height: 1.55; }
+.release-content ul { margin: 5px 0 0; padding-left: 18px; }
+@media(max-width:680px) { .header-main { grid-column: 1; grid-row: 1; } }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -776,7 +784,21 @@ html.dark .advice-box.danger { color: #fecaca; }
 
 <div class="container">
   <div class="header">
-    <h1><span class="logo">📊</span>多平台投产计算器 Pro</h1>
+    <div class="header-main">
+      <h1><span class="logo">📊</span>多平台投产计算器 Pro</h1>
+      <details class="release-notes">
+        <summary aria-label="版本 v1.1.0，查看更新日志">v1.1.0 <span>更新日志</span></summary>
+        <div class="release-content">
+          <strong>v1.1.0 · 2026 年 12 月 4 日</strong>
+          <ul>
+            <li>广告费滑杆和金额框双向同步，空表也能调整。</li>
+            <li>重置清空临时测算参数与筛选，保留已保存的 SKU 和历史。</li>
+            <li>优化手机拖动和页头卡片，加入七彩流光。</li>
+            <li>修复平台费用串用、CSV 金额解析、活动长图、分享参数及 SKU 对比。</li>
+          </ul>
+        </div>
+      </details>
+    </div>
     <div class="header-actions">
       <div class="meter-contact">
         <strong>中国电商&amp;智慧决策</strong>
