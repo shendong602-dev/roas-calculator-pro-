@@ -752,6 +752,12 @@ html.dark .advice-box.danger { color: #fecaca; }
 .release-content { margin-top: 8px; padding: 11px 13px; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 10px; line-height: 1.55; }
 .release-content ul { margin: 5px 0 0; padding-left: 18px; }
 @media(max-width:680px) { .header-main { grid-column: 1; grid-row: 1; } }
+
+.release-notes summary { color: var(--text); border-color: var(--primary); font-size: .875rem; }
+.activation-release { text-align: left; color: var(--text); }
+.activation-release .release-content { max-height: 30vh; overflow-y: auto; }
+#activOverlay { overflow-y: auto; }
+@media(max-width:680px) { .release-notes summary { padding: 10px; min-height: 42px; } }
 </style>
 <!-- PWA 离线支持 -->
 <meta name="theme-color" content="#3b82f6">
@@ -775,7 +781,18 @@ html.dark .advice-box.danger { color: #fecaca; }
     <input type="text" id="activCode" placeholder="请输入激活码" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:15px;box-sizing:border-box;margin-bottom:12px;letter-spacing:1px;">
     <button id="activBtn" style="width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:white;font-size:15px;font-weight:600;cursor:pointer;">立即激活</button>
     <button id="trialBtn" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;margin-top:8px;">免费试用</button>
-    <p id="activMsg" style="font-size:12px;color:#ef4444;text-align:center;margin-top:10px;min-height:16px;"></p>
+    <p id="activMsg" style="font-size:12px;color:#ef4444;text-align:center;margin-top:10px;min-height:16px;"></p><details class="release-notes activation-release">
+        <summary aria-label="版本号 v1.1.1，查看更新日志">版本号：v1.1.1 <span>查看更新日志</span></summary>
+        <div class="release-content">
+          <strong>v1.1.1 · 2026 年 12 月 4 日</strong><ul><li>明确显示版本号，激活页和主页面均可查看日志。</li></ul><strong>v1.1.0 · 2026 年 12 月 4 日</strong>
+          <ul>
+            <li>广告费滑杆和金额框双向同步，空表也能调整。</li>
+            <li>重置清空临时测算参数与筛选，保留已保存的 SKU 和历史。</li>
+            <li>优化手机拖动和页头卡片，加入七彩流光。</li>
+            <li>修复平台费用串用、CSV 金额解析、活动长图、分享参数及 SKU 对比。</li>
+          </ul>
+        </div>
+      </details>
     <p style="font-size:11px;color:var(--text-secondary);text-align:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
       没有激活码？联系微信：yueshen0413
     </p>
@@ -787,9 +804,9 @@ html.dark .advice-box.danger { color: #fecaca; }
     <div class="header-main">
       <h1><span class="logo">📊</span>多平台投产计算器 Pro</h1>
       <details class="release-notes">
-        <summary aria-label="版本 v1.1.0，查看更新日志">v1.1.0 <span>更新日志</span></summary>
+        <summary aria-label="版本号 v1.1.1，查看更新日志">版本号：v1.1.1 <span>查看更新日志</span></summary>
         <div class="release-content">
-          <strong>v1.1.0 · 2026 年 12 月 4 日</strong>
+          <strong>v1.1.1 · 2026 年 12 月 4 日</strong><ul><li>明确显示版本号，激活页和主页面均可查看日志。</li></ul><strong>v1.1.0 · 2026 年 12 月 4 日</strong>
           <ul>
             <li>广告费滑杆和金额框双向同步，空表也能调整。</li>
             <li>重置清空临时测算参数与筛选，保留已保存的 SKU 和历史。</li>
