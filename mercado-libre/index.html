@@ -180,6 +180,10 @@ let fxData;
 let fxRequest;
 let fxKey = '';
 let rateSource = 'public';
+const hostedRates = location.origin === 'https://shendong602-dev.github.io';
+const ratesEndpoint = 'https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/meli-exchange-rates';
+const ratesAnon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRwaWNkYW92bGN2bmFndmhyZm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MjM1NDAsImV4cCI6MjEwODk5OTU0MH0.qFUqctGmdimixgNo01US5p76_3lNmw_ciLjioejWT5w';
+let checkedHostedRates = false;
 let lastAttempt = 0;
 const rateTime = new Intl.DateTimeFormat('zh-CN',{
   dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Shanghai'
@@ -217,7 +221,9 @@ function showRateStatus() {
 async function refreshRates(force = false, reconnect = false) {
   if (fxData && !reconnect) applyRates(force);
   if (fxRequest) return;
-  if (!reconnect && fxData && Date.now() < fxData.time_next_update_unix * 1000) return;
+  const checkHosted = hostedRates && !fxKey &&
+    (!checkedHostedRates || Date.now() >= (fxData?.time_next_update_unix ?? 0) * 1000);
+  if (!reconnect && !checkHosted && fxData && Date.now() < fxData.time_next_update_unix * 1000) return;
   if (!reconnect && Date.now() - lastAttempt < (fxKey ? 60000 : 3600000)) return;
   lastAttempt = Date.now();
   const account = Boolean(fxKey);
@@ -227,6 +233,24 @@ async function refreshRates(force = false, reconnect = false) {
     'https://v6.exchangerate-api.com/v6/' + encodeURIComponent(fxKey) + '/latest/USD' :
     'https://open.er-api.com/v6/latest/USD';
   try {
+    if (checkHosted) {
+      checkedHostedRates = true;
+      try {
+        fxRequest = fetch(ratesEndpoint,{
+          headers:{ Authorization:'Bearer ' + ratesAnon },
+          signal:AbortSignal.timeout(6000)
+        });
+        const response = await fxRequest;
+        const data = response.ok ? await response.json() : null;
+        if (validRateData(data)) {
+          fxData = data;
+          rateSource = 'account';
+          applyRates(force);
+          return;
+        }
+      } catch {}
+      if (fxData && Date.now() < fxData.time_next_update_unix * 1000) return;
+    }
     fxRequest = fetch(url,{
       signal:AbortSignal.timeout(7000), credentials:'omit', cache:'no-store',
       referrerPolicy:'no-referrer', redirect:'error'
@@ -309,7 +333,7 @@ function update() {
   text('targetLabel',full ? (fullyManaged ? '建议供货净结算额' : '建议卖家净结算额') : '建议活动前标价');
   text('salesLabel',full ? '平台净结算额' : '折后成交价');
   text('shippingLabel',full ? '净结算之外的物流费' : '卖家实付尾程 / 全程运费');
-  text('modeNote',full ? '填平台净结算额。已包含在净结算里的费用无需再填。' :
+  text('modeNote',full ? '填平台净收益。平台把适用佣金和运费加到买家售价；测算利润时只扣卖家额外承担的成本。' :
     mode === 'semi' ? '按成交价核算。后台只给净结算额时，可使用净结算模型。' :
       fti ? '工贸一体。填写 FTI 后台已含减免的实际扣点、单件费和物流报价。' :
       '按成交价核算。先选履约方式，再按站点和类目查询官方费用。');
@@ -474,6 +498,7 @@ document.querySelectorAll('.rail nav a').forEach(link => link.addEventListener('
   document.querySelectorAll('.rail nav a').forEach(item=>item.removeAttribute('aria-current'));
   link.setAttribute('aria-current','location');
 }));
+if (hostedRates) $('fxKeyInput').closest('details').hidden = true;
 if (matchMedia('(max-width:850px)').matches) $('breakdown').open = false;
 update();
 refreshRates();
