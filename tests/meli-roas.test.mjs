@@ -227,3 +227,49 @@ near(bulkParsed[1].rate, 14.5, 1e-6, 'Bulk row 2');
 near(bulkParsed[2].rate, 19.5, 1e-6, 'Bulk row 3 (3-col shorthand)');
 
 console.log('ALL 12 TEST SUITES PASSED (including store-type commissions, domain predictor & Excel bulk import).');
+
+// Test 13: Net Proceeds -> Auto Reverse Listing Price (MX high-freight band & low-price fixed fee band)
+const revHigh = E.reverseNetToListingPrice({
+  netProceeds: 12.5,
+  commissionPct: 16,
+  discountPct: 0,
+  localRate: 19.6817,
+  minUsd: 3,
+  useOfficialFee: true,
+  feeThresholdLocal: 299,
+  feeAmountLocal: 33,
+  usePairedFreight: true,
+  freightGateLocal: 299,
+  lowFreightUsd: 3.85,
+  highFreightUsd: 8.35
+});
+assert.ok(revHigh && revHigh.salePrice > 0);
+// High band check: (12.5 + 8.35) / 0.84 = 24.8214 -> ceil2 = 24.83 USD (> 299/19.6817 = 15.19 USD, so high freight applies & fixed fee = 0!)
+near(revHigh.salePrice, 24.83, 1e-6, 'MX Net $12.50 -> Reverse Listing Price $24.83');
+assert.equal(revHigh.fixedFeeUsd, 0);
+near(revHigh.shippingUsd, 8.35, 1e-6, 'High freight tier applied');
+assert.ok(revHigh.achievedNet >= 12.5 - 1e-6, 'Achieved net must cover target net');
+
+// Test 14: Low-price band where both low fixed fee (33 MXN) and low freight ($3.85) apply, plus 10% seller discount
+const revLow = E.reverseNetToListingPrice({
+  netProceeds: 5.0,
+  commissionPct: 16,
+  discountPct: 10,
+  localRate: 20,
+  minUsd: 3,
+  useOfficialFee: true,
+  feeThresholdLocal: 299,
+  feeAmountLocal: 33, // 1.65 USD
+  usePairedFreight: true,
+  freightGateLocal: 299,
+  lowFreightUsd: 3.85,
+  highFreightUsd: 8.35
+});
+// (5.0 + 1.65 + 3.85) / 0.84 = 12.50 USD (< 299/20 = 14.95 USD!) -> listingPrice with 10% discount = ceil2(12.50 / 0.9) = 13.89 USD
+near(revLow.salePrice, 12.5, 1e-6, 'MX low-band checkout price');
+near(revLow.listingPrice, 13.89, 1e-6, 'MX low-band pre-discount listing price');
+near(revLow.fixedFeeUsd, 1.65, 1e-6, 'Low fixed fee 33 MXN / 20 = $1.65');
+near(revLow.shippingUsd, 3.85, 1e-6, 'Low freight $3.85');
+assert.ok(revLow.achievedNet >= 5.0 - 1e-6, 'Low-band achieved net >= 5.0');
+
+console.log('ALL 14 TEST SUITES PASSED (including Net Proceeds -> Auto Reverse Listing Price across fee/freight bands).');

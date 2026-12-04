@@ -337,7 +337,7 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 <label>人民币 / 1 USD<input id="fx" type="number" min=".0001" step="any" placeholder="输入结汇汇率"></label>
 <label>商品成本 · 人民币<input id="cost" type="number" min="0" step="any" placeholder="单件采购或生产成本"></label>
 <label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="0"></label>
-<label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="gross">按前台价格核算</option><option value="net">按卖家净结算额核算</option></select></label>
+<label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="net" selected>按净收益核算 · 自动倒推前台价</option><option value="gross">按前台标价正向核算</option></select></label>
 <label><span id="priceLabel">当前标价 · USD</span><input id="price" type="number" min=".01" step="any" placeholder="填后显示当前利润"></label>
 <label>定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
 <label id="goalAmountField">目标单件利润 · USD<input id="goal" type="number" min="0" step="any" value="0"></label>
@@ -532,17 +532,17 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 <label id="bridgeEligibilityField" hidden>当前商品的卖家后台是否提供净收益定价<select id="bridgeEligibility"><option value="">请选择</option><option value="confirmed">已显示净收益和平台费用明细</option><option value="unavailable">后台仅提供售价</option></select></label>
 <div id="bridgeWorkflow">
 <div class="grid">
-<label>净收益从哪里来<select id="bridgeSource"><option value="manual">我知道想到账多少</option><option value="cost">用商品成本和利润目标推算</option></select></label>
+<label>净收益从哪里来<select id="bridgeSource"><option value="cost" selected>用商品成本和利润目标推算</option><option value="manual">我知道想到账多少</option></select></label>
 <label id="bridgeNetField">希望每件到账 · USD<input id="bridgeNet" type="number" min=".01" step=".01" placeholder="填写卖家净收益"></label>
 <label id="bridgeOutsideField" hidden>净收益外另付物流 · USD（计算利润时填）<input id="bridgeOutside" type="number" min="0" step="any" placeholder="另计国际段除外，没有填 0"></label>
 </div>
 <p class="small" id="bridgeCostNote"></p>
-<label class="bridge-method">前台价怎样计算<select id="bridgeMethod"><option value="detail">按平台费用明细相加</option><option value="model">按佣金率和运费档估算</option></select></label>
+<label class="bridge-method">前台价怎样计算<select id="bridgeMethod"><option value="model" selected>按佣金率和运费档自动倒推</option><option value="detail">按平台费用明细相加</option></select></label>
 <div id="rateSimulation" hidden><div class="grid">
 <label><span id="bridgePercentLabel">销售佣金 %</span><input id="bridgePercent" type="number" min="0" max="99.99" step="any" placeholder="选择商品品类或填店铺实际扣点"></label>
 <label>单件费用<select id="bridgeFixedMode"><option value="account">店铺实际单件费</option><option value="official">使用本站公开低价档</option></select></label>
 <label id="bridgeFlatWrap">每件附加费 · USD<input type="number" id="bridgeFlat" min="0" step="any" placeholder="确认免收时填 0"></label>
-<label>平台运费来源<select id="bridgeFreight"><option value="quote">本次后台报价</option><option value="cainiao">中国直发 · 菜鸟官网重量档</option></select></label>
+<label>平台运费来源<select id="bridgeFreight"><option value="cainiao" selected>中国直发 · 菜鸟官网重量档</option><option value="quote">本次后台报价</option></select></label>
 <label id="bridgeShipFlatWrap">计入售价的运费 · USD<input id="bridgeShipFlat" type="number" min="0" step="any" placeholder="同一价格档的单件报价"></label>
 <label>其他平台加项 · USD<input id="bridgeMisc" type="number" min="0" step="any" value="0"></label>
 </div><p class="small helper" id="simNote"></p></div>
@@ -1130,9 +1130,74 @@ const MeliCalcEngine = (function () {
     return results;
   }
 
+  function reverseNetToListingPrice(opts) {
+    const net = opts.netProceeds;
+    const commPct = opts.commissionPct;
+    const discountPct = opts.discountPct ?? 0;
+    const retained = Number.isFinite(commPct) ? 1 - commPct / 100 : 0;
+    const factor = 1 - discountPct / 100;
+    if (!(net > 0) || !(retained > 0) || !(factor > 0)) return null;
+
+    const localRate = opts.localRate;
+    const minUsd = opts.minUsd ?? 0;
+    const miscUsd = opts.miscUsd ?? 0;
+
+    // Piecewise fixed fee threshold (in USD cents of checkout price)
+    const useOfficialFee = Boolean(opts.useOfficialFee && opts.feeThresholdLocal > 0 && opts.feeAmountLocal > 0 && localRate > 0);
+    const feeGateCent = useOfficialFee ? Math.floor((opts.feeThresholdLocal / localRate) * 100 + 1e-8) + 1 : null;
+    const feeAtCent = c => useOfficialFee ? (c < feeGateCent ? opts.feeAmountLocal / localRate : 0) : (opts.manualFixedUsd ?? 0);
+
+    // Piecewise freight threshold (in USD cents of checkout price)
+    const usePairedFreight = Boolean(opts.usePairedFreight && opts.freightGateLocal > 0 && localRate > 0 && Number.isFinite(opts.lowFreightUsd) && Number.isFinite(opts.highFreightUsd));
+    const shipGateLowCent = usePairedFreight ? Math.ceil((opts.freightGateLocal / localRate) * 100 - 1e-8) : null;
+    const shipGateHighCent = usePairedFreight ? Math.floor((opts.freightGateLocal / localRate) * 100 + 1e-8) + 1 : null;
+    const shipAtCent = c => {
+      if (usePairedFreight) {
+        if (c < shipGateLowCent) return opts.lowFreightUsd;
+        if (c >= shipGateHighCent) return opts.highFreightUsd;
+        return Math.max(opts.lowFreightUsd, opts.highFreightUsd);
+      }
+      return Number.isFinite(opts.flatFreightUsd) ? opts.flatFreightUsd : null;
+    };
+
+    const floorCent = Math.max(1, Math.round(ceil2(minUsd) * 100));
+    const starts = [...new Set([floorCent, feeGateCent, shipGateLowCent, shipGateHighCent].filter(n => Number.isSafeInteger(n) && n >= floorCent))].sort((a, b) => a - b);
+
+    for (let i = 0; i < starts.length; i++) {
+      const start = starts[i];
+      const end = starts[i + 1] ?? Infinity;
+      const ship = shipAtCent(start);
+      if (ship == null) continue;
+      const fixed = feeAtCent(start);
+      const saleCent = Math.max(start, Math.ceil(((net + ship + fixed + miscUsd) / retained) * 100 - 1e-8));
+      if (Number.isSafeInteger(saleCent) && saleCent < end) {
+        const salePrice = saleCent / 100;
+        const listingPrice = ceil2(salePrice / factor);
+        const commissionUsd = salePrice * commPct / 100;
+        const achievedNet = salePrice - commissionUsd - fixed - ship - miscUsd;
+        return {
+          netProceeds: net,
+          salePrice,
+          listingPrice,
+          commissionUsd,
+          fixedFeeUsd: fixed,
+          shippingUsd: ship,
+          miscUsd,
+          achievedNet,
+          localSalePrice: localRate > 0 ? salePrice * localRate : null,
+          localListingPrice: localRate > 0 ? listingPrice * localRate : null,
+          hitHighFreight: usePairedFreight ? saleCent >= shipGateLowCent : false,
+          hitLowFixedFee: useOfficialFee ? saleCent < feeGateCent : fixed > 0
+        };
+      }
+    }
+    return null;
+  }
+
   return {
     SITE_RULES, CATEGORY_GROUP_RATES, r2, ceil2, resolveWeightTier,
     resolveCategoryCommission, matchDomainToCbt, parseCommissionBulk,
+    reverseNetToListingPrice,
     computeUnitEconomics, computeAdMetrics,
     reverseSolveBudget, simulateBudgets, simulateRoasScenarios
   };
@@ -2155,7 +2220,7 @@ function update() {
   const useLocal = $('currency').value === 'local';
   const useCny = $('currency').value === 'CNY';
   const feeBasis = $('thresholdBasis').value;
-  hide('fees',full); hide('commissionLine',full); hide('fixedLine',full);
+  hide('fees',fullyManaged); hide('commissionLine',fullyManaged); hide('fixedLine',fullyManaged);
   hide('intlField',full); hide('minimumField',full);
   hide('commissionField',selectedCategory!=null || publicCommission !== 'manual');
   hide('fixedField',useTiers); hide('localField',!useTiers);
@@ -2214,8 +2279,10 @@ function update() {
   const variable = combinedVariableRate(skuVarRate), accountMin = full ? 0 : number('minimum');
   const minimum = accountMin == null ? null : Math.max(accountMin,full ? 0 : publishedMin ?? 0);
   const discount = full ? 0 : number('discount');
-  const commission = full ? 0 : selectedCategory ? selectedCategory.rate : publicCommission === 'manual' ? number('commission') :
+  const rawCommission = selectedCategory ? selectedCategory.rate : publicCommission === 'manual' ? (number('commission') ?? ($('quickEstToggle')?.checked ? globalPreferences.defaultCommission : null)) :
     site === 'BR' ? (publicCommission === 'Classic' ? 12.5 : 16.5) : null;
+  const commission = full ? 0 : rawCommission;
+  const rawUseTiers = !fullyManaged && publicSchedule && $('fixedMode').value === 'official';
   const fixed = full ? 0 : useTiers ? (local && rule.fee != null ? rule.fee / local : null) : number('fixed');
   const lowCeiling = useTiers && fixed != null ? Math.floor(rule.threshold / local * 100 + 1e-9) / 100 : null;
   const quoteFx = useLocal ? local : useCny ? fx : 1;
@@ -2399,14 +2466,69 @@ function update() {
   renderQuickNetStrip(bridge, rule, local);
   updateOzonStyleChrome(rule, selectedCategory, commission, profit, target, missing, full);
   runInputValidation({fx, local, buy, inbound, discount, commission, variable, taxRate, retained, full});
+  // Auto reverse-calculate buyer-facing listing price from Net Proceeds!
+  const isNetReverseMode = !fullyManaged && full;
+  const quickNetInputVal = number('quickNetUsd');
+  const activeNetTarget = quickNetInputVal > 0 ? quickNetInputVal : (isNetReverseMode ? (price ?? target) : null);
+  const pkgInfoForNet = packageQuote(site);
+  const useOfficialFreightNet = (mode === 'standard' && logistics === 'direct' && ($('cnMode').value === 'official' || $('quickEstToggle')?.checked) && !pkgInfoForNet.error);
+  const netReverse = activeNetTarget > 0 && rawCommission != null ? MeliCalcEngine.reverseNetToListingPrice({
+    netProceeds: activeNetTarget,
+    commissionPct: rawCommission,
+    discountPct: number('discount') ?? 0,
+    localRate: local,
+    minUsd: publishedMin ?? 0,
+    useOfficialFee: rawUseTiers && rule.fee != null && rule.threshold != null,
+    feeThresholdLocal: rule.threshold,
+    feeAmountLocal: rule.fee,
+    manualFixedUsd: number('fixed') ?? 0,
+    usePairedFreight: useOfficialFreightNet || (paired && lowFreight != null && highFreight != null),
+    freightGateLocal: useOfficialFreightNet ? pkgInfoForNet.card.gate : gate,
+    lowFreightUsd: useOfficialFreightNet ? pkgInfoForNet.low : lowFreight,
+    highFreightUsd: useOfficialFreightNet ? pkgInfoForNet.high : highFreight,
+    flatFreightUsd: flatFreight ?? (useOfficialFreightNet ? pkgInfoForNet.high : 0),
+    miscUsd: number('bridgeMisc') ?? 0
+  }) : null;
+
+  if (netReverse) {
+    // Update Quick Net Strip & Bridge Summary & Hero Card when in Net Proceeds mode!
+    hide('quickNetStrip', false);
+    text('quickNetOut', usd(netReverse.listingPrice));
+    text('quickNetLocal', netReverse.localListingPrice ? '约 ' + asLocal(netReverse.localListingPrice, rule.currency) : '');
+    text('quickNetDetail', '目标净收益 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : ''));
+    hide('bridgeSummary', false);
+    text('bridgeHighlight', usd(netReverse.listingPrice));
+    text('bridgeSummaryNote', '按净收益 ' + usd(netReverse.netProceeds) + ' 自动倒推前台价（' + (netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '') + '）');
+    if (isNetReverseMode) {
+      text('targetLabel', '自动倒推前台售价（按净收益 ' + usd(netReverse.netProceeds) + '）');
+      text('target', usd(netReverse.listingPrice));
+      text('targetLocalLabel', '倒推前台价折合当地币');
+      text('targetLocal', netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '—');
+      hide('targetGuide', false);
+      const netProfitEst = cost != null && extra != null ? (netReverse.netProceeds * (1 - (variable ?? 0) / 100 - taxRate / 100) - cost - extra - (shipping ?? 0)) : null;
+      const netMarginOnListing = netProfitEst != null && netReverse.salePrice > 0 ? (netProfitEst / netReverse.salePrice * 100).toFixed(1) + '%' : '—';
+      text('targetGuide', '卖家净收益 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : ''));
+      if (netProfitEst != null) {
+        text('profit', usd(netProfitEst));
+        $('profit').classList.toggle('negative', netProfitEst < 0);
+        text('margin', netMarginOnListing);
+      }
+      text('mainShipping', usd(netReverse.shippingUsd));
+      text('sales', usd(netReverse.salePrice));
+      text('commissionOut', usd(netReverse.commissionUsd));
+      text('fixedOut', usd(netReverse.fixedFeeUsd));
+      text('shippingOut', usd(netReverse.shippingUsd));
+    }
+  }
+
   updateRoasPanel({
     site, rule, fx, local, full,
-    salePrice: sales ?? targetSales,
-    usingTargetPrice: sales == null && targetSales != null,
+    salePrice: (isNetReverseMode && netReverse) ? netReverse.salePrice : (sales ?? targetSales),
+    usingTargetPrice: (isNetReverseMode && netReverse) ? true : (sales == null && targetSales != null),
     costUsd: cost,
-    commissionPct: full ? 0 : (commission ?? 0),
-    fixedFeeUsd: full ? 0 : (actualFixed ?? (target != null ? feeAtPrice(target, targetSales) : 0) ?? 0),
-    shippingUsd: shipping ?? (target != null ? freightAt(Math.round(target * 100)) : null),
+    commissionPct: (isNetReverseMode && netReverse) ? rawCommission : (full ? 0 : (commission ?? 0)),
+    fixedFeeUsd: (isNetReverseMode && netReverse) ? netReverse.fixedFeeUsd : (full ? 0 : (actualFixed ?? (target != null ? feeAtPrice(target, targetSales) : 0) ?? 0)),
+    shippingUsd: (isNetReverseMode && netReverse) ? netReverse.shippingUsd : (shipping ?? (target != null ? freightAt(Math.round(target * 100)) : null)),
     storageUsd: storage ?? 0,
     taxRatePct: taxRate,
     withholdingUsd: withholding ?? 0,
@@ -2796,7 +2918,7 @@ $('demo').addEventListener('click',()=>{
   $('form').reset();
   chooseMode('standard');
   activeRoute = route();
-  const sample = {fx:7.15,local:19.8,cost:45,inbound:5,grams:280,length:18,width:12,height:8,cnMode:'official',price:24.9,goal:4,quickNetUsd:12.5,bridgeNet:12.5,bridgeSource:'manual',bridgeMethod:'model',bridgeFreight:'cainiao',bridgePercent:16,bridgeFlat:0,commission:16,fixed:0,discount:5,taxRate:0,adInputMode:'budget',adSpend:300,adRoasInput:6,adSharePct:50,adTargetProfit:1200,adCpc:0.22,adCvr:7.5};
+  const sample = {fx:6.6735,local:19.6817,pricingBasis:'net',cost:45,inbound:5,grams:280,length:18,width:12,height:8,cnMode:'official',price:'',goal:4,quickNetUsd:12.5,bridgeNet:12.5,bridgeSource:'manual',bridgeMethod:'model',bridgeFreight:'cainiao',bridgePercent:16,bridgeFlat:0,commission:16,fixed:0,discount:5,taxRate:0,adInputMode:'budget',adSpend:300,adRoasInput:6,adSharePct:50,adTargetProfit:1200,adCpc:0.22,adCvr:7.5};
   Object.entries(sample).forEach(([id,value])=>{ $(id).value=value; });
   update();
   text('modeNote','附件演示数据。实单请换成平台报价和店铺实际扣点。');
@@ -2910,7 +3032,7 @@ function setWorkTab(tab) {
   const card1 = $('form').querySelector(':scope > section.card');
   if (card1) card1.hidden = tab !== 'pricing';
   hide('categoryCard', tab !== 'pricing' || mode === 'full');
-  hide('fees', tab !== 'pricing' || mode === 'full' || (mode !== 'full' && ((mode === 'standard' || mode === 'fti') && $('fulfillment').value === 'direct' || mode === 'semi') && $('pricingBasis').value === 'net'));
+  hide('fees', tab !== 'pricing' || mode === 'full');
   hide('ads', tab !== 'ads');
   hide('netBridge', tab !== 'bridge');
   hide('packageQuoteCard', tab !== 'advanced');
