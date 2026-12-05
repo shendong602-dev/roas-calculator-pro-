@@ -302,20 +302,20 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 .access-gate-card .g-contact{background:#edf4e8;padding:10px 12px;border-radius:8px;color:#182825}
 .access-gate-card .g-err{color:#a12d27;font-size:14px;font-weight:650}
 .access-pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:#dff2b4;color:#17372d;font-size:12px;font-weight:750}
-/* === Developer Prestige Card (Compact Luxury Rainbow-Border Badge) === */
+/* === Developer Card (Clean Light Sage-White + Animated 7-Color Accent & WeChat) === */
 @keyframes wxRainbowFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
-.wx-rainbow{background:linear-gradient(90deg,#ff5e7e,#ffaa33,#ffe66d,#34d399,#38bdf8,#a78bfa,#f472b6,#ff5e7e)!important;background-size:300% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;animation:wxRainbowFlow 3.6s linear infinite!important;font-weight:900!important;letter-spacing:.03em}
-.dev-prestige{position:relative;margin:12px 0 0;padding:1.5px;border-radius:14px;background:linear-gradient(120deg,#ff5e7e,#ffaa33,#ffe66d,#34d399,#38bdf8,#a78bfa,#f472b6,#ff5e7e);background-size:300% 100%;animation:wxRainbowFlow 6s linear infinite;box-shadow:0 6px 20px rgba(11,28,23,.18)}
-.dev-prestige-inner{padding:11px 14px;border-radius:12.5px;background:linear-gradient(145deg,#0b1c17 0%,#122b23 60%,#18382d 100%);color:#eef8f1}
-.dev-prestige-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-.dev-prestige-title{font-size:14.5px;font-weight:850;color:#fff;letter-spacing:.01em}
-.dev-prestige-badge{font-size:11px;font-weight:750;padding:2px 8px;border-radius:999px;background:rgba(216,244,142,.15);color:#d8f48e;border:1px solid rgba(216,244,142,.38);white-space:nowrap}
-.dev-prestige-sub{margin:4px 0 0!important;font-size:12.5px!important;line-height:1.45!important;color:#b8d4c4!important}
-.dev-wx-row{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:#cde4d5}
-.dev-wx-btn-wrap{display:inline-flex;align-items:center;gap:6px}
-.dev-prestige .wx-btn{font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:16.5px!important;text-decoration:none!important;padding:0 2px!important}
-.dev-scan-tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.1);color:#e6f6ec;cursor:pointer}
-.dev-topbar-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:#0f261f;color:#eef8f0;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #3c7a62}
+.wx-rainbow{background:linear-gradient(90deg,#e11d48,#f97316,#d97706,#059669,#0284c7,#7c3aed,#db2777,#e11d48)!important;background-size:300% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;animation:wxRainbowFlow 4s linear infinite!important;font-weight:850!important}
+.dev-prestige{position:relative;overflow:hidden;margin:14px 0 0;padding:12px 14px 12px 17px;border-radius:12px;background:#f8fbf6;border:1px solid #d6e4d2;box-shadow:0 3px 12px rgba(23,55,45,.06)}
+.dev-prestige::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#e11d48,#f97316,#eab308,#10b981,#0ea5e9,#8b5cf6,#ec4899,#e11d48);background-size:100% 300%;animation:wxRainbowFlow 5s linear infinite}
+.dev-prestige-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dev-prestige-title{font-size:15px;letter-spacing:.01em}
+.dev-prestige-badge{font-size:11.5px;font-weight:750;padding:2px 8px;border-radius:999px;background:#e5f4db;color:#1b5234;white-space:nowrap}
+.dev-wx-row{margin-top:9px;padding-top:9px;border-top:1px dashed #d6e4d2;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13.5px;color:#3c5448}
+.dev-wx-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:#fff;border:1px solid #cfe0ca;box-shadow:0 1px 4px rgba(23,55,45,.06);cursor:pointer}
+.dev-wx-pill:hover{background:#f2f9ee}
+.dev-prestige .wx-btn{font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:16px!important;text-decoration:none!important;padding:0!important}
+.dev-scan-tag{font-size:11.5px;font-weight:700;color:#2c5e45}
+.dev-topbar-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:#fff;color:#1c3d2e;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #cfe0ca;box-shadow:0 1px 4px rgba(23,55,45,.06)}
 .dev-topbar-pill b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14.5px}
 </style>
 </head><body class="access-locked">
@@ -327,13 +327,13 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <p id="gateStatus" role="status">正在读取试用次数…</p>
     <button type="button" id="gateTrialBtn" class="g-trial" disabled>开始免费试用</button>
     <hr>
-    <form id="gateActivationForm">
+    <form id="gateActivationForm" novalidate>
       <label for="gateCode">激活码</label>
       <input id="gateCode" type="text" autocapitalize="characters" spellcheck="false" autocomplete="off" placeholder="输入激活码（如 LM-...）" maxlength="90" required>
       <button type="submit" id="gateRedeemBtn">激活并进入</button>
     </form>
     <p class="g-err" id="gateError" role="alert" hidden></p>
-        <div class="dev-prestige"><div class="dev-prestige-inner"><div class="dev-prestige-top"><span class="dev-prestige-title">✦ 中国电商 &amp; 智慧决策</span><span class="dev-prestige-badge">顶级利润算法架构师</span></div><p class="dev-prestige-sub">全网头部大卖同款 · 跨平台确定性利润与 ROAS 风控中枢</p><div class="dev-wx-row"><span>正版授权 / 定制咨询</span><span class="dev-wx-btn-wrap"><button type="button" class="wx-btn wx-rainbow" data-wx-qr title="点击查看微信二维码">yueshen0413</button><span class="dev-scan-tag" data-wx-qr>扫码 ↗</span></span></div></div></div>
+        <div class="dev-prestige"><div class="dev-prestige-top"><span class="dev-prestige-title wx-rainbow">✦ 跨境智算 · 创始人亲研</span><span class="dev-prestige-badge">亿级大卖操盘手</span></div><div class="dev-wx-row"><span>联系开发者本人</span><span class="dev-wx-pill" data-wx-qr><button type="button" class="wx-btn" data-wx-qr title="点击查看微信二维码" style="text-decoration:none"><span class="wx-rainbow">yueshen0413</span></button><span class="dev-scan-tag">扫码</span></span></div></div>
     <p class="g-muted"><strong>免费试用 3 次。激活码三个计算器均可选用，但每码仅核销 1 次、仅解锁当前计算器（不跨端共用）；三个计算器都要使用需分别激活 1 次（共 3 个码）。</strong></p>
     <p class="g-muted">授权无到期日，使用次数不限。请用常用浏览器的普通窗口激活，并保留本站数据。<a href="./rules/">查看完整试用与激活规则</a></p>
   </div>
@@ -350,7 +350,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 </nav>
 <div class="rail-footer"><a href="https://mercadolibre.cn/store" target="_blank" rel="noopener">美客多中国官网</a><a href="#wx" data-wx-qr>微信联系 yueshen0413</a></div>
 </aside>
-<header class="topbar"><div class="topbar-line"><span>跨境定价工作台 <span class="access-pill" id="accessBadge" hidden>已激活</span> <button type="button" class="dev-topbar-pill" data-wx-qr title="点击查看开发者微信二维码">✦ 中国电商&amp;智慧决策 · 开发者微信 <b class="wx-rainbow">yueshen0413</b></button></span><nav class="topbar-links" aria-label="工具切换"><a href="../">中国全平台电商计算器</a><a href="../lotmi/">Lotmi 俄罗斯站</a><a href="./rules/" target="_blank" rel="noopener">试用与激活规则</a></nav></div></header>
+<header class="topbar"><div class="topbar-line"><span>跨境定价工作台 <span class="access-pill" id="accessBadge" hidden>已激活</span> <button type="button" class="dev-topbar-pill" data-wx-qr title="点击查看开发者微信二维码">✦ 亿级操盘手亲研 · 开发者微信 <b class="wx-rainbow">yueshen0413</b></button></span><nav class="topbar-links" aria-label="工具切换"><a href="../">中国全平台电商计算器</a><a href="../lotmi/">Lotmi 俄罗斯站</a><a href="./rules/" target="_blank" rel="noopener">试用与激活规则</a></nav></div></header>
 <div class="workspace" id="calculator">
 <header><div><h1>美客多 ROAS Calculator Pro</h1><p>按美客多各站点精准测算售价、佣金运费、ROAS / ACOS / TACOS 与多预算利润模拟。</p></div>
 <div class="inline"><button type="button" id="demo" class="primary">试用示例</button><button type="button" id="clearForm">清空当前</button></div></header>
@@ -383,7 +383,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <label class="quick-est-check"><input type="checkbox" id="quickEstToggle" checked><span>缺项时用官网费表与全局默认快速估算</span></label>
   <p class="small">佣金缺项使用「参数设置」里的默认佣金率；直发无手填运费时按实重/体积重自动匹配菜鸟官方运价档；低价单件费自动按站点规则套用。</p>
 </div>
-<div class="ref-comm-box" id="refCommBox">
+<div class="grid" style="margin-top:10px"><label>商品品类（选择自动带出平台佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用本店默认佣金）</option></select></label><label>刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label></div><div class="ref-comm-box" id="refCommBox">
   <strong id="refCommTitle">参考佣金 16%</strong>
   <p class="small" id="refCommSub">来源：参数设置默认佣金。选择适用品类或手动覆盖佣金后，将优先使用对应费率。</p>
 </div>
@@ -399,7 +399,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
 <label id="goalAmountField">目标单件利润 · USD<input id="goal" type="number" min="0" step="any" value="0"></label>
 <label id="goalMarginField" hidden>目标净利润率 %<input id="goalMargin" type="number" min="0" max="99.99" step="any" value="15"></label>
-<label>期望每件净收益 · USD（直算前台价）<input id="quickNetUsd" type="number" min="0.01" step="any" placeholder="填想到账金额，实时推算前台标价"></label>
+
 <label id="publishedField" hidden>全托管商品状态<select id="published"><option value="draft">准备刊登</option><option value="live">已刊登，请校验净收益</option></select></label>
 <label class="full-width">SKU 或报价名称（选填）<input id="sku" type="text" maxlength="80" placeholder="用于保存和区分方案"></label>
 </div>
@@ -462,8 +462,8 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <section class="card" id="categoryCard"><div class="head"><h2>2. 官网品类佣金与站点税费接入</h2><div class="inline"><button type="button" id="btnFetchOfficialCat" style="padding:5px 10px;font-size:12.5px">拉取官网实时佣金</button><a class="small" id="officialCatLinkDynamic" style="margin:0;align-self:center" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">打开本站官网佣金页 ↗</a></div></div>
 <div class="grid">
   <label>输入商品标题 / 关键词<input id="catQuery" type="search" placeholder="如 耳机、wireless headphones、audifonos、CBT3518"></label>
-  <label>刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选</option></select></label>
-  <label>按官方一级大类筛选<select id="catRootFilter"><option value="">全部 27 个官方大类（9,442 细类）</option></select></label>
+  
+  
   <div class="inline" style="align-self:end">
     <button type="button" id="btnPredictCat" class="primary">官网智能预测类目</button>
   </div>
@@ -1845,12 +1845,7 @@ const catAlias = {'耳机':'headphones','无线耳机':'headphones','手表':'wa
 let catalogue=[], catBusy='', fetchedFor='';
 const catLibrary = readSaved('meli-category-rates-v1',{});
 const officialCatCache = new Map();
-function populateRootFilter() {
-  const sel = $('catRootFilter');
-  if (!sel || sel.options.length > 1) return;
-  const roots = [...new Set(catalogue.map(r => r[2].split(' › ')[0].trim()))].sort();
-  for (const root of roots) sel.add(new Option(root, root));
-}
+function populateRootFilter() { const sel = $('catRootFilter'); if (!sel) return; const cur = sel.value; sel.replaceChildren(new Option('选择商品大类（不选则用本店默认佣金）', '')); const zhMap = {'Cell Phones and Phones':'手机与通讯配件','Electronics, Audio and Video':'消费电子与影音','Computers':'电脑与办公数码','Cameras and Accessories':'相机与摄影配件','Consoles and Video Games':'游戏机与电玩','Appliances':'家用电器','Clothing and Accessories':'服饰鞋包与配饰','Jewels and Watches':'珠宝与腕表','Beauty and Personal Care':'美妆与个护','Health and Health Supplies':'健康与医疗个护','Home, Furniture and Garden':'家居家具与园艺','Sports and Fitness':'运动与户外健身','Games and Toys':'玩具与桌游','Babies':'母婴用品','Animals and Pets':'宠物用品','Vehicle Accessories':'汽摩配件与车载','Tools':'五金工具','Construction':'建材家装','Industries and Offices':'工业与办公耗材','Musical Instruments':'乐器与音频设备','Art, Craft and School Supplies':'文具与手工美术','Souvenirs, Favours and Parties':'派对与节庆礼品','Food and Drinks':'食品饮料','Antiques and Collectibles':'收藏品与摆件','Books, Magazines and Comics':'图书杂志','Music, Movies and Series':'音像制品','Other categories':'其他类目'}; const roots = [...new Set(catalogue.map(r => r[2].split(' › ')[0].trim()))].sort(); for (const root of roots) { const info = MeliCalcEngine.resolveCategoryCommission({ mode, site: $('site').value, fulfillment: $('fulfillment').value, plan: $('catPlan').value, rootCategory: root, catId: '', customRate: null, liveRate: null, ftiDiscountPct: number('ftiDiscountPct') ?? 0 }); const zh = zhMap[root] || root; const pct = info && Number.isFinite(info.rate) ? ` · ${info.rate}%` : ''; sel.add(new Option(`${zh}${pct} (${root})`, root)); } sel.value = cur; }
 function fillCategoryChoices(selected) {
   populateRootFilter();
   const input=$('catQuery').value.trim(), q=(catAlias[input]??input).toLowerCase();
@@ -2314,7 +2309,7 @@ function update() {
   hide('fixedModeField',!publicSchedule || rule.fee == null);
   hide('fulfillmentField',!crossBorder);
   text('commissionLabel',fti ? 'FTI 实际扣点 %（含减免）' : '类目扣点 %');
-  text('priceLabel',full ? '当前净结算额 · USD' : '当前标价 · USD');
+  text('priceLabel',full ? '期望/当前净收益 · USD（自动倒推前台价）' : '当前前台标价 · USD');
   text('targetLabel',full ? (fullyManaged ? '建议供货净结算额' : '建议卖家净结算额') : '建议活动前标价');
   text('salesLabel',full ? '平台净结算额' : '折后成交价');
   text('shippingLabel',full ? '净结算之外的物流费' : '卖家实付尾程 / 全程运费');
@@ -2549,14 +2544,14 @@ function update() {
     (listPrice != null && listPrice < minimum ? '当前标价低于适用最低价 ' + usd(minimum) + '。' :
       publishedMin ? '公开最低刊登价 ' + usd(publishedMin) + '。' : '') +
     '请用建议售价重新核对官方运费，跨档时更新后再算。');
-  renderSiteBannerAndTax(rule, full, publishedMin);
+  populateRootFilter(); renderSiteBannerAndTax(rule, full, publishedMin);
   renderWeightTierPanel(site, rule, full, publicChina);
   renderQuickNetStrip(bridge, rule, local);
   updateOzonStyleChrome(rule, selectedCategory, commission, profit, target, missing, full, rawCommission);
   runInputValidation({fx, local, buy, inbound, discount, commission, variable, taxRate, retained, full});
   // Auto reverse-calculate buyer-facing listing price from Net Proceeds!
   const isNetReverseMode = !fullyManaged && full;
-  const quickNetInputVal = number('quickNetUsd');
+  const quickNetInputVal = null;
   const activeNetTarget = quickNetInputVal > 0 ? quickNetInputVal : (isNetReverseMode ? (price ?? target) : null);
   const pkgInfoForNet = packageQuote(site);
   const useOfficialFreightNet = (mode === 'standard' && logistics === 'direct' && ($('cnMode').value === 'official' || $('quickEstToggle')?.checked) && !pkgInfoForNet.error);
@@ -2724,7 +2719,7 @@ function renderWeightTierPanel(site, rule, full, publicChina) {
 }
 
 function renderQuickNetStrip(bridge, rule, local) {
-  const qNet = number('quickNetUsd');
+  const qNet = ($('pricingBasis').value === 'net') ? number('price') : null;
   if (!(qNet > 0) || !bridge || !bridge.eligible) { hide('quickNetStrip', true); return; }
   hide('quickNetStrip', false);
   text('quickNetOut', usd(bridge.estimate));
@@ -3115,20 +3110,7 @@ $('btnFetchOfficialCat').addEventListener('click', () => {
   }
   requestCategory();
 });
-$('quickNetUsd').addEventListener('input', () => {
-  const v = $('quickNetUsd').value;
-  $('bridgeNet').value = v;
-  if (v && Number(v) > 0) {
-    $('bridgeSource').value = 'manual';
-    if ($('bridgeMethod').value !== 'model' && !$('bridgeFee').value) {
-      $('bridgeMethod').value = 'model';
-      if (mode === 'standard' && $('fulfillment').value === 'direct') $('bridgeFreight').value = 'cainiao';
-    }
-  }
-});
-$('bridgeNet').addEventListener('input', () => {
-  $('quickNetUsd').value = $('bridgeNet').value;
-});
+$('price').addEventListener('input', () => { if ($('pricingBasis').value === 'net' && $('bridgeNet')) $('bridgeNet').value = $('price').value; });
 
 
 let activeWorkTab = 'pricing';
@@ -3235,7 +3217,7 @@ function updateOzonStyleChrome(rule, selectedCategory, commission, profit, targe
 }
 
 
-$('catRootFilter').addEventListener('change', () => {
+$('catRootFilter').addEventListener('change', () => { $('catPick').value = '';
   fillCategoryChoices('');
   update();
   remember();
@@ -3432,10 +3414,7 @@ refreshRates();
   }
 
   trialBtn.addEventListener('click', () => enter('trial'));
-  $('gateActivationForm').addEventListener('submit', e => {
-    e.preventDefault();
-    enter('redeem', $('gateCode').value);
-  });
+  $('gateActivationForm').addEventListener('submit', e => { e.preventDefault(); const raw = ($('gateCode').value || '').trim(); if (!raw) { errEl.textContent = '请输入激活码，如需购买正版激活码请联系微信 yueshen0413'; errEl.hidden = false; $('gateCode').focus(); return; } if (!/^LM[0-9a-fA-F]{32}$/.test(raw)) { errEl.textContent = '激活码错误，请购买正版激活码'; errEl.hidden = false; $('gateCode').focus(); return; } enter('redeem', raw); });
 
   try {
     browserToken = localStorage.getItem(browserKey);
@@ -3462,7 +3441,7 @@ refreshRates();
 </script>
 <style>
 .wx-btn{appearance:none;border:0;background:transparent;padding:0 3px;margin:0;font:inherit;font-weight:800;color:#17573b;text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline;width:auto!important;min-height:auto!important}
-.wx-btn:hover{color:#0f3d28}
+.wx-btn:hover{color:#0f3d28} @keyframes wxRainbowFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}} .wx-rainbow{display:inline-block!important;font-weight:900!important;letter-spacing:.03em!important;background-image:linear-gradient(90deg,#ff2e63,#ff8c00,#eab308,#10b981,#0ea5e9,#8b5cf6,#ec4899,#ff2e63)!important;background-size:300% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important;animation:wxRainbowFlow 3s linear infinite!important} .wx-btn .wx-rainbow{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;font-size:17px!important;font-weight:900!important}
 dialog.wx-dialog{border:1px solid #d5e2d0;border-radius:18px;padding:22px;max-width:340px;width:calc(100% - 32px);text-align:center;background:#fff;color:#172d25;box-shadow:0 20px 50px rgba(17,46,37,.22)}
 dialog.wx-dialog::backdrop{background:rgba(15,30,24,.55);backdrop-filter:blur(4px)}
 dialog.wx-dialog h3{margin:0 0 6px;font-size:18px}
