@@ -17,7 +17,7 @@ button{background:#fff;color:#18382a;cursor:pointer;font-weight:750;padding:8px 
 button:disabled{cursor:default;opacity:.55}button:focus-visible,input:focus-visible{outline:2px solid #478563;outline-offset:3px}
 #trial{width:100%;background:#d9f99b;border-color:#c2e684}label{display:block;margin-bottom:5px;font-weight:700;font-size:14px}
 input{width:100%;background:#fbfdf9;padding:8px 10px;min-width:0}form button{width:100%;margin-top:9px}
-.contact{background:linear-gradient(135deg,#112e25,#235342);color:#eef8f0;padding:12px 14px;border-radius:12px;border:1px solid #356d57}.contact strong{overflow-wrap:anywhere;color:#d8f48e}.contact .wx-btn{color:#d8f48e!important}.contact small{display:block;margin-top:4px;font-size:12px;color:#cde3d4}.error{color:#a12d27}
+@keyframes wxRainbowFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}.wx-rainbow{background:linear-gradient(90deg,#ff4d6d,#ff9f1c,#ffe66d,#2ec4b6,#38bdf8,#a78bfa,#f472b6,#ff4d6d)!important;background-size:300% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;animation:wxRainbowFlow 4s linear infinite!important;font-weight:900!important}.contact{background:linear-gradient(135deg,#0f261f,#1d493a);color:#eef8f0;padding:16px 18px;border-radius:15px;border:1.5px solid #3c7a62;box-shadow:0 6px 20px rgba(15,38,31,.2)}.contact strong{display:block;font-size:16.5px;overflow-wrap:anywhere}.contact .wx-btn{font-size:18px!important;text-decoration:none!important}.contact small{display:block;margin-top:7px;font-size:14.5px;line-height:1.65;color:#e3f2e8}.error{color:#a12d27}
 .switchbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.switchbar a{font-size:14px;font-weight:700;color:#285c49;text-underline-offset:3px}</style>
 </head>
 <body>
@@ -34,7 +34,7 @@ input{width:100%;background:#fbfdf9;padding:8px 10px;min-width:0}form button{wid
     <button type="submit" id="redeem">激活并进入</button>
   </form>
   <p class="error" id="access-error" role="alert" hidden></p>
-  <p class="contact"><strong>✦ 中国电商 &amp; 智慧决策 · 首席增长架构师研发</strong><small>深耕全平台利润与跨境投产算法引擎，精准护航一线大卖盈利决策。购买正版激活码请点击微信：<button type="button" class="wx-btn" data-wx-qr title="点击查看微信二维码">yueshen0413</button></small></p>
+  <div class="contact"><strong class="wx-rainbow">✦ 中国电商 &amp; 智慧决策 · 首席增长架构师研发</strong><small>深耕全平台利润与跨境投产算法引擎，精准护航一线大卖盈利决策。<br>开发者微信（点击扫码）：<button type="button" class="wx-btn wx-rainbow" data-wx-qr title="点击查看微信二维码">yueshen0413</button></small></div>
   <p class="muted"><strong>免费试用 3 次。激活码三个计算器均可选用，但每码仅核销 1 次、仅解锁当前计算器（不跨端共用）；三个都要使用需分别激活 3 次。</strong></p>
   <p class="muted">授权无到期日，使用次数不限。请用常用浏览器的普通窗口激活，并保留本站数据。<a href="./rules/">查看完整试用与激活规则</a></p>
 </main>
