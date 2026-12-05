@@ -456,51 +456,86 @@
 
     <!-- TAB 2: CALCULATOR -->
     <section id="panel-calc" class="hidden space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
           <div class="text-xs font-medium text-slate-500">建议 I 列统一净收益</div>
-          <div id="out-net" class="text-2xl font-bold text-blue-700 mt-1 tabular-nums">$7.35</div>
-          <div id="out-profit" class="text-xs text-slate-500 mt-1 tabular-nums">单件净利 $1.84 (¥12.3)</div>
+          <div id="out-net" class="text-xl sm:text-2xl font-bold text-blue-700 mt-1 tabular-nums">$7.35</div>
+          <div id="out-profit" class="text-[11px] text-slate-500 mt-1 tabular-nums">单件净利 $1.84 (¥12.3)</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-medium text-slate-500">广告与活动折扣预算</div>
-          <div id="out-mkt" class="text-2xl font-bold text-violet-700 mt-1 tabular-nums">$1.10</div>
-          <div id="out-mktsub" class="text-xs text-slate-500 mt-1 tabular-nums">占净收益 15% · 到仓成本 $3.82</div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">倒推墨西哥前台售价</div>
+          <div id="out-mx-front" class="text-xl sm:text-2xl font-bold text-emerald-700 mt-1 tabular-nums">$14.82</div>
+          <div id="out-mx-fees" class="text-[11px] text-slate-500 mt-1 tabular-nums">含尾程 $5.10 + 佣金 $2.37</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-medium text-slate-500">计费重 (实重 / 体积重)</div>
-          <div id="out-billw" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">300 g</div>
-          <div id="out-wdetail" class="text-xs text-slate-500 mt-1 tabular-nums">实重 180g · 体积重 300g</div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">广告与折扣预算</div>
+          <div id="out-mkt" class="text-xl sm:text-2xl font-bold text-violet-700 mt-1 tabular-nums">$1.10</div>
+          <div id="out-mktsub" class="text-[11px] text-slate-500 mt-1 tabular-nums">占净收益 15% · 到仓 $3.82</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">当前计费重与档位</div>
+          <div id="out-billw" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">300 g</div>
+          <div id="out-wdetail" class="text-[11px] text-slate-500 mt-1 tabular-nums">实重 180g · 体积重 300g</div>
         </div>
       </div>
 
-      <div id="live-advice-box" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-950 leading-relaxed">
-        <strong>实时建议指导：</strong>当前参数结构健康，适合直接填入 I–S 列，并用官方费用计算器复核前台售价。
-      </div>
+      <!-- Tier Jump Warning & Smart Advice Panel -->
+      <div id="tier-alerts" class="space-y-2"></div>
 
+      <!-- Reverse Front-End Price & Fee Breakdown Table -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">五大站点表格列建议净收益拆分 (USD)</h2>
-            <p class="text-xs text-slate-500">墨西哥/智利按基准价，哥伦比亚 +2%，巴西/阿根廷 +5% 风险缓冲</p>
+            <h2 class="text-sm font-bold text-slate-900">五大站点倒推前端售价、佣金与尾程运费明细 (USD)</h2>
+            <p class="text-xs text-slate-500">按当前计费重自动匹配阶梯尾程，公式：前端售价 = (净收益 + 尾程 + 低价附加费) ÷ (1 − 佣金率)</p>
           </div>
-          <button type="button" id="btn-copy-prices" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold border border-blue-200 transition self-start sm:self-auto">
-            复制各国 I–R 列报价
-          </button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-lg text-xs" role="group" aria-label="链接类型">
+              <button type="button" id="btn-classic" class="mode-btn active px-2.5 py-1 rounded-md font-semibold transition">Classic 链接</button>
+              <button type="button" id="btn-premium" class="mode-btn px-2.5 py-1 rounded-md font-semibold text-slate-600 transition">Premium 链接</button>
+            </div>
+            <button type="button" id="btn-copy-prices" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold border border-blue-200 transition">
+              复制各国报价明细
+            </button>
+          </div>
         </div>
-        <div class="relative h-60 w-full">
-          <canvas id="netChart"></canvas>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                <th class="py-2 px-2.5 font-semibold">站点 (填表列)</th>
+                <th class="py-2 px-2.5 font-semibold text-right">填表净收益</th>
+                <th class="py-2 px-2.5 font-semibold text-right">预估尾程</th>
+                <th class="py-2 px-2.5 font-semibold text-right">预估佣金</th>
+                <th class="py-2 px-2.5 font-semibold text-right">倒推前端售价</th>
+                <th class="py-2 px-2.5 font-semibold text-center">档位状态</th>
+              </tr>
+            </thead>
+            <tbody id="front-price-tbody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
         </div>
-        <div id="site-cards" class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3 pt-3 border-t border-slate-100 text-center"></div>
+        <p class="text-[11px] text-slate-400 mt-2">注：尾程与佣金按 2026 美客多 CBT 常见阶梯估算（半托管默认含佣金扶持参考折扣，阿根廷仅支持 Classic）；正式上传前建议用表格第 6 行官方计算器二次核对。</p>
       </div>
 
+      <!-- Stacked Chart -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="mb-2">
+          <h2 class="text-sm font-bold text-slate-800">前端售价结构拆解图（净收益 vs 尾程 vs 佣金）</h2>
+        </div>
+        <div class="relative h-56 w-full">
+          <canvas id="netChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Controls -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
           <h3 class="text-sm font-bold text-slate-800">成本与利润参数（支持拖动或直接手填）</h3>
           <div class="space-y-3" id="pricing-controls"></div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
-          <h3 class="text-sm font-bold text-slate-800">包装尺寸、实重与汇率（对应 AR–AW 列）</h3>
+          <h3 class="text-sm font-bold text-slate-800">包装尺寸、实重与汇率（改数值实时测跳档）</h3>
           <div class="space-y-3" id="logistics-controls"></div>
         </div>
       </div>
@@ -722,12 +757,37 @@ CARE INSTRUCTIONS:
     ];
 
     const SITES = [
-      { label: '墨西哥 (J列)', short: '墨西哥 J列', extra: 0.00 },
-      { label: '智利 (L列)', short: '智利 L列', extra: 0.00 },
-      { label: '哥伦比亚 (R列)', short: '哥伦比亚 R列', extra: 0.02 },
-      { label: '巴西 (N列)', short: '巴西 N列', extra: 0.05 },
-      { label: '阿根廷 (P列)', short: '阿根廷 P列', extra: 0.05 }
+      { key: 'MX', label: '墨西哥 (J列)', short: '墨西哥 J列', extra: 0.00, commClassic: 0.16, commPremium: 0.205, allowPremium: true,
+        tiers: [[250, 4.10], [400, 5.10], [500, 6.20], [750, 8.10], [1000, 10.20], [1500, 14.50], [2000, 18.80], [99999, 24.00]] },
+      { key: 'CL', label: '智利 (L列)', short: '智利 L列', extra: 0.00, commClassic: 0.16, commPremium: 0.205, allowPremium: true,
+        tiers: [[250, 4.60], [400, 5.80], [500, 7.00], [750, 9.20], [1000, 11.50], [1500, 16.20], [2000, 21.00], [99999, 26.50]] },
+      { key: 'CO', label: '哥伦比亚 (R列)', short: '哥伦比亚 R列', extra: 0.02, commClassic: 0.16, commPremium: 0.205, allowPremium: true,
+        tiers: [[250, 4.50], [400, 5.60], [500, 6.80], [750, 8.90], [1000, 11.00], [1500, 15.50], [2000, 20.20], [99999, 25.50]] },
+      { key: 'BR', label: '巴西 (N列)', short: '巴西 N列', extra: 0.05, commClassic: 0.16, commPremium: 0.205, allowPremium: true,
+        tiers: [[250, 5.40], [400, 6.90], [500, 8.40], [750, 11.20], [1000, 14.00], [1500, 19.50], [2000, 25.00], [99999, 32.00]] },
+      { key: 'AR', label: '阿根廷 (P列)', short: '阿根廷 P列', extra: 0.05, commClassic: 0.16, commPremium: 0.16, allowPremium: false,
+        tiers: [[250, 5.80], [400, 7.20], [500, 8.80], [750, 11.80], [1000, 14.80], [1500, 20.50], [2000, 26.50], [99999, 34.00]] }
     ];
+    const WEIGHT_BOUNDS = [250, 400, 500, 750, 1000, 1500, 2000];
+    let listingType = 'classic';
+
+    function getShippingFee(site, weightG) {
+      for (const [limit, fee] of site.tiers) {
+        if (weightG <= limit) return fee;
+      }
+      return site.tiers[site.tiers.length - 1][1];
+    }
+
+    function getWeightTierInfo(weightG) {
+      let prev = 0;
+      for (const b of WEIGHT_BOUNDS) {
+        if (weightG <= b) {
+          return { label: `${prev === 0 ? 0 : prev + 1}–${b}g`, prevBound: prev, nextBound: b };
+        }
+        prev = b;
+      }
+      return { label: '>2000g', prevBound: 2000, nextBound: null };
+    }
 
     let mode = 'semi';
     let currentCat = 'cushion_cover';
@@ -862,6 +922,7 @@ CARE INSTRUCTIONS:
       const volWeight = Math.round((len * wid * height) / 5);
       const billWeight = Math.max(weight, volWeight);
       const isVol = volWeight > weight;
+      const wTier = getWeightTierInfo(billWeight);
 
       document.getElementById('out-net').textContent = `$${baseNet.toFixed(2)}`;
       document.getElementById('preview-net-hint').textContent = `净收益 $${baseNet.toFixed(2)}`;
@@ -869,68 +930,188 @@ CARE INSTRUCTIONS:
       document.getElementById('out-mkt').textContent = `$${baseMkt.toFixed(2)}`;
       document.getElementById('out-mktsub').textContent = totalRatio >= 95
         ? '扣费比例过高，请调低费率'
-        : `占净收益 ${(acos + promo).toFixed(0)}% · 到仓成本 $${totalUSD.toFixed(2)}`;
+        : `占净收益 ${(acos + promo).toFixed(0)}% · 到仓 $${totalUSD.toFixed(2)}`;
       document.getElementById('out-billw').textContent = `${billWeight} g`;
-      document.getElementById('out-wdetail').textContent = `实重 ${weight}g · 体积重 ${volWeight}g`;
+      document.getElementById('out-wdetail').textContent = `${wTier.label} 档 · 实重${weight}g / 抛重${volWeight}g`;
 
       const badge = document.getElementById('weight-badge');
       const wLabel = isVol ? `按体积重 ${billWeight}g` : `按实重 ${billWeight}g`;
       let warn = false;
       if (mode === 'semi') {
         warn = billWeight > 400;
-        badge.textContent = warn ? `${wLabel} · 超出半托管 400g 轻小件线` : `${wLabel} · 符合半托管 400g 线`;
+        badge.textContent = warn ? `${wLabel} · 超出半托管 400g 线` : `${wLabel} · 符合半托管 400g 线`;
       } else {
         warn = isVol;
-        badge.textContent = warn ? `${wLabel} · 触发抛重，建议压缩包装` : `${wLabel} · 未触发抛重`;
+        badge.textContent = warn ? `${wLabel} · 触发抛重跳档` : `${wLabel} · 未触发抛重`;
       }
       badge.className = warn
         ? 'inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200'
         : 'inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
 
-      const costArr = [], profitArr = [], mktArr = [], bufArr = [];
+      // Reverse calculate front-end price, shipping, commission per country
+      const netArr = [], shipArr = [], commArr = [];
       lastSitePrices = [];
+      let mxRow = null, brRow = null;
+      const tbodyRows = [];
+
       SITES.forEach(s => {
         const siteNet = baseNet * (1 + s.extra);
-        lastSitePrices.push({ short: s.short, val: siteNet.toFixed(2) });
-        costArr.push(Number(totalUSD.toFixed(2)));
-        profitArr.push(Number(baseProfit.toFixed(2)));
-        mktArr.push(Number(baseMkt.toFixed(2)));
-        bufArr.push(Number(Math.max(0, siteNet - totalUSD - baseProfit - baseMkt).toFixed(2)));
+        const shipFee = getShippingFee(s, billWeight);
+        const usePremium = listingType === 'premium' && s.allowPremium;
+        let commRate = usePremium ? s.commPremium : s.commClassic;
+        if (mode === 'semi') commRate = commRate * 0.75; // 半托管参考佣金扶持折算
+
+        // Preliminary front price to check low-price surcharge (< $15)
+        let prelimFront = (siteNet + shipFee) / (1 - commRate);
+        const lowSurcharge = prelimFront < 15 ? 0.85 : 0;
+        const frontPrice = (siteNet + shipFee + lowSurcharge) / (1 - commRate);
+        const commAmt = frontPrice * commRate;
+
+        const rowObj = {
+          key: s.key,
+          label: s.label,
+          short: s.short,
+          net: siteNet,
+          ship: shipFee + lowSurcharge,
+          comm: commAmt,
+          commPct: (commRate * 100).toFixed(1),
+          front: frontPrice,
+          lowSurcharge,
+          typeLabel: usePremium ? 'Premium' : 'Classic'
+        };
+        if (s.key === 'MX') mxRow = rowObj;
+        if (s.key === 'BR') brRow = rowObj;
+        lastSitePrices.push(rowObj);
+
+        netArr.push(Number(siteNet.toFixed(2)));
+        shipArr.push(Number((shipFee + lowSurcharge).toFixed(2)));
+        commArr.push(Number(commAmt.toFixed(2)));
+
+        let statusHtml = '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">正常</span>';
+        if (s.key === 'BR' && frontPrice >= 50) {
+          statusHtml = '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">超$50税档</span>';
+        } else if (s.key === 'BR' && frontPrice >= 45) {
+          statusHtml = '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">逼近$50线</span>';
+        } else if (mode === 'semi' && frontPrice > 25) {
+          statusHtml = '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">超$25建议</span>';
+        } else if (lowSurcharge > 0) {
+          statusHtml = '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">含低价附加</span>';
+        }
+
+        tbodyRows.push(`
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2.5 font-medium text-slate-800">${s.label} <span class="text-[10px] text-slate-400">${rowObj.typeLabel}</span></td>
+            <td class="py-2 px-2.5 text-right font-bold text-blue-700">$${siteNet.toFixed(2)}</td>
+            <td class="py-2 px-2.5 text-right text-slate-700">$${(shipFee + lowSurcharge).toFixed(2)}</td>
+            <td class="py-2 px-2.5 text-right text-violet-700">$${commAmt.toFixed(2)} <span class="text-[10px] text-slate-400">(${rowObj.commPct}%)</span></td>
+            <td class="py-2 px-2.5 text-right font-extrabold text-emerald-700">$${frontPrice.toFixed(2)}</td>
+            <td class="py-2 px-2.5 text-center">${statusHtml}</td>
+          </tr>
+        `);
       });
 
-      const tips = [];
-      if (mode === 'semi' && billWeight > 400) {
-        tips.push(`计费重 ${billWeight}g 已超出半托管 400g 轻小件线，建议抽气压缩包装降低 AV 高度，或改走 FTI 自发货 / 海外仓。`);
-      } else if (volWeight > weight * 1.3) {
-        tips.push(`体积重（${volWeight}g）明显高于实重（${weight}g），存在明显抛重溢价，建议优化折叠方式或换抽气袋。`);
-      }
-      if (acos + promo < 10) {
-        tips.push(`广告与活动预留合计仅 ${acos + promo}%，开广告或报大促容易利润倒挂，建议合计至少预留 12%–15%。`);
-      }
-      if (margin < 15) {
-        tips.push(`目标净利率（${margin}%）偏低，抗拉美退货与税务波动能力弱，建议改做 2 只装/套装拉高客单与毛利。`);
-      }
-      const adviceEl = document.getElementById('live-advice-box');
-      if (tips.length > 0) {
-        adviceEl.className = 'rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-950 leading-relaxed';
-        adviceEl.innerHTML = '<strong>实时建议指导：</strong>' + tips.join(' ');
-      } else {
-        adviceEl.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-950 leading-relaxed';
-        adviceEl.innerHTML = `<strong>实时建议指导：</strong>当前成本、营销缓冲（${acos + promo}%）与计费重（${billWeight}g）结构健康，建议直接复制下方 I–R 列净收益，并用官方费用计算器复核前台售价后上传。`;
+      document.getElementById('front-price-tbody').innerHTML = tbodyRows.join('');
+      if (mxRow) {
+        document.getElementById('out-mx-front').textContent = `$${mxRow.front.toFixed(2)}`;
+        document.getElementById('out-mx-fees').textContent = `含尾程 $${mxRow.ship.toFixed(2)} + 佣金 $${mxRow.comm.toFixed(2)}`;
       }
 
-      document.getElementById('site-cards').innerHTML = lastSitePrices.map(p => `
-        <div class="bg-slate-50 rounded-xl p-2 border border-slate-100">
-          <div class="text-[11px] text-slate-500">${p.short}</div>
-          <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">$${p.val}</div>
-        </div>
-      `).join('');
+      // Build Tier-Jump Alerts (Weight, Volume, Price Thresholds, Margin)
+      const alerts = [];
+      // 1. Weight / Volume tier jump detection
+      if (wTier.prevBound > 0 && billWeight - wTier.prevBound <= 55) {
+        const diff = billWeight - wTier.prevBound;
+        const prevShip = getShippingFee(SITES[0], wTier.prevBound);
+        const currShip = getShippingFee(SITES[0], billWeight);
+        const saveUSD = (currShip - prevShip).toFixed(2);
+        alerts.push({
+          level: 'rose',
+          title: `重量/体积刚跨档预警（超出 ${wTier.prevBound}g 仅 ${diff}g）`,
+          body: `当前计费重 ${billWeight}g 刚跳进 ${wTier.label} 档！只要把重量或体积重压降 ${diff}g 回落到 ≤${wTier.prevBound}g，单件墨西哥尾程立省约 $${saveUSD}。`
+        });
+      } else if (wTier.nextBound && wTier.nextBound - billWeight <= 30) {
+        const left = wTier.nextBound - billWeight;
+        alerts.push({
+          level: 'amber',
+          title: `临界跳档预警（距 ${wTier.nextBound}g 档线仅差 ${left}g）`,
+          body: `当前计费重 ${billWeight}g 非常贴近 ${wTier.nextBound}g 上限，入仓复测一旦包装鼓包多 0.5cm 就会直接跳档涨运费，建议打包留足余量。`
+        });
+      }
+
+      if (mode === 'semi' && billWeight > 400) {
+        alerts.push({
+          level: 'rose',
+          title: `超半托管 400g 轻小件红线（当前 ${billWeight}g）`,
+          body: `建议压缩外包装降低 AV 列高度，或直接将该 SKU 切为 FTI 自发货 / 海外仓履约。`
+        });
+      } else if (isVol && volWeight > weight * 1.25) {
+        const actualShip = getShippingFee(SITES[0], weight);
+        const volShip = getShippingFee(SITES[0], volWeight);
+        const extraShip = Math.max(0, volShip - actualShip).toFixed(2);
+        alerts.push({
+          level: 'amber',
+          title: `体积抛重预警（抛重 ${volWeight}g > 实重 ${weight}g）`,
+          body: `当前按体积重计费${extraShip > 0 ? `，每单比按实重多花约 $${extraShip} 尾程费` : ''}，建议换抽气袋或紧致折叠压薄 AV 高度。`
+        });
+      }
+
+      // 2. Price tier alerts (Brazil $50, Semi-managed $25, Low-price surcharge)
+      if (brRow && brRow.front >= 50) {
+        alerts.push({
+          level: 'rose',
+          title: `巴西 $50 跨境关税跳档预警（当前倒推前台价 $${brRow.front.toFixed(2)}）`,
+          body: `巴西站前台价突破 $50 会触发高额综合进口税率跳升，转化率通常断崖下跌，建议单独调低巴西 N 列净收益或拆小规格。`
+        });
+      } else if (brRow && brRow.front >= 45) {
+        alerts.push({
+          level: 'amber',
+          title: `巴西逼近 $50 税率红线（当前倒推 $${brRow.front.toFixed(2)}）`,
+          body: `汇率或运费微调即可能突破 $50 税档，建议给巴西 N 列预留降价空间。`
+        });
+      }
+
+      if (mode === 'semi' && mxRow && mxRow.front > 25) {
+        alerts.push({
+          level: 'amber',
+          title: `超出半托管 $25 建议客单价（墨西哥倒推 $${mxRow.front.toFixed(2)}）`,
+          body: `非品牌轻小件在半托管模式下官方通常建议前台客单价控制在 $25 以内，可检查成本或改走 FTI 模式。`
+        });
+      } else if (mxRow && mxRow.lowSurcharge > 0) {
+        alerts.push({
+          level: 'amber',
+          title: `低客单附加费提示（墨西哥倒推 $${mxRow.front.toFixed(2)} < $15）`,
+          body: `低价商品可能被平台加收单件固定附加费，建议改做 2 只装/套装拉高客单价与利润率。`
+        });
+      }
+
+      if (acos + promo < 10) {
+        alerts.push({
+          level: 'amber',
+          title: `营销缓冲不足（ACoS + 折扣仅 ${acos + promo}%）`,
+          body: `开广告或报大促易利润倒挂，建议合计至少预留 12%–15%。`
+        });
+      }
+
+      const alertWrap = document.getElementById('tier-alerts');
+      if (alerts.length === 0) {
+        alertWrap.innerHTML = `
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-950">
+            <strong>全部档位健康：</strong>当前计费重（${billWeight}g · ${wTier.label} 档）、营销缓冲（${acos + promo}%）与各国倒推前台价均未触碰跳档红线，可直接复制下方数据填表并用官方计算器复核。
+          </div>`;
+      } else {
+        alertWrap.innerHTML = alerts.map(a => {
+          const cls = a.level === 'rose'
+            ? 'border-rose-300 bg-rose-50/90 text-rose-950'
+            : 'border-amber-300 bg-amber-50/90 text-amber-950';
+          const tag = a.level === 'rose' ? '高危跳档预警' : '临界优化提示';
+          return `<div class="rounded-xl border ${cls} px-3.5 py-2.5 text-xs leading-relaxed"><span class="font-bold mr-1.5">[${tag}] ${a.title}：</span>${a.body}</div>`;
+        }).join('');
+      }
 
       if (chart) {
-        chart.data.datasets[0].data = costArr;
-        chart.data.datasets[1].data = profitArr;
-        chart.data.datasets[2].data = mktArr;
-        chart.data.datasets[3].data = bufArr;
+        chart.data.datasets[0].data = netArr;
+        chart.data.datasets[1].data = shipArr;
+        chart.data.datasets[2].data = commArr;
         chart.update('none');
       }
     }
@@ -942,10 +1123,9 @@ CARE INSTRUCTIONS:
         data: {
           labels: SITES.map(s => s.label),
           datasets: [
-            { label: '货+头程', data: [], backgroundColor: '#2563eb', borderRadius: 3 },
-            { label: '目标净利', data: [], backgroundColor: '#10b981', borderRadius: 3 },
-            { label: '广告+折扣', data: [], backgroundColor: '#7c3aed', borderRadius: 3 },
-            { label: '退货/站点缓冲', data: [], backgroundColor: '#ec4899', borderRadius: 3 }
+            { label: '填表美元净收益', data: [], backgroundColor: '#2563eb', borderRadius: 3 },
+            { label: '预估尾程运费', data: [], backgroundColor: '#f59e0b', borderRadius: 3 },
+            { label: '预估平台佣金', data: [], backgroundColor: '#7c3aed', borderRadius: 3 }
           ]
         },
         options: {
@@ -957,7 +1137,7 @@ CARE INSTRUCTIONS:
             legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
             tooltip: {
               callbacks: {
-                footer: items => `建议填表净收益: $${items.reduce((a, b) => a + (b.parsed.x || 0), 0).toFixed(2)}`,
+                footer: items => `倒推前端售价: $${items.reduce((a, b) => a + (b.parsed.x || 0), 0).toFixed(2)}`,
                 label: c => `${c.dataset.label}: $${c.parsed.x.toFixed(2)}`
               }
             }
@@ -1063,10 +1243,24 @@ CARE INSTRUCTIONS:
       });
     });
 
+    // Classic / Premium toggle
+    document.getElementById('btn-classic').addEventListener('click', () => {
+      listingType = 'classic';
+      document.getElementById('btn-classic').classList.add('active');
+      document.getElementById('btn-premium').classList.remove('active');
+      compute();
+    });
+    document.getElementById('btn-premium').addEventListener('click', () => {
+      listingType = 'premium';
+      document.getElementById('btn-premium').classList.add('active');
+      document.getElementById('btn-classic').classList.remove('active');
+      compute();
+    });
+
     // Copy actions
     document.getElementById('btn-copy-prices').addEventListener('click', () => {
       const txt = `美客多【${CATEGORIES[currentCat].name}】净收益建议（I列统一: ${document.getElementById('out-net').textContent}）\n` +
-        lastSitePrices.map(p => `${p.short}: $${p.val}`).join(' | ');
+        lastSitePrices.map(p => `${p.short} 净收益$${p.net.toFixed(2)} → 预估前台$${p.front.toFixed(2)}`).join('\n');
       copyText(txt, '已复制各国净收益报价');
     });
 
