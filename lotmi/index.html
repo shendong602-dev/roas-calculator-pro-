@@ -17,7 +17,7 @@ button{background:#fff;color:#18382a;cursor:pointer;font-weight:750;padding:8px 
 button:disabled{cursor:default;opacity:.55}button:focus-visible,input:focus-visible{outline:2px solid #478563;outline-offset:3px}
 #trial{width:100%;background:#d9f99b;border-color:#c2e684}label{display:block;margin-bottom:5px;font-weight:700;font-size:14px}
 input{width:100%;background:#fbfdf9;padding:8px 10px;min-width:0}form button{width:100%;margin-top:9px}
-@keyframes wxRainbowFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}.wx-rainbow{background:linear-gradient(90deg,#ff5e7e,#ffaa33,#ffe66d,#34d399,#38bdf8,#a78bfa,#f472b6,#ff5e7e)!important;background-size:300% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;animation:wxRainbowFlow 3.6s linear infinite!important;font-weight:900!important;letter-spacing:.03em}.contact{margin:12px 0 0;padding:1.5px;border-radius:14px;background:linear-gradient(120deg,#ff5e7e,#ffaa33,#ffe66d,#34d399,#38bdf8,#a78bfa,#f472b6,#ff5e7e);background-size:300% 100%;animation:wxRainbowFlow 6s linear infinite;box-shadow:0 6px 20px rgba(11,28,23,.18)}.contact-inner{padding:11px 14px;border-radius:12.5px;background:linear-gradient(145deg,#0b1c17 0%,#122b23 60%,#18382d 100%);color:#eef8f1}.contact-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.contact-top strong{font-size:14.5px;color:#fff}.contact-tag{font-size:11px;font-weight:750;padding:2px 8px;border-radius:999px;background:rgba(216,244,142,.15);color:#d8f48e;border:1px solid rgba(216,244,142,.38)}.contact-sub{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:#b8d4c4}.contact-wx{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#cde4d5}.contact .wx-btn{font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:16.5px!important;text-decoration:none!important}.contact-scan{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.1);color:#e6f6ec;cursor:pointer}.error{color:#a12d27}
+@keyframes wxRainbowFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}.wx-rainbow{background:linear-gradient(90deg,#e11d48,#f97316,#d97706,#059669,#0284c7,#7c3aed,#db2777,#e11d48)!important;background-size:300% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;animation:wxRainbowFlow 4s linear infinite!important;font-weight:850!important}.contact{position:relative;overflow:hidden;margin:14px 0 0;padding:12px 14px 12px 17px;border-radius:12px;background:#f8fbf6;border:1px solid #d6e4d2;box-shadow:0 3px 12px rgba(23,55,45,.06)}.contact::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#e11d48,#f97316,#eab308,#10b981,#0ea5e9,#8b5cf6,#ec4899,#e11d48);background-size:100% 300%;animation:wxRainbowFlow 5s linear infinite}.contact-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.contact-top strong{font-size:15px}.contact-tag{font-size:11.5px;font-weight:750;padding:2px 8px;border-radius:999px;background:#e5f4db;color:#1b5234}.contact-wx{margin-top:9px;padding-top:9px;border-top:1px dashed #d6e4d2;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;color:#3c5448}.contact-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:#fff;border:1px solid #cfe0ca;cursor:pointer}.contact .wx-btn{font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:16px!important;text-decoration:none!important}.contact-scan{font-size:11.5px;font-weight:700;color:#2c5e45}.error{color:#a12d27}
 .switchbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.switchbar a{font-size:14px;font-weight:700;color:#285c49;text-underline-offset:3px}</style>
 </head>
 <body>
@@ -28,13 +28,13 @@ input{width:100%;background:#fbfdf9;padding:8px 10px;min-width:0}form button{wid
   <p id="access-status" role="status">正在读取试用次数…</p>
   <button type="button" id="trial" disabled>开始免费试用</button>
   <hr>
-  <form id="activation">
+  <form id="activation" novalidate>
     <label for="code">激活码</label>
     <input id="code" type="text" autocapitalize="characters" spellcheck="false" autocomplete="off" placeholder="输入激活码" maxlength="90" required>
     <button type="submit" id="redeem">激活并进入</button>
   </form>
   <p class="error" id="access-error" role="alert" hidden></p>
-  <div class="contact"><div class="contact-inner"><div class="contact-top"><strong>✦ 中国电商 &amp; 智慧决策</strong><span class="contact-tag">顶级利润算法架构师</span></div><div class="contact-sub">全网头部大卖同款 · 跨平台确定性利润与 ROAS 风控中枢</div><div class="contact-wx"><span>正版授权 / 定制咨询</span><span><button type="button" class="wx-btn wx-rainbow" data-wx-qr title="点击查看微信二维码">yueshen0413</button> <span class="contact-scan" data-wx-qr>扫码 ↗</span></span></div></div></div>
+  <div class="contact"><div class="contact-top"><strong class="wx-rainbow">✦ 跨境智算 · 创始人亲研</strong><span class="contact-tag">亿级大卖操盘手</span></div><div class="contact-wx"><span>联系开发者本人</span><span class="contact-pill" data-wx-qr><button type="button" class="wx-btn" data-wx-qr title="点击查看微信二维码" style="text-decoration:none"><span class="wx-rainbow">yueshen0413</span></button><span class="contact-scan">扫码</span></span></div></div>
   <p class="muted"><strong>免费试用 3 次。激活码三个计算器均可选用，但每码仅核销 1 次、仅解锁当前计算器（不跨端共用）；三个都要使用需分别激活 3 次。</strong></p>
   <p class="muted">授权无到期日，使用次数不限。请用常用浏览器的普通窗口激活，并保留本站数据。<a href="./rules/">查看完整试用与激活规则</a></p>
 </main>
@@ -141,7 +141,7 @@ async function enter(action,code) {
 trial.addEventListener('click',()=>enter('trial'));
 document.getElementById('activation').addEventListener('submit',event=>{
   event.preventDefault();
-  enter('redeem',document.getElementById('code').value);
+  const input=document.getElementById('code'); const raw=input.value.trim(); if (!raw) { showError('请输入激活码，如需购买正版激活码请联系微信 yueshen0413'); input.focus(); return; } if (!/^LM[0-9A-F]{32}$/.test(raw.toUpperCase().replace(/[-\s]/g,''))) { showError('激活码错误，请购买正版激活码'); input.focus(); return; } enter('redeem',raw);
 });
 loadAccess().catch(error=>{
   statusLine.textContent='试用状态暂不可用。';
@@ -153,6 +153,9 @@ loadAccess().catch(error=>{
 <style>
 .wx-btn{appearance:none;border:0;background:transparent;padding:0 3px;margin:0;font:inherit;font-weight:800;color:#17573b;text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline;width:auto!important;min-height:auto!important}
 .wx-btn:hover{color:#0f3d28}
+@keyframes wxRainbowFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+.wx-rainbow{display:inline-block!important;font-weight:900!important;letter-spacing:.03em!important;background-image:linear-gradient(90deg,#ff2e63,#ff8c00,#eab308,#10b981,#0ea5e9,#8b5cf6,#ec4899,#ff2e63)!important;background-size:300% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important;animation:wxRainbowFlow 3s linear infinite!important}
+.wx-btn .wx-rainbow{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;font-size:17px!important;font-weight:900!important}
 dialog.wx-dialog{border:1px solid #d5e2d0;border-radius:18px;padding:22px;max-width:340px;width:calc(100% - 32px);text-align:center;background:#fff;color:#172d25;box-shadow:0 20px 50px rgba(17,46,37,.22)}
 dialog.wx-dialog::backdrop{background:rgba(15,30,24,.55);backdrop-filter:blur(4px)}
 dialog.wx-dialog h3{margin:0 0 6px;font-size:18px}
