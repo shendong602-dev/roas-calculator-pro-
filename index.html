@@ -854,7 +854,7 @@ body.access-locked .container { display: none !important; }
     <p id="activMsg" style="font-size:12px;color:#ef4444;text-align:center;margin-top:10px;min-height:16px;"></p>
     <p style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);line-height:1.6">
       <strong>免费试用 3 次。激活码三个计算器均可选用，但每码仅核销 1 次、仅解锁当前计算器（不跨端共用）；三个都要使用需分别激活 3 次。</strong><br>
-      购买激活码请联系微信：<button type="button" class="wx-btn" data-wx-qr title="点击查看微信二维码">yueshen0413</button> · <a href="./mercado-libre/rules/" target="_blank" rel="noopener">查看完整规则</a>
+      购买激活码请联系微信：<button type="button" class="wx-btn" data-wx-qr title="点击查看微信二维码" style="text-decoration:none"><span class="wx-rainbow">yueshen0413</span></button> · <a href="./mercado-libre/rules/" target="_blank" rel="noopener">查看完整规则</a>
     </p>
   </div>
 </div>
@@ -2534,9 +2534,11 @@ function restoreShare() {
   activate.onclick = async () => {
     if (busy) return;
     const code = $("activCode").value.trim().toUpperCase();
+    if (!code) { message.innerText = "请输入激活码，如需购买正版激活码请联系微信 yueshen0413"; $("activCode").focus(); return; }
     const norm = code.replace(/[-\s]/g, "");
     if (!/^LM[0-9A-F]{32}$/.test(norm)) {
       message.innerText = "激活码错误，请购买正版激活码";
+      $("activCode").focus();
       return;
     }
     busy = true;
@@ -2549,6 +2551,7 @@ function restoreShare() {
         showToast("中国全平台电商计算器已激活（永久授权）；美客多与 Lotmi 需在对应页面单独激活");
       } else {
         message.innerText = "激活码错误，请购买正版激活码";
+      $("activCode").focus();
       }
     } catch {
       message.innerText = "无法连接激活服务，请在 GitHub Pages 线上地址重试。";
@@ -3345,6 +3348,9 @@ setTimeout(() => { const priceInput = $("price"); if (priceInput) priceInput.foc
 <style>
 .wx-btn{appearance:none;border:0;background:transparent;padding:0 3px;margin:0;font:inherit;font-weight:800;color:#17573b;text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline;width:auto!important;min-height:auto!important}
 .wx-btn:hover{color:#0f3d28}
+@keyframes wxRainbowFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+.wx-rainbow{display:inline-block!important;font-weight:900!important;letter-spacing:.03em!important;background-image:linear-gradient(90deg,#ff2e63,#ff8c00,#eab308,#10b981,#0ea5e9,#8b5cf6,#ec4899,#ff2e63)!important;background-size:300% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important;animation:wxRainbowFlow 3s linear infinite!important}
+.wx-btn .wx-rainbow{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;font-size:17px!important;font-weight:900!important}
 dialog.wx-dialog{border:1px solid #d5e2d0;border-radius:18px;padding:22px;max-width:340px;width:calc(100% - 32px);text-align:center;background:#fff;color:#172d25;box-shadow:0 20px 50px rgba(17,46,37,.22)}
 dialog.wx-dialog::backdrop{background:rgba(15,30,24,.55);backdrop-filter:blur(4px)}
 dialog.wx-dialog h3{margin:0 0 6px;font-size:18px}
