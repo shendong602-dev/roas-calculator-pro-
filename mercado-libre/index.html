@@ -303,6 +303,15 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 .access-gate-card .g-err{color:#a12d27;font-size:14px;font-weight:650}
 .access-pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:#dff2b4;color:#17372d;font-size:12px;font-weight:750}
 
+/* === Developer Prestige Card === */
+.dev-prestige{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,#112e25 0%,#1d4b3c 60%,#285e49 100%);color:#f3faf4;border:1px solid #356d57;box-shadow:0 4px 14px rgba(17,46,37,.16)}
+.dev-prestige-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dev-prestige-title{font-size:14px;font-weight:800;letter-spacing:.01em;background:linear-gradient(90deg,#e4ff9c,#9ef7d2,#ffe28a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dev-prestige-badge{font-size:11px;font-weight:750;padding:2px 8px;border-radius:999px;background:rgba(216,244,142,.18);color:#d8f48e;border:1px solid rgba(216,244,142,.4)}
+.dev-prestige p{margin:5px 0 0!important;font-size:12.5px!important;line-height:1.5;color:#cfe4d6!important}
+.dev-prestige .wx-btn{color:#d8f48e!important;font-weight:800}
+.dev-topbar-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:linear-gradient(135deg,#112e25,#235342);color:#e9f7ec;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #386e58}
+.dev-topbar-pill b{color:#d8f48e}
 </style>
 </head><body class="access-locked">
 <div class="access-gate-overlay" id="meliAccessGate">
@@ -319,7 +328,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <button type="submit" id="gateRedeemBtn">激活并进入</button>
     </form>
     <p class="g-err" id="gateError" role="alert" hidden></p>
-        <p class="g-contact">购买激活码请联系 <button type="button" class="wx-btn" data-wx-qr title="点击查看微信二维码">yueshen0413</button></p>
+        <div class="dev-prestige"><div class="dev-prestige-top"><span class="dev-prestige-title">中国电商 &amp; 智慧决策 · 首席增长架构师</span><span class="dev-prestige-badge">PRO 权威算法引擎</span></div><p>深耕国内全平台与拉美/俄语区跨境盈利模型，独立研发多平台确定性财务与 ROAS 决策系统，赋能一线大卖精准定价与投产风控。购买正版激活码或定制咨询请点击微信：<button type="button" class="wx-btn" data-wx-qr title="点击查看微信二维码">yueshen0413</button></p></div>
     <p class="g-muted"><strong>免费试用 3 次。激活码三个计算器均可选用，但每码仅核销 1 次、仅解锁当前计算器（不跨端共用）；三个计算器都要使用需分别激活 1 次（共 3 个码）。</strong></p>
     <p class="g-muted">授权无到期日，使用次数不限。请用常用浏览器的普通窗口激活，并保留本站数据。<a href="./rules/">查看完整试用与激活规则</a></p>
   </div>
@@ -336,7 +345,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 </nav>
 <div class="rail-footer"><a href="https://mercadolibre.cn/store" target="_blank" rel="noopener">美客多中国官网</a><a href="#wx" data-wx-qr>微信联系 yueshen0413</a></div>
 </aside>
-<header class="topbar"><div class="topbar-line"><span>跨境定价工作台 <span class="access-pill" id="accessBadge" hidden>已激活</span></span><nav class="topbar-links" aria-label="工具切换"><a href="../">中国全平台电商计算器</a><a href="../lotmi/">Lotmi 俄罗斯站</a><a href="./rules/" target="_blank" rel="noopener">试用与激活规则</a></nav></div></header>
+<header class="topbar"><div class="topbar-line"><span>跨境定价工作台 <span class="access-pill" id="accessBadge" hidden>已激活</span> <button type="button" class="dev-topbar-pill" data-wx-qr title="点击查看开发者微信二维码">✦ 中国电商&amp;智慧决策 · 首席架构师 <b>yueshen0413</b></button></span><nav class="topbar-links" aria-label="工具切换"><a href="../">中国全平台电商计算器</a><a href="../lotmi/">Lotmi 俄罗斯站</a><a href="./rules/" target="_blank" rel="noopener">试用与激活规则</a></nav></div></header>
 <div class="workspace" id="calculator">
 <header><div><h1>美客多 ROAS Calculator Pro</h1><p>按美客多各站点精准测算售价、佣金运费、ROAS / ACOS / TACOS 与多预算利润模拟。</p></div>
 <div class="inline"><button type="button" id="demo" class="primary">试用示例</button><button type="button" id="clearForm">清空当前</button></div></header>
