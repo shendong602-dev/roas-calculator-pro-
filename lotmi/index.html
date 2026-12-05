@@ -10,6 +10,7 @@
 main{width:min(100%,470px);border:1px solid #d8e3d5;border-radius:20px;background:white;padding:clamp(21px,6vw,37px)}
 .brand{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:#285740}
 .brand::before{content:"";height:17px;width:17px;border-radius:5px;background:#b9e86d}
+.market-list{background:#f4f7ed;border:1px solid #d8e3d5;border-radius:9px;padding:10px 12px;font-size:13px}
 h1{font-size:clamp(26px,6.5vw,39px);letter-spacing:-.05em;line-height:1.15;margin:12px 0}
 p{margin:.6rem 0;color:#4a6154}.muted{font-size:13px}hr{border:0;border-top:1px solid #dce7d9;margin:20px 0}
 button,input{font:inherit;border:1px solid #cddbd0;border-radius:9px;min-height:44px}
@@ -24,7 +25,12 @@ input{width:100%;background:#fbfdf9;padding:8px 10px;min-width:0}form button{wid
 <main>
   <div class="switchbar"><span class="brand">Lotmi</span><div style="display:flex;gap:10px;flex-wrap:wrap"><a href="../">中国全平台电商</a><a href="../mercado-libre/">美客多跨境</a></div></div>
   <h1>俄罗斯站跨境计算器</h1>
-  <p class="muted">用于 Lotmi 俄罗斯站跨境定价，也可切换其他销售站点。</p>
+  <section class="market-list" id="lotmi-markets" aria-labelledby="lotmi-markets-title">
+    <strong id="lotmi-markets-title">Lotmi 可测算的 10 个国家</strong>
+    <p>俄罗斯、哈萨克斯坦、白俄罗斯、乌兹别克斯坦、亚美尼亚、阿塞拜疆、格鲁吉亚、吉尔吉斯斯坦、蒙古、土库曼斯坦</p>
+    <p>俄罗斯站 FBS / FBP 可按类目匹配官方佣金，FBS 可参考模板估算运费。其他站点请填写适用佣金和卖家后台的每单运费。</p>
+    <a href="https://seller.lotmi.cn/university/" target="_blank" rel="noopener noreferrer">查看 Lotmi 官方站点说明</a>
+  </section>
   <p id="access-status" role="status">正在读取试用次数…</p>
   <button type="button" id="trial" disabled>开始免费试用</button>
   <hr>
@@ -64,12 +70,15 @@ function showCalculator(result) {
   const rulesUrl=new URL("./rules/",location.href);
   const mercadoUrl=new URL("../mercado-libre/",location.href);
   const cnUrl=new URL("../",location.href);
+  const markets=document.getElementById("lotmi-markets").cloneNode(true);
   document.open();
   document.write(result.html);
   document.close();
   document.title="Lotmi 俄罗斯站跨境计算器";
   const heading=document.querySelector("#calculator h1");
   if (heading) heading.textContent=document.title;
+  markets.className="notice";
+  document.querySelector("#calculator .title")?.after(markets);
   const header=document.querySelector(".topline");
   if (!header) return;
   const mercadoLink=document.createElement("a");
