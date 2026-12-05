@@ -3414,7 +3414,7 @@ refreshRates();
   }
 
   trialBtn.addEventListener('click', () => enter('trial'));
-  $('gateActivationForm').addEventListener('submit', e => { e.preventDefault(); const raw = ($('gateCode').value || '').trim(); if (!raw) { errEl.textContent = '请输入激活码，如需购买正版激活码请联系微信 yueshen0413'; errEl.hidden = false; $('gateCode').focus(); return; } if (!/^LM[0-9a-fA-F]{32}$/.test(raw)) { errEl.textContent = '激活码错误，请购买正版激活码'; errEl.hidden = false; $('gateCode').focus(); return; } enter('redeem', raw); });
+  $('gateActivationForm').addEventListener('submit', e => { e.preventDefault(); const raw = ($('gateCode').value || '').trim(); if (!raw) { errEl.textContent = '请输入激活码，如需购买正版激活码请联系微信 yueshen0413'; errEl.hidden = false; $('gateCode').focus(); return; } if (!/^LM[0-9A-F]{32}$/.test(raw.toUpperCase().replace(/[-\s]/g, ''))) { errEl.textContent = '激活码错误，请购买正版激活码'; errEl.hidden = false; $('gateCode').focus(); return; } enter('redeem', raw); });
 
   try {
     browserToken = localStorage.getItem(browserKey);
