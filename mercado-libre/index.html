@@ -319,8 +319,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <button type="submit" id="gateRedeemBtn">激活并进入</button>
     </form>
     <p class="g-err" id="gateError" role="alert" hidden></p>
-    <button type="button" id="gatePreviewBtn" style="margin-top:8px" hidden>当前为本地/预览模式 · 直接进入试算</button>
-    <p class="g-contact">购买激活码请联系 <button type="button" class="wx-btn" data-wx-qr title="点击查看微信二维码">yueshen0413</button></p>
+        <p class="g-contact">购买激活码请联系 <button type="button" class="wx-btn" data-wx-qr title="点击查看微信二维码">yueshen0413</button></p>
     <p class="g-muted"><strong>免费试用 3 次。激活码三个计算器均可选用，但每码仅核销 1 次、仅解锁当前计算器（不跨端共用）；三个计算器都要使用需分别激活 1 次（共 3 个码）。</strong></p>
     <p class="g-muted">授权无到期日，使用次数不限。请用常用浏览器的普通窗口激活，并保留本站数据。<a href="./rules/">查看完整试用与激活规则</a></p>
   </div>
@@ -337,7 +336,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 </nav>
 <div class="rail-footer"><a href="https://mercadolibre.cn/store" target="_blank" rel="noopener">美客多中国官网</a><a href="#wx" data-wx-qr>微信联系 yueshen0413</a></div>
 </aside>
-<header class="topbar"><div class="topbar-line"><span>跨境定价工作台 <span class="access-pill" id="accessBadge" hidden>已激活</span></span><nav class="topbar-links" aria-label="工具切换"><a href="../">中国全平台电商计算器</a><a href="../lotmi/">Lotmi 俄罗斯站</a><a href="./rules/" target="_blank" rel="noopener">试用与激活规则</a><a data-download href="./" download="美客多定价计算器.html">下载离线版</a></nav></div></header>
+<header class="topbar"><div class="topbar-line"><span>跨境定价工作台 <span class="access-pill" id="accessBadge" hidden>已激活</span></span><nav class="topbar-links" aria-label="工具切换"><a href="../">中国全平台电商计算器</a><a href="../lotmi/">Lotmi 俄罗斯站</a><a href="./rules/" target="_blank" rel="noopener">试用与激活规则</a></nav></div></header>
 <div class="workspace" id="calculator">
 <header><div><h1>美客多 ROAS Calculator Pro</h1><p>按美客多各站点精准测算售价、佣金运费、ROAS / ACOS / TACOS 与多预算利润模拟。</p></div>
 <div class="inline"><button type="button" id="demo" class="primary">试用示例</button><button type="button" id="clearForm">清空当前</button></div></header>
@@ -3338,7 +3337,7 @@ loadCatalogue();
 update();
 refreshRates();
 
-// === Shared Universal Activation & 3-Trial Gate (reuses lotmi-access & lotmi-hosted-browser-v1) ===
+// === Shared Universal Activation & 3-Trial Gate (reuses lotmi-access with independent meli-hosted-browser-v1) ===
 (function initMeliAccessGate() {
   const accessEndpoint = 'https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/lotmi-access';
   const browserKey = 'meli-hosted-browser-v1';
@@ -3348,7 +3347,6 @@ refreshRates();
   const trialBtn = $('gateTrialBtn');
   const redeemBtn = $('gateRedeemBtn');
   const errEl = $('gateError');
-  const previewBtn = $('gatePreviewBtn');
   const badge = $('accessBadge');
   let browserToken = '';
   let remaining = 0;
@@ -3356,28 +3354,13 @@ refreshRates();
 
   hide('meliAccessGate', false);
 
-  // In non-GitHub-Pages local/Canvas preview, show the exact login/activation gate UI for inspection,
-  // and allow clicking "开始免费试用" (simulated 3 local trials) to enter the calculator;
-  // on https://shendong602-dev.github.io, strict Supabase server-side verification is always enforced!
+  // Strict anti-piracy lock: offline file:// or mirrored domains can NEVER unlock
   if (!isHostedProd) {
-    remaining = 3;
-    statusEl.textContent = '剩余免费试用 3 次。每次点击可进入一次。（画布预览模式）';
-    trialBtn.disabled = false;
-    redeemBtn.disabled = false;
-    previewBtn.hidden = false;
-    trialBtn.addEventListener('click', () => {
-      unlock({ activated: false, remaining: 2 });
-    });
-    $('gateActivationForm').addEventListener('submit', e => {
-      e.preventDefault();
-      errEl.textContent = '激活码错误，请购买正版激活码';
-      errEl.hidden = false;
-    });
-    previewBtn.addEventListener('click', () => {
-      document.body.classList.remove('access-locked');
-      hide('meliAccessGate', true);
-      if (badge) { badge.textContent = '预览模式'; badge.hidden = false; }
-    });
+    statusEl.textContent = '请通过官方正版线上地址访问并激活使用。';
+    trialBtn.disabled = true;
+    redeemBtn.disabled = true;
+    errEl.textContent = '不支持离线或非官方域名直接打开，请访问官方线上版并购买正版激活码。';
+    errEl.hidden = false;
     return;
   }
 
@@ -3439,7 +3422,6 @@ refreshRates();
     e.preventDefault();
     enter('redeem', $('gateCode').value);
   });
-  previewBtn.addEventListener('click', () => hide('meliAccessGate', true));
 
   try {
     browserToken = localStorage.getItem(browserKey);

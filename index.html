@@ -2591,8 +2591,10 @@ function restoreShare() {
   trialBox.style.display = "none";
 
   if (location.origin !== "https://shendong602-dev.github.io") {
-    remaining = 3;
-    renderState();
+    activate.disabled = true;
+    trial.style.display = "none";
+    trialBox.style.display = "none";
+    message.innerText = "不支持离线或非官方域名打开，请通过官方正版线上地址访问并激活。";
     return;
   }
 
