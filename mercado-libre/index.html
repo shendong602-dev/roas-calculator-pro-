@@ -786,7 +786,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   </div>
   <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(仅正向模式), 目标值(仅正向模式), 平台净结算额/global_net_proceeds(USD，净结算/全托管必填), 平台 shipping_cost(USD，仅净结算倒推必填)</strong>。全托管只需填写第 9 列，不重复扣平台佣金和尾程配送费；第 10 列不填写。国内交运费已计入「贴标与入仓」成本，批量测算不再重复扣除。</p>
   <div class="batch-toolbar">
-    <label id="batchPayerField">跨境尾程承担<select id="batchPayer" data-transient><option value="buyer_platform">买家/平台承担（卖家仅付国内送仓）</option><option value="seller_cainiao">卖家另承担平台尾程费用</option></select></label>
+    <label id="batchPayerField">跨境尾程承担<select id="batchPayer" data-transient><option value="buyer_platform">买家/平台承担尾程</option><option value="seller_cainiao">卖家另承担平台尾程费用</option></select></label>
     <label>测算站点<select id="batchSite" data-transient><option value="MX">墨西哥 (MX)</option><option value="BR">巴西 (BR)</option><option value="CL">智利 (CL)</option><option value="CO">哥伦比亚 (CO)</option><option value="AR">阿根廷 (AR)</option></select></label>
     <label id="batchPlanField">刊登类型<select id="batchPlan" data-transient><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选</option></select></label>
     <label id="batchGoalModeField">定价目标口径<select id="batchGoalMode" data-transient><option value="margin">目标净利润率 %</option><option value="amount">目标单件利润 USD</option></select></label>
@@ -2051,7 +2051,7 @@ function netRateEstimate(net,{site,local,standard,logistics}){
  if(!autoFee&&manualFee==null)missing.push('单件费用');
  if(manualFreight==null)missing.push('本次平台实际运费 / shipping_cost');
  if(misc==null)missing.push('其他平台加项');
- text('simNote','平台尾程费用只使用本次后台报价或 shipping_cost 明细；不会套用中国直发消费者末端运费表。送东莞官方交货点的国内段费用已在商品成本端单独计算。');
+ text('simNote','平台尾程费用只使用本次后台报价或 shipping_cost 明细；不会套用中国直发消费者末端运费表。国内交运费用已包含在贴标与入仓成本中。');
  if(missing.length)return {message:'还需填写或核实'+missing.join('、')+'。'};
  const retained=1-pct/100, feeGate=autoFee?Math.floor(rule.threshold/local*100+1e-8)+1:null;
  const floor=Math.max(1,cn?(rule.directMin??0)*100:0);
@@ -3932,8 +3932,8 @@ function runBatchSkuPricing() {
     const fixedUsd=useOfficialFee?rule.fee/localRate:(number('fixed')??0);
     if(netPricing){
       const platformShippingUsd=rowPlatformShipping??globalPlatformShipping??(batchBuyerPays?null:manualTailUsd);
-      if(platformShippingUsd==null){out.push({sku,billWeight,firstLegCny,commPct,error:'净结算倒推必须提供平台实际 shipping_cost（第 10 列或主页面费用明细；未知时不要假设为 0）'});continue;}
-      if(!Number.isFinite(platformShippingUsd)||platformShippingUsd<0){out.push({sku,billWeight,firstLegCny,commPct,error:'平台 shipping_cost 必须为非负金额'});continue;}
+      if(platformShippingUsd==null){out.push({sku,billWeight,commPct,error:'净结算倒推必须提供平台实际 shipping_cost（第 10 列或主页面费用明细；未知时不要假设为 0）'});continue;}
+      if(!Number.isFinite(platformShippingUsd)||platformShippingUsd<0){out.push({sku,billWeight,commPct,error:'平台 shipping_cost 必须为非负金额'});continue;}
       const rev=MeliCalcEngine.reverseNetToListingPrice({
         netProceeds,commissionPct:commPct,discountPct,localRate,
         minUsd:rule.directMin??0,useOfficialFee,
@@ -4011,7 +4011,7 @@ function exportBatchCsv() {
       lines.push([r.sku, '', '', '', '', '', '', '', '', '', '', r.error].map(esc).join(','));
     } else {
       lines.push([
-        r.sku, r.billWeight.toFixed(1), r.firstLegCny.toFixed(2), mode==='full'?'平台管理':r.shippingUsd.toFixed(2), mode==='full'?'已含净收益':r.commPct.toFixed(1),
+        r.sku, r.billWeight.toFixed(1), mode==='full'?'平台管理':r.shippingUsd.toFixed(2), mode==='full'?'已含净收益':r.commPct.toFixed(1),
         r.listingPrice.toFixed(2), r.localPrice != null ? r.localPrice.toFixed(2) + ' ' + r.currency : '',
         r.profitUsd.toFixed(2), r.profitCny.toFixed(2), r.marginPct.toFixed(1),
         r.beRoas != null ? r.beRoas.toFixed(2) : '', r.statusNote
