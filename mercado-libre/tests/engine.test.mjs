@@ -228,36 +228,53 @@ test('realistic discounted product reconciles seller costs, returns and actual a
   assert.ok(Math.abs(ad.totalCampaignProfit-((200 / 0.6 / salePrice) * unit.preAdProfit - 40))<1e-9);
 });
 
-test('buyer-paid freight is used as a platform tail-cost fallback without double counting', () => {
+test('buyer shipping (receiver.cost) and seller shipping (senders.cost) are strictly separated across all 4 scenarios', () => {
   const resolve = engine.resolvePlatformTailFreight;
   assert.equal(typeof resolve, 'function');
-  const buyerFallback = resolve({buyerPaidShippingUsd:6.50,buyerPaysShipping:true});
+  // 1) Buyer-paid only: seller cost is 0, buyer shipping is display-only metadata
+  const buyerOnly = resolve({buyerPaidShippingUsd:6.50, buyerPaysShipping:true});
   assert.deepEqual(
-    {amount:buyerFallback.amount,source:buyerFallback.source,estimated:buyerFallback.estimated},
-    {amount:6.50,source:'buyer_paid_fallback',estimated:true}
+    {amount:buyerOnly.amount, buyerAmount:buyerOnly.buyerAmount, source:buyerOnly.source, estimated:buyerOnly.estimated},
+    {amount:0, buyerAmount:6.50, source:'buyer_paid_only', estimated:false}
   );
-  assert.equal(resolve({platformShippingUsd:4.25,manualShippingUsd:3.50,buyerPaidShippingUsd:6.50,buyerPaysShipping:true}).amount,4.25);
-  assert.equal(resolve({manualShippingUsd:3.50,buyerPaidShippingUsd:6.50,buyerPaysShipping:true}).amount,6.50);
-  assert.equal(resolve({manualShippingUsd:0,buyerPaidShippingUsd:6.50,buyerPaysShipping:true}).amount,6.50);
-  assert.equal(resolve({manualShippingUsd:3.50,buyerPaidShippingUsd:6.50,buyerPaysShipping:false}).amount,3.50);
-  assert.equal(resolve({buyerPaidShippingUsd:6.50,buyerPaysShipping:false}).amount,null);
-  assert.equal(resolve({buyerPaidShippingUsd:6.50,buyerPaysShipping:true,fullyManaged:true}).amount,0);
+  // 2) Seller-paid only: uses seller shipping_cost / manual shipping
+  const sellerOnly = resolve({manualShippingUsd:4.80, buyerPaidShippingUsd:null, buyerPaysShipping:false});
+  assert.equal(sellerOnly.amount, 4.80);
+  assert.equal(sellerOnly.buyerAmount, null);
+  assert.equal(resolve({buyerPaidShippingUsd:6.50, buyerPaysShipping:false}).amount, null);
+  // 3) Shared/split: seller senders[].cost takes top priority; buyer receiver.cost kept separate
+  const splitPlatform = resolve({platformShippingUsd:4.25, manualShippingUsd:3.50, buyerPaidShippingUsd:6.50, buyerPaysShipping:true});
+  assert.equal(splitPlatform.amount, 4.25);
+  assert.equal(splitPlatform.buyerAmount, 6.50);
+  const splitManual = resolve({manualShippingUsd:3.50, buyerPaidShippingUsd:6.50, buyerPaysShipping:true});
+  assert.equal(splitManual.amount, 3.50);
+  assert.equal(splitManual.buyerAmount, 6.50);
+  // 4) Seller-paid = 0: explicit 0 genuinely means seller shipping is $0.00 even when buyer shipping is filled
+  const sellerZero = resolve({manualShippingUsd:0, buyerPaidShippingUsd:6.50, buyerPaysShipping:true});
+  assert.equal(sellerZero.amount, 0);
+  assert.equal(sellerZero.source, 'manual_seller_shipping');
+  assert.equal(sellerZero.buyerAmount, 6.50);
+  assert.equal(resolve({buyerPaidShippingUsd:6.50, buyerPaysShipping:true, fullyManaged:true}).amount, 0);
 
-  const unit = engine.computeUnitEconomics({
+  // Return loss uses ONLY seller logistics cost (never double-counting buyer-paid shipping)
+  const scenBuyerOnly = engine.evaluateScenario({
     salePrice:50, costUsd:20, commissionPct:10, fixedFeeUsd:0,
-    shippingUsd:buyerFallback.amount, storageUsd:0, taxRatePct:0, withholdingUsd:0,
-    otherFixedUsd:0, returnLossUsd:0, nonAdVarPct:0
+    sellerShippingUsd:buyerOnly.amount, buyerShippingUsd:buyerOnly.buyerAmount,
+    returnRatePct:10
   });
-  assert.equal(unit.shippingUsd,6.50);
-  assert.equal(unit.preAdProfit,18.50);
-  const ad = engine.computeAdMetrics(unit, {
-    mode:'budget', adSpend:5, adRoas:5, adSharePct:100
+  assert.equal(scenBuyerOnly.shippingUsd, 0);
+  assert.equal(scenBuyerOnly.returnLossUsd, 2.0);
+  assert.equal(scenBuyerOnly.preAdProfit, 23.0);
+
+  const scenSplit = engine.evaluateScenario({
+    salePrice:50, costUsd:20, commissionPct:10, fixedFeeUsd:0,
+    sellerShippingUsd:splitManual.amount, buyerShippingUsd:splitManual.buyerAmount,
+    returnRatePct:10
   });
-  assert.equal(ad.postAdUnitProfitBlended,8.50);
-  assert.equal(ad.totalCampaignProfit,4.25);
+  assert.equal(scenSplit.shippingUsd, 3.50);
+  assert.equal(scenSplit.returnLossUsd, 2.35);
   assert.match(html, /buyerShippingOut/);
-  assert.match(html, /buyerPaidShippingUsd: buyerShippingUsd/);
-  assert.match(html, /平台尾程物流费（计入利润）/);
+  assert.match(html, /卖家实付尾程运费（senders\.cost \/ shipping_cost，计入卖家成本）/);
 });
 
 test('direct shipping reverse pricing prioritizes actual platform shipping_cost then buyer-paid fallback', () => {
@@ -343,8 +360,8 @@ test('net proceeds reverse uses buyer-paid freight as fallback and does not trea
   assert.doesNotMatch(html, /if \(buyerPaysShipping\) return 0/);
 });
 
-test('confirming zero platform tail freight also selects buyer-paid shipping mode', () => {
-  assert.match(html, /\$\('noShipping'\)\.addEventListener\('click',\(\)=>\{[\s\S]*?\$\('buyerPaysShipping'\)\.checked = true;[\s\S]*?\$\('shipping'\)\.value = '0';/);
+test('confirming zero platform tail freight sets seller shipping to genuine 0 and clears platform override', () => {
+  assert.match(html, /\$\('noShipping'\)\.addEventListener\('click',\(\)=>\{[\s\S]*?\$\('shipping'\)\.value = '0';/);
 });
 
 test('campaign discount rate and amount are rendered in the breakdown', () => {
@@ -427,7 +444,7 @@ test('net-proceeds result displays the seller discount amount and actual platfor
   assert.match(html, /text\('discountAmount',usd\(revDiscUsd\)\)/);
   assert.match(html, /text\('commissionOut',usd\(netReverse\.commissionUsd\)\)/);
   assert.match(html, /text\('fixedOut',usd\(netReverse\.fixedFeeUsd\)\)/);
-  assert.match(html, /平台尾程物流费（计入利润）/);
+  assert.match(html, /卖家实付尾程运费（senders\.cost \/ shipping_cost，计入卖家成本）/);
   assert.match(html, /卖家承担活动折扣\(/);
 });
 
@@ -447,7 +464,7 @@ test('batch net pricing requires per-SKU net proceeds and platform shipping cost
 });
 
 test('batch calculator accepts a real 0% commission and validates partial dimensions', () => {
-  assert.match(html, /commissionRaw===''\?\(commInfo\?\.rate\?\?defaultCommissionForMode\(mode\)\):Number\(commissionRaw\)/);
+  assert.match(html, /commissionRaw===''\?\(commInfo\?\.rate\?\?defaultCommissionForMode\(mode, plan, site\)\):Number\(commissionRaw\)/);
   assert.match(html, /parts\[6\]!==undefined&&parts\[6\]!==''\?Number\(parts\[6\]\):defaultComm/);
   assert.match(html, /长、宽、高必须全部填写，或全部留空/);
 });
@@ -460,8 +477,8 @@ test('full-managed economics use global_net_proceeds without re-deducting market
   const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
   const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
   assert.ok(multi && batch);
-  assert.match(multi[1], /computeUnitEconomics/);
-  assert.match(batch[1], /computeUnitEconomics/);
+  assert.match(multi[1], /evaluateScenario/);
+  assert.match(batch[1], /evaluateScenario/);
   assert.match(batch[1], /global_net_proceeds/);
   const unit = engine.computeUnitEconomics({
     salePrice: 100, costUsd: 20, commissionPct: 0, fixedFeeUsd: 0,
@@ -564,8 +581,8 @@ test('batch and five-site forward pricing include seller tax, withholding and va
 });
 
 test('net-proceeds multi-site and batch profit include seller-side tax and variable costs not already in platform settlement', () => {
-  assert.ok(html.includes("otherFixedUsd:otherFixed+(rev.miscUsd||0),returnLossUsd:returnLoss,nonAdVarPct"));
-  assert.ok(html.includes("otherFixedUsd:otherFixed+miscUsd,returnLossUsd:returnLoss,nonAdVarPct"));
+  assert.ok(html.includes("otherFixedUsd:otherFixed+(rev.miscUsd||0),returnRatePct,returnLossOverride,nonAdVarPct"));
+  assert.ok(html.includes("otherFixedUsd:otherFixed+miscUsd,returnRatePct,returnLossOverride,nonAdVarPct"));
 });
 
 test('domestic handoff freight is excluded from calculator UI and seller cost calculations', () => {
@@ -581,37 +598,36 @@ test('package dimensions remain available for buyer shipping weight calculations
   assert.match(html, /buyerShippingRateKey='meli-buyer-shipping-rate-cards-v1'/);
 });
 
-test('buyer-paid marketplace freight stays separate from revenue and can estimate platform tail cost', () => {
+test('buyer-paid marketplace freight stays strictly separate from seller revenue and seller cost', () => {
   assert.match(html, /text\('buyerShippingOut',[\s\S]*?buyerShippingUsd/);
-  assert.match(html, /买家支付给美客多的运费（单独展示；缺少实际 shipping_cost 时可作尾程估算）/);
+  assert.match(html, /买家支付给美客多的运费（receiver\.cost，仅买家费用展示，不计入卖家成本或收入）/);
   assert.match(html, /buyerShippingAutoSnapshot/);
   assert.match(html, /function syncBuyerShippingCard\(\)/);
-  assert.match(html, /此金额单独展示、不作为卖家收入；缺少实际 shipping_cost 时/);
+  assert.match(html, /此金额仅独立展示，不计入卖家成本或卖家收入/);
   const update = html.match(/function update\(\) \{([\s\S]*?)\n\}\n\nfunction /);
   assert.ok(update);
   assert.match(update[1], /const buyerShippingUsd = buyerShippingInput == null/);
   assert.match(update[1], /buyerPaidShippingUsd: buyerShippingUsd/);
-  assert.match(html, /const unitReady = ctx.salePrice > 0 && ctx.costUsd != null && ctx.shippingUsd != null && ctx.returnLossUsd != null/);
-  assert.match(html, /shippingUsd:\(isNetReverseMode&&netReverse\)\?netReverse\.shippingUsd/);
-  assert.match(update[1], /text\('buyerShippingOut'/);
+  assert.doesNotMatch(update[1], /cainiao_auto_fallback/);
   assert.doesNotMatch(update[1], /sales\s*\+\s*buyerShippingUsd|buyerShippingUsd\s*\+\s*sales/);
 });
 
-test('buyer shipping estimator uses site-specific saved cards and package volumetric divisor', () => {
+test('buyer shipping estimator uses site×mode×fulfillment scoped cards, volumetric divisor, and infinite top band', () => {
   assert.match(html, /const buyerShippingCardsRaw=readSaved\(buyerShippingRateKey,\{\}\)/);
-  assert.match(html, /const site=\$\('site'\)\.value, card=buyerShippingCards\[site\]/);
+  assert.match(html, /function buyerShippingScopeKey\(/);
+  assert.match(html, /function getBuyerShippingCard\(/);
   assert.match(html, /MeliCalcEngine\.resolveHandoffWeight\(\{/);
   assert.match(html, /MeliCalcEngine\.resolveHandoffBand\(card\.rows,weight\.weight,card\.boundary\)/);
   assert.match(html, /setBuyerShippingQuote\(match\.amount,card\.currency\)/);
 });
 
-test('five-site comparison uses each site buyer freight card as fallback instead of assuming zero', () => {
-  assert.match(html, /const buyerShippingUsdForSite = site =>/);
-  assert.match(html, /const card = buyerShippingCards\[site\]/);
-  assert.match(html, /const shippingForSite = site => MeliCalcEngine\.resolvePlatformTailFreight/);
-  assert.match(html, /buyerPaidShippingUsd: buyerShippingUsdForSite\(site\)/);
-  assert.match(html, /const manualShippingUsd = shippingForSite\(site\)/);
-  assert.doesNotMatch(html, /buyerPays \? 0 : amountToUsd/);
+test('five-site comparison separates seller shipping from buyer shipping and never silently substitutes Cainiao table', () => {
+  const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
+  assert.ok(multi);
+  assert.match(multi[1], /const buyerShippingUsdForSite = site =>/);
+  assert.match(multi[1], /getBuyerShippingCard\(site, mode/);
+  assert.match(multi[1], /const shippingForSite = site => MeliCalcEngine\.resolvePlatformTailFreight/);
+  assert.doesNotMatch(multi[1], /lookupCainiaoAutoFreight/);
 });
 
 test('official category fee lookup accepts zero-percent rates and retries failed lookups', () => {
@@ -748,4 +764,217 @@ test('switching between Classic and Premium updates default commission immediate
   elemMap.get('catPlan').value = 'Premium';
   sb.__plan.onPlanOrSiteCommissionChange();
   assert.equal(elemMap.get('commission').value, '16.5', 'BR Premium official commission updates to 16.5%');
+});
+
+
+test('Phase 2: readFreightRows and normalizeBuyerShippingCards support infinite top weight band and site×mode×fulfillment scoping', () => {
+  const mainScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]));
+  const elemMap = new Map();
+  function makeEl(id = '', tag = 'div') {
+    return {
+      id, tagName: tag.toUpperCase(), _val: '',
+      get value() { return this._val; }, set value(v) { this._val = v == null ? '' : String(v); },
+      textContent: '', innerHTML: '', hidden: false, disabled: false, checked: false, open: false,
+      className: '', href: '', title: '', dataset: {}, style: {}, validity: { valid: true },
+      selectedOptions: [{ textContent: '墨西哥' }], options: [],
+      get valueAsNumber() { const n = Number(this._val); return this._val === '' ? NaN : n; },
+      classList: { _s: new Set(), add(...a){a.forEach(x=>this._s.add(x));}, remove(...a){a.forEach(x=>this._s.delete(x));}, toggle(x,f){f?this._s.add(x):this._s.delete(x);}, contains(x){return this._s.has(x);} },
+      addEventListener() {}, removeEventListener() {}, setAttribute(k,v){this[k]=v;}, getAttribute(k){return this[k]??null;},
+      focus(){}, click(){}, append(){}, replaceChildren(){}, after(){}, add(){}, closest(){return makeEl();},
+      querySelector(){return makeEl();}, querySelectorAll(){return [];},
+      getBoundingClientRect(){return {left:0,right:100,top:0,bottom:100};},
+      parentElement: { after(){}, classList:{toggle(){},add(){},remove(){}} }
+    };
+  }
+  for (const id of ids) elemMap.set(id, makeEl(id));
+  for (const [k, v] of Object.entries({
+    site: 'MX', fulfillment: 'direct', pricingBasis: 'gross', goalType: 'amount',
+    weightRule: 'mx', catPlan: 'Classic', commissionMode: 'manual', fixedMode: 'official',
+    thresholdBasis: 'sale', globalRateMode: 'apply', bridgeFixedMode: 'official',
+    bridgeFreight: 'cainiao', adInputMode: 'budget', published: 'draft',
+    singleBand: 'unknown', freightMode: 'single', buyerShippingUse: 'manual',
+    buyerShippingCurrency: 'MXN', weightRateRule: 'dim', weightRateBoundary: 'inclusive'
+  })) { if (elemMap.has(k)) elemMap.get(k).value = v; }
+  const store = new Map();
+  const sb = {
+    console, Math, Number, String, Boolean, Array, Object, Set, Map, Date, JSON, RegExp, Error, Promise,
+    Intl, URL, Blob, Uint8Array, parseFloat, parseInt, isFinite, isNaN,
+    setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+    matchMedia: () => ({ matches: false }),
+    crypto: { randomUUID: () => 'u', getRandomValues: arr => arr.fill(0xab) },
+    atob: s => Buffer.from(s, 'base64').toString('binary'),
+    Option: function(t, v) { return { textContent: t, value: v }; },
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k,v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
+    location: { origin: 'https://shendong602-dev.github.io', hash: '#calculator', href: 'https://shendong602-dev.github.io/roas-calculator-pro-/mercado-libre/' },
+    navigator: { clipboard: { writeText: async () => {} } },
+    fetch: async () => ({ ok: true, status: 200, text: async () => '{}', json: async () => ({}) }),
+    AbortSignal: { timeout: () => ({}) },
+    document: {
+      body: makeEl('body', 'body'),
+      getElementById: id => elemMap.get(id) ?? null,
+      querySelector: sel => { const m = sel.match(/\[data-mode="([^"]+)"\]/); return m ? { textContent: m[1] } : makeEl(); },
+      querySelectorAll: () => [], createElement: t => makeEl('', t), addEventListener() {}
+    },
+    window: { addEventListener() {}, location: { origin: 'https://shendong602-dev.github.io', hash: '#calculator' } }
+  };
+  sb.globalThis = sb; sb.self = sb;
+  vm.createContext(sb);
+  vm.runInContext(mainScript + '\n;globalThis.__p2 = { readFreightRows, normalizeBuyerShippingCards, buyerShippingMatch, buyerShippingScopeKey };', sb);
+
+  const rows = sb.__p2.readFreightRows('500 35\n2000 68\n∞ 145', false);
+  assert.deepEqual(JSON.parse(JSON.stringify(rows)), [[500, 35], [2000, 68], [null, 145]]);
+  assert.throws(() => sb.__p2.readFreightRows('∞ 100\n2000 120', false), /最后一行/);
+
+  const normalized = sb.__p2.normalizeBuyerShippingCards({
+    'MX|standard|direct': { name: 'MX Direct', currency: 'MXN', rule: 'dim', divisor: 5000, boundary: 'inclusive', rows },
+    'BR|fti|direct': { name: 'BR FTI', currency: 'BRL', rule: 'dim', divisor: 6000, boundary: 'exclusive', rows: [[1000, 22], [null, 55]] },
+    'AR|semi|semi': { name: 'AR Semi', currency: 'ARS', rule: 'gross', divisor: 0, boundary: 'inclusive', rows: [[1000, 5000], [null, 12000]] },
+    'CL|standard|warehouse': { name: 'CL Full', currency: 'CLP', rule: 'dim', divisor: 5000, boundary: 'inclusive', rows: [[15000, 9900], [null, 19900]] },
+    'CO|standard|direct': { name: 'CO Direct', currency: 'COP', rule: 'dim', divisor: 5000, boundary: 'inclusive', rows: [[500, 18000], [null, 45000]] }
+  });
+  assert.equal(Object.keys(normalized).length, 5);
+
+  const hitInf = sb.__p2.buyerShippingMatch('MX', normalized['MX|standard|direct'], {
+    actualGrams: 400, dimensionsCm: [40, 30, 20], platformBillableGrams: null
+  });
+  assert.equal(hitInf.weight, 4800);
+  assert.equal(hitInf.basis, 'volumetric');
+  assert.equal(hitInf.amount, 145);
+  assert.match(hitInf.bandLabel, /最高无限档/);
+});
+
+test('Phase 3: five-country commissions isolate MX from non-MX sites, disable AR Premium, and mark estimates clearly', () => {
+  const brStd = engine.resolveCategoryCommission({ mode: 'standard', site: 'BR', fulfillment: 'direct', plan: 'Classic', rootCategory: 'Electronics, Audio and Video' });
+  assert.equal(brStd.rate, 12.5);
+  assert.equal(brStd.estimated, false);
+
+  const arPrem = engine.resolveCategoryCommission({ mode: 'standard', site: 'AR', fulfillment: 'direct', plan: 'Premium', rootCategory: 'Clothing and Accessories' });
+  assert.equal(arPrem.plan, 'Classic');
+  assert.equal(arPrem.premiumBlocked, true);
+  assert.equal(arPrem.rate, 16.0);
+  assert.equal(arPrem.estimated, true);
+  assert.match(arPrem.label, /估算/);
+
+  const mxConsoles = engine.resolveCategoryCommission({ mode: 'standard', site: 'MX', fulfillment: 'direct', plan: 'Classic', rootCategory: 'Consoles and Video Games' });
+  const clConsoles = engine.resolveCategoryCommission({ mode: 'standard', site: 'CL', fulfillment: 'direct', plan: 'Classic', rootCategory: 'Consoles and Video Games' });
+  assert.equal(mxConsoles.rate, 14.0);
+  assert.equal(clConsoles.source, 'site_estimate');
+  assert.equal(clConsoles.estimated, true);
+  assert.match(clConsoles.label, /估算/);
+
+  const ftiSaved = engine.resolveCategoryCommission({ mode: 'fti', site: 'CL', fulfillment: 'direct', plan: 'Classic', customRate: 11.5, ftiDiscountPct: 2 });
+  assert.equal(ftiSaved.rate, 11.5);
+  assert.equal(ftiSaved.estimated, false);
+  const ftiEst = engine.resolveCategoryCommission({ mode: 'fti', site: 'CL', fulfillment: 'direct', plan: 'Classic', customRate: null, liveRate: null, ftiDiscountPct: 2 });
+  assert.equal(ftiEst.rate, 14.0);
+  assert.equal(ftiEst.estimated, true);
+  assert.match(ftiEst.label, /估算/);
+});
+
+test('Phase 4 & 5: DOM end-to-end verification of global ad non-duplication, AR Premium UI disable, Batch volumetric weight, and Single === Five-Site === Batch consistency', () => {
+  const mainScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]));
+  const elemMap = new Map();
+  function makeEl(id = '', tag = 'div') {
+    const listeners = {};
+    return {
+      id, tagName: tag.toUpperCase(), _val: '',
+      get value() { return this._val; }, set value(v) { this._val = v == null ? '' : String(v); },
+      textContent: '', innerHTML: '', hidden: false, disabled: false, checked: false, open: false,
+      className: '', href: '', title: '', dataset: {}, style: {}, validity: { valid: true },
+      selectedOptions: [{ textContent: '墨西哥' }], options: [],
+      get valueAsNumber() { const n = Number(this._val); return this._val === '' ? NaN : n; },
+      classList: { _s: new Set(), add(...a){a.forEach(x=>this._s.add(x));}, remove(...a){a.forEach(x=>this._s.delete(x));}, toggle(x,f){f?this._s.add(x):this._s.delete(x);}, contains(x){return this._s.has(x);} },
+      addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
+      dispatchEvent(ev) { (listeners[ev.type] || []).forEach(fn => fn(ev)); },
+      removeEventListener() {}, setAttribute(k,v){this[k]=v;}, getAttribute(k){return this[k]??null;},
+      focus(){}, click(){ (listeners.click || []).forEach(fn => fn({ target: this, preventDefault(){} })); },
+      append(){}, replaceChildren(){}, after(){}, add(){}, closest(){return makeEl();},
+      querySelector(){return makeEl();}, querySelectorAll(){return [];},
+      getBoundingClientRect(){return {left:0,right:100,top:0,bottom:100};},
+      parentElement: { after(){}, classList:{toggle(){},add(){},remove(){}} }
+    };
+  }
+  for (const id of ids) elemMap.set(id, makeEl(id));
+  const makePlanOpts = () => [{ value: 'Classic', disabled: false, textContent: 'Classic' }, { value: 'Premium', disabled: false, textContent: 'Premium' }];
+  elemMap.get('catPlan').options = makePlanOpts();
+  elemMap.get('batchPlan').options = makePlanOpts();
+  for (const [k, v] of Object.entries({
+    site: 'MX', fulfillment: 'direct', pricingBasis: 'gross', goalType: 'margin',
+    goalMargin: '20', fx: '7', local: '20', cost: '70', inbound: '0',
+    commission: '16', discount: '10', fixedMode: 'manual', fixed: '0',
+    taxRate: '5', withholding: '0', other: '1', variable: '2', returnRatePct: '5',
+    shipping: '3', currency: 'USD',
+    catPlan: 'Classic', commissionMode: 'manual', thresholdBasis: 'sale',
+    globalRateMode: 'apply', bridgeFixedMode: 'official', bridgeFreight: 'cainiao',
+    adInputMode: 'budget', adSpend: '', adRoasInput: '5', adSharePct: '100',
+    published: 'draft', singleBand: 'unknown', freightMode: 'single',
+    buyerShippingUse: 'manual', buyerShippingCurrency: 'MXN',
+    batchSite: 'MX', batchPayer: 'seller', batchPlan: 'Classic',
+    batchGoalMode: 'margin', batchGoalVal: '20', batchDiscount: '10', batchCommission: '16'
+  })) { if (elemMap.has(k)) elemMap.get(k).value = v; }
+  elemMap.get('buyerPaysShipping').checked = false;
+
+  const store = new Map();
+  store.set('meli-pricing-preferences-v1', JSON.stringify({ settlement: 1, ads: 10, returns: 0, margin: 20, defaultCommission: 16 }));
+  const sb = {
+    console, Math, Number, String, Boolean, Array, Object, Set, Map, Date, JSON, RegExp, Error, Promise,
+    Intl, URL, Blob, Uint8Array, parseFloat, parseInt, isFinite, isNaN,
+    setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+    matchMedia: () => ({ matches: false }),
+    crypto: { randomUUID: () => 'u', getRandomValues: arr => arr.fill(0xab) },
+    atob: s => Buffer.from(s, 'base64').toString('binary'),
+    Option: function(t, v) { return { textContent: t, value: v }; },
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k,v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
+    location: { origin: 'https://shendong602-dev.github.io', hash: '#calculator', href: 'https://shendong602-dev.github.io/roas-calculator-pro-/mercado-libre/' },
+    navigator: { clipboard: { writeText: async () => {} } },
+    fetch: async () => ({ ok: true, status: 200, text: async () => '{}', json: async () => ({}) }),
+    AbortSignal: { timeout: () => ({}) },
+    document: {
+      body: makeEl('body', 'body'),
+      getElementById: id => elemMap.get(id) ?? null,
+      querySelector: sel => { const m = sel.match(/\[data-mode="([^"]+)"\]/); return m ? { textContent: m[1] } : makeEl(); },
+      querySelectorAll: () => [], createElement: t => makeEl('', t), addEventListener() {}
+    },
+    window: { addEventListener() {}, location: { origin: 'https://shendong602-dev.github.io', hash: '#calculator' } }
+  };
+  sb.globalThis = sb; sb.self = sb;
+  vm.createContext(sb);
+  vm.runInContext(mainScript + '\n;globalThis.__e2e = { update, computeMultiSiteComparison, runBatchSkuPricing, globalRates };', sb);
+
+  assert.equal(sb.__e2e.globalRates().applied, 1, 'Pre-ad global variable rate must exclude globalPreferences.ads (only settlement 1%)');
+  assert.equal(sb.__e2e.globalRates().appliedAds, 10, 'Global static ad rate kept separate');
+
+  elemMap.get('fixedMode').value = 'official';
+  elemMap.get('price').value = '';
+  elemMap.get('buyerShippingPaid').value = '50';
+  sb.__e2e.update();
+  const singleTargetStr = elemMap.get('target').textContent;
+  const singleTargetNum = Number(singleTargetStr.replace(/[^0-9.-]/g, ''));
+
+  const multiRows = sb.__e2e.computeMultiSiteComparison();
+  const mxMulti = multiRows.find(r => r.site === 'MX');
+  assert.ok(mxMulti && !mxMulti.error);
+  assert.equal(mxMulti.listingPrice, singleTargetNum, 'Single-SKU and Five-Site Comparison must produce identical MX listing price');
+
+  elemMap.get('batchInput').value = 'ITEM-VOL\t70\t400\t30\t20\t15\t16\t20';
+  const batchRows = sb.__e2e.runBatchSkuPricing();
+  assert.equal(batchRows.length, 1);
+  assert.equal(batchRows[0].error, null);
+  assert.equal(batchRows[0].billWeight, 1800, 'Batch SKU must compute volumetric weight (30*20*15/5000*1000 = 1800g)');
+  assert.equal(batchRows[0].weightBasis, 'volumetric');
+  assert.equal(batchRows[0].listingPrice, singleTargetNum, 'Batch SKU listing price must match Single-SKU & Five-Site exactly');
+  assert.ok(Math.abs(batchRows[0].profitUsd - mxMulti.netProfit) < 1e-9, 'Batch SKU profit must match Five-Site profit bit-for-bit');
+
+  elemMap.get('noShipping').click();
+  assert.equal(elemMap.get('shipping').value, '0');
+  assert.equal(elemMap.get('mainShipping').textContent, '$0.00');
+
+  elemMap.get('site').value = 'AR';
+  elemMap.get('catPlan').value = 'Premium';
+  sb.__e2e.update();
+  assert.equal(elemMap.get('catPlan').value, 'Classic', 'AR must auto-revert Premium to Classic');
+  assert.equal(elemMap.get('catPlan').options[1].disabled, true, 'AR must disable Premium option in UI');
+  assert.equal(elemMap.get('buyerShippingOut').textContent, '未配置', 'Unconfigured AR buyer shipping must explicitly display 未配置');
 });

@@ -727,7 +727,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <p class="small weight-card-sources"><a id="weightCardSource" href="https://global-selling.mercadolibre.com/devsite/zh_cn/diao-du-xin-xi" target="_blank" rel="noopener">官方交货网点 / Cainiao 派送偏好 ↗</a> · 运费金额以你实际使用的物流商报价表为准</p>
 </div>
 <div class="grid" style="margin-top:13px">
-<label id="shippingField"><span id="shippingLabel">平台尾程物流费 · shipping_cost</span><input id="shipping" type="number" min="0" step="any" placeholder="确认无额外扣费时填 0"></label>
+<label id="shippingField"><span id="shippingLabel">卖家实际承担运费 · shipping_cost / senders.cost</span><input id="shipping" type="number" min="0" step="any" placeholder="卖家无承担时填 0；有分担填卖家实际承担额"></label>
 <label id="buyerShippingInputField">买家支付给美客多的运费<input id="buyerShippingPaid" type="number" min="0" step="any" placeholder="手动填写实际买家运费，或使用当前站点重量档估算"></label>
 <label id="buyerShippingCurrencyField">买家运费币种<select id="buyerShippingCurrency"><option value="USD">USD · 美元</option><option value="MXN">MXN · 墨西哥比索</option><option value="BRL">BRL · 巴西雷亚尔</option><option value="CLP">CLP · 智利比索</option><option value="COP">COP · 哥伦比亚比索</option><option value="ARS">ARS · 阿根廷比索</option></select></label>
 <label id="buyerShippingUseField">买家运费来源<select id="buyerShippingUse"><option value="manual">手动填写结账实际金额</option><option value="auto">按当前站点重量档估算</option></select></label>
@@ -738,13 +738,13 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <label>计费重量规则<select id="buyerRateRule"><option value="dim">实重与体积重取大</option><option value="gross">按打包实重</option><option value="bill">只使用平台计费重</option></select></label>
     <label id="buyerRateDivisorField">体积重除数<input id="buyerRateDivisor" type="number" min="1" step="any" value="5000"></label>
     <label>重量档边界<select id="buyerRateBoundary"><option value="inclusive">重量上限包含本档</option><option value="exclusive">重量上限不包含本档</option></select></label>
-    <label style="grid-column:1/-1">买家运费档位（币种使用上方选择）<textarea id="buyerRateRows" rows="4" spellcheck="false" placeholder="每行：重量上限(g) 买家支付运费金额\n例如：500  35\n1000  48\n2000  65"></textarea></label>
+    <label style="grid-column:1/-1">买家运费档位（按站点 × 模式 × 物流保存；最高无限档可用 ∞ 或 + 表示）<textarea id="buyerRateRows" rows="4" spellcheck="false" placeholder="每行：重量上限(g) 买家支付运费金额（最后一行可用 ∞ 或 15000+ 表示最高无限档）\n例如：500  35\n1000  48\n∞  120"></textarea></label>
     <div class="inline" style="grid-column:1/-1"><button type="button" id="buyerRateSave" class="primary">保存当前站点买家运费档位</button><button type="button" id="buyerRateClear">清除当前站点档位</button></div>
     <p class="small" id="buyerRateStatus" role="status" style="grid-column:1/-1;margin:0">尚未配置当前站点买家运费档位。未配置时可手动填写结账页实际金额，不会虚构运费。</p>
-    <p class="small" id="buyerRateEditorNote" style="grid-column:1/-1;margin:0">费率表按站点分别保存。请使用买家实际支付金额（receiver.cost）建立档位；卖家承担金额（senders.cost）不能填在这里。此金额独立展示；缺少实际平台 shipping_cost 时，可作为平台尾程运费估算进入利润核算。重量档估算仅作为测算值，实际结账金额可能受平台物流规则和优惠影响。</p>
+    <p class="small" id="buyerRateEditorNote" style="grid-column:1/-1;margin:0">费率表按「站点 × 店铺模式 × 物流方式」分别保存，支持最高重量无限档（末行重量填 ∞、+ 或 15000+）。请只填入买家实际支付金额（receiver.cost）；卖家承担金额（senders.cost）请填在上方卖家运费框。买家运费仅独立展示，绝不自动计入卖家成本或卖家收入；未配置费率表时明确显示「未配置」，不会用菜鸟卖家运费表替代。</p>
   </div>
 </details>
-<label id="buyerPaysShippingField" style="grid-column:1/-1;display:flex;align-items:center;gap:8px"><input id="buyerPaysShipping" type="checkbox" checked style="width:auto"> 买家承担美客多配送运费（买家支付金额可作为平台尾程运费估算，默认开启）</label>
+<label id="buyerPaysShippingField" style="grid-column:1/-1;display:flex;align-items:center;gap:8px"><input id="buyerPaysShipping" type="checkbox" checked style="width:auto"> 买家承担美客多配送运费（卖家实付尾程默认为 0；买家运费仅单独展示，不计入卖家成本或收入）</label>
 <label id="shippingCurrencyField">运费报价币种<select id="currency"><option value="USD">USD · 美元</option><option value="CNY">CNY · 人民币</option><option value="local" id="localOption">MXN · 站点币种</option></select></label>
 </div>
 <div class="inline inline-actions"><button type="button" id="noShipping">确认平台没有额外尾程扣费（填 0）</button></div>
@@ -885,7 +885,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div id="commissionLine"><dt>类目佣金</dt><dd id="commissionOut">—</dd></div>
 <div id="fixedLine"><dt>低价单件费</dt><dd id="fixedOut">—</dd></div>
 <div><dt id="shippingOutLabel">平台尾程物流费（计入利润）</dt><dd id="shippingOut">—</dd></div>
-<div id="buyerShippingLine"><dt id="buyerShippingLabel">买家支付给美客多的运费（独立展示，不作为卖家收入；可作为尾程运费估算）</dt><dd id="buyerShippingOut">—</dd></div>
+<div id="buyerShippingLine"><dt id="buyerShippingLabel">买家支付给美客多的运费（receiver.cost，仅买家费用展示，不计入卖家成本或收入）</dt><dd id="buyerShippingOut">未配置</dd></div>
 <div><dt id="costOutLabel">商品、贴标与入仓</dt><dd id="costOut">—</dd></div>
 <div><dt>税费（站点税率 + 代扣）</dt><dd id="taxOut">—</dd></div>
 <div><dt>其他固定与比例费用</dt><dd id="extraOut">—</dd></div>
@@ -1058,16 +1058,56 @@ const MeliCalcEngine = (function () {
     buyerPaysShipping = false,
     fullyManaged = false
   } = {}) {
-    if (fullyManaged) return { amount: 0, source: 'managed', estimated: false };
+    const buyerAmount = Number.isFinite(buyerPaidShippingUsd) && buyerPaidShippingUsd >= 0 ? buyerPaidShippingUsd : null;
+    if (fullyManaged) return { amount: 0, buyerAmount: 0, source: 'managed', estimated: false };
+    // Seller actual shipping_cost / senders[].cost ALWAYS takes top priority.
     if (Number.isFinite(platformShippingUsd) && platformShippingUsd >= 0)
-      return { amount: platformShippingUsd, source: 'platform_shipping_cost', estimated: false };
-    // Buyer-paid checkout freight is the platform tail-freight estimate in this mode.
-    // It must take precedence over a seller-side zero value, which is not platform shipping_cost.
-    if (buyerPaysShipping && Number.isFinite(buyerPaidShippingUsd) && buyerPaidShippingUsd >= 0)
-      return { amount: buyerPaidShippingUsd, source: 'buyer_paid_fallback', estimated: true };
+      return { amount: platformShippingUsd, buyerAmount, source: 'platform_shipping_cost', estimated: false };
+    // Manual seller shipping (including explicit 0) is strictly seller cost; never overwritten by buyer shipping.
     if (Number.isFinite(manualShippingUsd) && manualShippingUsd >= 0)
-      return { amount: manualShippingUsd, source: 'manual_platform_shipping', estimated: false };
-    return { amount: null, source: 'missing', estimated: false };
+      return { amount: manualShippingUsd, buyerAmount, source: 'manual_seller_shipping', estimated: false };
+    // When buyer pays shipping and seller has no extra cost entered, seller tail freight is 0.
+    // Buyer receiver.cost is kept strictly separate as display metadata and never deducted from seller profit.
+    if (buyerPaysShipping)
+      return { amount: 0, buyerAmount, source: 'buyer_paid_only', estimated: false };
+    return { amount: null, buyerAmount, source: 'missing', estimated: false };
+  }
+
+  function evaluateScenario({
+    salePrice,
+    costUsd,
+    commissionPct = 0,
+    fixedFeeUsd = 0,
+    sellerShippingUsd = 0,
+    buyerShippingUsd = null,
+    storageUsd = 0,
+    taxRatePct = 0,
+    withholdingUsd = 0,
+    otherFixedUsd = 0,
+    returnRatePct = 0,
+    returnLossOverride = null,
+    nonAdVarPct = 0,
+    goalType = 'amount',
+    goalValue = null
+  } = {}) {
+    const ship = Number.isFinite(sellerShippingUsd) && sellerShippingUsd >= 0 ? sellerShippingUsd : null;
+    if (!(salePrice > 0) || !Number.isFinite(costUsd) || ship == null) return null;
+    const rate = Number.isFinite(returnRatePct) && returnRatePct >= 0 ? returnRatePct : 0;
+    const perReturn = Number.isFinite(returnLossOverride) && returnLossOverride >= 0
+      ? returnLossOverride
+      : (costUsd + ship + (Number.isFinite(storageUsd) ? storageUsd : 0));
+    const returnLossUsd = rate === 0 ? 0 : perReturn * rate / 100;
+    const unit = computeUnitEconomics({
+      salePrice, costUsd, commissionPct, fixedFeeUsd,
+      shippingUsd: ship, storageUsd, taxRatePct, withholdingUsd,
+      otherFixedUsd, returnLossUsd, nonAdVarPct, goalType, goalValue
+    });
+    if (!unit) return null;
+    return {
+      ...unit,
+      sellerShippingUsd: ship,
+      buyerShippingUsd: Number.isFinite(buyerShippingUsd) && buyerShippingUsd >= 0 ? buyerShippingUsd : null
+    };
   }
 
   function computeUnitEconomics(p) {
@@ -1348,14 +1388,32 @@ const MeliCalcEngine = (function () {
   };
   // Category-group values are planning references only. Site-specific live fees or saved account rates take precedence.
 
+  // Site-specific fallback commission estimates [Classic %, Premium %] when no live/saved store rate exists.
+  // AR does not support Premium in CBT; non-MX sites never silently reuse MX category tables as official rates.
+  const SITE_ESTIMATED_COMMISSIONS = {
+    MX: [16.0, 20.5],
+    BR: [12.5, 16.5],
+    CL: [16.0, 20.5],
+    CO: [16.0, 20.5],
+    AR: [16.0, 16.0]
+  };
+
   function resolveCategoryCommission(opts) {
     const mode = opts.mode || 'standard';
     const site = opts.site || 'MX';
     const fulfillment = opts.fulfillment || 'direct';
-    const plan = opts.plan === 'Premium' ? 'Premium' : 'Classic';
-    if (mode === 'full') return { rate: 0, source: 'full', label: '全托管净结算（不另扣佣金）' };
+    const premiumBlocked = site === 'AR' && opts.plan === 'Premium';
+    const plan = (opts.plan === 'Premium' && site !== 'AR') ? 'Premium' : 'Classic';
+    if (mode === 'full') return { rate: 0, source: 'full', estimated: false, plan, premiumBlocked, label: '全托管净结算（不另扣佣金）' };
     if (Number.isFinite(opts.customRate)) {
-      return { rate: opts.customRate, source: 'custom', label: '本店已保存/导入精确扣点' };
+      return {
+        rate: opts.customRate,
+        source: 'custom',
+        estimated: false,
+        plan,
+        premiumBlocked,
+        label: (mode === 'fti' || mode === 'semi') ? '店铺已保存实际扣点' : '本店已保存/导入精确扣点'
+      };
     }
     if (Number.isFinite(opts.liveRate)) {
       const ftiCut = mode === 'fti' && Number.isFinite(opts.ftiDiscountPct) ? Math.max(0, opts.ftiDiscountPct) : 0;
@@ -1363,32 +1421,57 @@ const MeliCalcEngine = (function () {
       return {
         rate: finalRate,
         source: 'live',
-        label: ftiCut > 0 ? '官网实时扣点 ' + opts.liveRate + '% − FTI 减免 ' + ftiCut + '%' : '官网实时细类扣点'
+        estimated: false,
+        plan,
+        premiumBlocked,
+        label: ftiCut > 0 ? '官网实时扣点 ' + opts.liveRate + '% − FTI 合同减免 ' + ftiCut + '%' : '官网实时细类扣点'
       };
     }
-    if (mode === 'standard' && site === 'BR' && fulfillment === 'direct') {
+    if (site === 'BR' && fulfillment === 'direct' && mode === 'standard') {
       const brRate = plan === 'Classic' ? 12.5 : 16.5;
-      return { rate: brRate, source: 'official_br', label: '巴西普通直发官网公开 CBT 扣点' };
+      return { rate: brRate, source: 'official_br', estimated: false, plan, premiumBlocked, label: '巴西普通直发官网公开 CBT 扣点' };
     }
-    const basePair = CATEGORY_GROUP_RATES[opts.rootCategory];
-    if (!basePair) return null;
-    let base = plan === 'Premium' ? basePair[1] : basePair[0];
-    base = Math.max(0, r2(base));
-    if (mode === 'fti') {
-      const ftiCut = Number.isFinite(opts.ftiDiscountPct) ? Math.max(0, opts.ftiDiscountPct) : 0;
+    const ftiCut = mode === 'fti' && Number.isFinite(opts.ftiDiscountPct) ? Math.max(0, opts.ftiDiscountPct) : 0;
+    if (site === 'MX') {
+      const basePair = CATEGORY_GROUP_RATES[opts.rootCategory];
+      if (!basePair) return null;
+      const base = Math.max(0, r2(plan === 'Premium' ? basePair[1] : basePair[0]));
       const netRate = Math.max(0, r2(base - ftiCut));
+      if (mode === 'fti') {
+        return {
+          rate: netRate, source: 'group_ref', estimated: true, plan, premiumBlocked,
+          label: ftiCut > 0
+            ? '墨西哥 FTI 估算基准 ' + base + '% − 合同减免 ' + ftiCut + '%（估算，以店铺实际扣点为准）'
+            : '墨西哥 FTI 大类估算基准（估算，非合同最终扣点）'
+        };
+      }
+      if (mode === 'semi') {
+        return { rate: base, source: 'group_ref', estimated: true, plan, premiumBlocked, label: '墨西哥半托管大类估算（估算，以店铺后台实际扣点为准）' };
+      }
+      return { rate: base, source: 'group_ref', estimated: true, plan, premiumBlocked, label: '墨西哥大类估算基准（估算，非官网实时细类费率）' };
+    }
+    const sitePair = SITE_ESTIMATED_COMMISSIONS[site];
+    if (!sitePair) return null;
+    const base = Math.max(0, r2(plan === 'Premium' ? sitePair[1] : sitePair[0]));
+    const netRate = Math.max(0, r2(base - ftiCut));
+    const siteName = SITE_RULES[site]?.name || site;
+    const arNote = site === 'AR' ? '（阿根廷不适用 Premium，已按 Classic 核算）' : '';
+    if (mode === 'fti') {
       return {
-        rate: netRate,
-        source: 'group_ref',
-        label: ftiCut > 0
-          ? 'FTI 大类估算基准 ' + base + '% − 合同减免 ' + ftiCut + '%（最终以后台实际扣点为准）'
-          : 'FTI 大类估算基准（不是合同最终扣点）'
+        rate: netRate, source: 'site_estimate', estimated: true, plan, premiumBlocked,
+        label: siteName + '站 FTI 估算 ' + base + '%' + (ftiCut > 0 ? ' − 合同减免 ' + ftiCut + '%' : '') + '（估算，以店铺实际扣点为准）' + arNote
       };
     }
     if (mode === 'semi') {
-      return { rate: base, source: 'group_ref', label: '半托管大类估算基准（最终以店铺后台扣点为准）' };
+      return {
+        rate: base, source: 'site_estimate', estimated: true, plan, premiumBlocked,
+        label: siteName + '站半托管估算（估算，以店铺后台实际扣点为准）' + arNote
+      };
     }
-    return { rate: base, source: 'group_ref', label: (SITE_RULES[site]?.name || site) + '大类估算基准（非官方实时细类费率）' };
+    return {
+      rate: base, source: 'site_estimate', estimated: true, plan, premiumBlocked,
+      label: siteName + '站估算扣点（估算，未套用墨西哥类目表，请核对本站官网细类费率）' + arNote
+    };
   }
 
   function matchDomainToCbt(domainId, catalogueRows) {
@@ -1553,12 +1636,12 @@ const MeliCalcEngine = (function () {
   }
 
   return {
-    SITE_RULES,
+    SITE_RULES, SITE_ESTIMATED_COMMISSIONS,
     parseQuickSpec, CATEGORY_GROUP_RATES, getStoreDefaultCommission, r2, ceil2, resolveWeightTier,
     resolveHandoffWeight, resolveHandoffBand, resolvePlatformTailFreight,
     resolveCategoryCommission, matchDomainToCbt, parseCommissionBulk,
     reverseNetToListingPrice,
-    computeUnitEconomics, computeAdMetrics,
+    computeUnitEconomics, evaluateScenario, computeAdMetrics,
     reverseSolveBudget, simulateBudgets, simulateRoasScenarios
   };
 })();
@@ -1673,8 +1756,14 @@ function renderGlobalActiveBar() {
 let globalPreferences = loadGlobalPreferences();
 function globalRates() {
   const {settlement,ads,returns,margin} = globalPreferences;
+  const nonAdTotal = settlement + returns;
   const total = settlement + ads + returns;
-  return {settlement,ads,returns,margin,total,applied:$('globalRateMode').value === 'apply' ? total : 0};
+  const isApplied = $('globalRateMode').value === 'apply';
+  return {
+    settlement, ads, returns, margin, total, nonAdTotal,
+    applied: isApplied ? nonAdTotal : 0,
+    appliedAds: isApplied ? ads : 0
+  };
 }
 function combinedVariableRate(skuRate) {
   return skuRate == null ? null : skuRate + globalRates().applied;
@@ -1688,12 +1777,14 @@ function syncPreferenceFields() {
   }
 }
 function showGlobalFeeNote(isNet) {
-  const {total,applied} = globalRates();
-  const rate = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(total) + '%';
+  const {total, nonAdTotal, applied, appliedAds} = globalRates();
+  const nonAdText = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(nonAdTotal) + '%';
+  const adsText = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(appliedAds) + '%';
   if (!total) text('globalRateSummary','未设置全局费用。此处可另填当前商品的专属费率。');
-  else if (!applied) text('globalRateSummary','本商品已停用全局费率（' + rate + '）。');
-  else text('globalRateSummary','已应用全局费用 ' + rate + '，按' +
-    (isNet ? '卖家净结算额' : '折后成交价') + '计提。商品专属费率只填另外发生的费用。');
+  else if ($('globalRateMode').value !== 'apply') text('globalRateSummary','本商品已停用全局费率。');
+  else text('globalRateSummary','广告前利润已应用全局非广告费率 ' + nonAdText + '（按' +
+    (isNet ? '卖家净结算额' : '折后成交价') + '计提）；' +
+    (appliedAds > 0 ? '全局静态广告费率 ' + adsText + ' 仅在未填 ROAS/广告支出时作为广告后估算，不重复扣减。' : '商品专属费率只填另外发生的费用。'));
 }
 function persistGlobalPreferences(next) {
   const total = next.settlement + next.ads + next.returns;
@@ -2251,8 +2342,24 @@ async function requestCategory(){
 }
 $('catQuery').addEventListener('input',()=>fillCategoryChoices(''));
 $('catPick').addEventListener('input',()=>{ $('catOverride').value='';requestCategory(); });
+function syncPlanAvailabilityForSite(site) {
+  const isAr = site === 'AR';
+  for (const selId of ['catPlan', 'batchPlan']) {
+    const sel = $(selId);
+    if (!sel) continue;
+    const opts = Array.from(sel.options || []);
+    const premOpt = opts.find(o => o.value === 'Premium');
+    if (premOpt) {
+      premOpt.disabled = isAr;
+      premOpt.textContent = isAr ? 'Premium · 优选（阿根廷站点不适用）' : 'Premium · 优选（含免息分期）';
+    }
+    if (isAr && sel.value === 'Premium') sel.value = 'Classic';
+  }
+}
 function onPlanOrSiteCommissionChange() {
+  syncPlanAvailabilityForSite($('site').value);
   $('catOverride').value = '';
+  fetchedFor = '';
   syncDefaultCommissionForPlan(false);
   requestCategory();
   update();
@@ -2260,7 +2367,14 @@ function onPlanOrSiteCommissionChange() {
 }
 $('catPlan').addEventListener('input', onPlanOrSiteCommissionChange);
 $('catPlan').addEventListener('change', onPlanOrSiteCommissionChange);
-$('site').addEventListener('change', () => { syncDefaultCommissionForPlan(false); update(); });
+$('site').addEventListener('change', () => {
+  syncPlanAvailabilityForSite($('site').value);
+  fetchedFor = '';
+  syncDefaultCommissionForPlan(false);
+  requestCategory();
+  update();
+  remember();
+});
 $('catSave').addEventListener('click',()=>{
  const r=number('catOverride');if(r==null||!$('catPick').value)return;
  catLibrary[catKey()]=r;saveLocal('meli-category-rates-v1',catLibrary);update();remember();
@@ -2271,18 +2385,37 @@ const freightRateKey = 'meli-weight-rate-cards-v1';
 const weightRateCards = readSaved(freightRateKey,{});
 let currentFreightRoute = '';
 const freightControlled = new Map();
+function isInfiniteWeightToken(token) {
+  return /^(?:∞|\+|inf|infinity|以上|无限|不限|null|\d+\+|>\s*\d+)$/i.test(String(token ?? '').trim());
+}
 function readFreightRows(raw, paired) {
   const source = String(raw ?? '').trim();
   if (!source) throw new Error('请至少填写一档重量和对应运费。');
+  const lines = source.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const rows = [];
-  for (const [index, line] of source.split(/\r?\n/).entries()) {
-    const cells = line.trim().split(/[\s,，;；]+/);
-    const nums = cells.map(Number);
-    if (cells.length !== (paired ? 3 : 2) || cells.some(c => !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(c)) ||
-      nums.some(n=>!Number.isFinite(n) || n<0) || !Number.isSafeInteger(nums[0]) || nums[0] <= (rows.at(-1)?.[0] ?? 0)) {
-      throw new Error('请检查第 ' + (index+1) + ' 行。重量上限须为递增的正整数克，每行填写 ' + (paired ? '3' : '2') + ' 个数值。');
+  for (const [index, line] of lines.entries()) {
+    const cells = line.split(/[\s,，;；]+/);
+    if (cells.length !== (paired ? 3 : 2)) {
+      throw new Error('请检查第 ' + (index+1) + ' 行。每行需填写 ' + (paired ? '3' : '2') + ' 列（重量上限与运费）。');
     }
-    rows.push(nums);
+    const isInf = isInfiniteWeightToken(cells[0]);
+    if (isInf && index !== lines.length - 1) {
+      throw new Error('请检查第 ' + (index+1) + ' 行。最高重量无限档（∞ / +）只能放在最后一行。');
+    }
+    const priceCells = cells.slice(1);
+    const priceNums = priceCells.map(Number);
+    if (priceCells.some(c => !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(c)) || priceNums.some(n => !Number.isFinite(n) || n < 0)) {
+      throw new Error('请检查第 ' + (index+1) + ' 行。运费必须是非负数字。');
+    }
+    if (isInf) {
+      rows.push([null, ...priceNums]);
+      continue;
+    }
+    const weightNum = Number(cells[0]);
+    if (!/^\d+$/.test(cells[0]) || !Number.isSafeInteger(weightNum) || weightNum <= (rows.at(-1)?.[0] ?? 0)) {
+      throw new Error('请检查第 ' + (index+1) + ' 行。重量上限须为递增的正整数克（最后一行可填 ∞ 或 + 表示最高无限档）。');
+    }
+    rows.push([weightNum, ...priceNums]);
   }
   return rows;
 }
@@ -2400,33 +2533,48 @@ function syncFreightCard() {
 
 const buyerShippingRateKey='meli-buyer-shipping-rate-cards-v1';
 const buyerShippingCardsRaw=readSaved(buyerShippingRateKey,{});
-let currentBuyerShippingSite='';
+let currentBuyerShippingScope='';
 let buyerShippingAutoSnapshot=null;
 function buyerCurrencyForSite(site) {
   return rules[site]?.currency || 'USD';
+}
+function buyerShippingScopeKey(site = $('site').value, storeMode = mode, fulfillment = $('fulfillment')?.value || 'direct') {
+  const effFulfillment = (storeMode === 'standard' || storeMode === 'fti') ? (fulfillment || 'direct') : storeMode;
+  return [site, storeMode, effFulfillment].join('|');
+}
+function getBuyerShippingCard(site, storeMode = mode, fulfillment = $('fulfillment')?.value || 'direct') {
+  const scoped = buyerShippingScopeKey(site, storeMode, fulfillment);
+  return buyerShippingCards[scoped] ?? buyerShippingCards[site] ?? null;
 }
 // Old or manually edited browser storage must never prevent the calculator from starting.
 function normalizeBuyerShippingCards(saved) {
   const normalized = {};
   const currencies = new Set(['USD','MXN','BRL','CLP','COP','ARS']);
-  for (const [site, card] of Object.entries(saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {})) {
+  const validModes = new Set(['standard','fti','semi','full']);
+  const validFulfillments = new Set(['direct','warehouse','semi','full']);
+  for (const [rawKey, card] of Object.entries(saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {})) {
+    const parts = String(rawKey).split('|');
+    const site = parts[0];
     if (!Object.hasOwn(rules,site) || !card || typeof card !== 'object' || Array.isArray(card)) continue;
+    if (parts.length !== 1 && !(parts.length === 3 && validModes.has(parts[1]) && validFulfillments.has(parts[2]))) continue;
     const rows = card.rows;
     const validRows = Array.isArray(rows) && rows.length > 0 &&
-      rows.every((row,index) => Array.isArray(row) && row.length >= 2 &&
-        Number.isSafeInteger(row[0]) && row[0] > (index ? rows[index-1]?.[0] : 0) &&
-        Number.isFinite(row[1]) && row[1] >= 0);
+      rows.every((row,index) => {
+        if (!Array.isArray(row) || row.length < 2 || !Number.isFinite(row[1]) || row[1] < 0) return false;
+        if (row[0] === null) return index === rows.length - 1;
+        return Number.isSafeInteger(row[0]) && row[0] > (index ? (rows[index-1]?.[0] ?? 0) : 0);
+      });
     if (!validRows || !['dim','gross','bill'].includes(card.rule) ||
         !currencies.has(card.currency) || card.currency !== buyerCurrencyForSite(site) ||
         (card.rule === 'dim' && !(Number.isFinite(card.divisor) && card.divisor > 0)) ||
         !['inclusive','exclusive'].includes(card.boundary)) continue;
-    normalized[site] = {
+    normalized[rawKey] = {
       name: typeof card.name === 'string' ? card.name.slice(0,80) : rules[site].name + ' 买家运费',
       currency: card.currency,
       rule: card.rule,
       divisor: Number(card.divisor) || 0,
       boundary: card.boundary,
-      rows: rows.map(row => [row[0],row[1]])
+      rows: rows.map(row => [row[0] === null ? null : row[0], row[1]])
     };
   }
   return normalized;
@@ -2458,7 +2606,7 @@ function loadBuyerShippingEditor(site,card) {
   $('buyerRateRule').value=card?.rule ?? 'dim';
   $('buyerRateDivisor').value=card?.divisor ?? 5000;
   $('buyerRateBoundary').value=card?.boundary ?? 'inclusive';
-  $('buyerRateRows').value=card?.rows?.map(row=>row.join('\t')).join('\n') ?? '';
+  $('buyerRateRows').value=card?.rows?.map(row=>[(row[0]===null?'∞':row[0]), row[1]].join('\t')).join('\n') ?? '';
   hide('buyerRateDivisorField',$('buyerRateRule').value!=='dim');
 }
 function buyerShippingMatch(site,card,input=null) {
@@ -2472,16 +2620,25 @@ function buyerShippingMatch(site,card,input=null) {
   if(weight.error)return {error:weight.error,note:weight.error,...weight};
   const band=MeliCalcEngine.resolveHandoffBand(card.rows,weight.weight,card.boundary);
   if(!band){
-    const note='计费重量 '+Number(weight.weight.toFixed(1))+' g 超出当前站点买家运费表最后一档，请补充更高重量档。';
+    const note='计费重量 '+Number(weight.weight.toFixed(1))+' g 超出当前买家运费表最后一档，请补充更高重量档或添加 ∞ 无限档。';
     return {error:note,note,...weight};
   }
-  return {...weight,...band,amount:Number(band.row[1]),note:'计费重量 '+Number(weight.weight.toFixed(1))+' g，命中买家运费档 ≤ '+band.row[0].toLocaleString()+' g。'};
+  const bandLabel = band.row[0] == null
+    ? '最高无限档（>' + (band.previous ? band.previous[0].toLocaleString() : '0') + ' g）'
+    : '≤ ' + band.row[0].toLocaleString() + ' g';
+  return {
+    ...weight, ...band,
+    amount: Number(band.row[1]),
+    bandLabel,
+    note: '计费重量 ' + Number(weight.weight.toFixed(1)) + ' g（' + (weight.basis === 'volumetric' ? '体积重' : weight.basis === 'platform' ? '平台计费重' : '实重') + '），命中买家运费档 ' + bandLabel + '。'
+  };
 }
 function syncBuyerShippingCard() {
-  const site=$('site').value, card=buyerShippingCards[site];
-  if(currentBuyerShippingSite!==site){
+  const site=$('site').value, scope=buyerShippingScopeKey(site, mode, $('fulfillment')?.value);
+  const card=getBuyerShippingCard(site, mode, $('fulfillment')?.value);
+  if(currentBuyerShippingScope!==scope){
     clearBuyerShippingQuote({clearValue:true});
-    currentBuyerShippingSite=site;
+    currentBuyerShippingScope=scope;
     $('buyerShippingPaid').value='';
     $('buyerShippingCurrency').value=card?.currency??buyerCurrencyForSite(site);
     $('buyerShippingUse').value=card?'auto':'manual';
@@ -2496,12 +2653,12 @@ function syncBuyerShippingCard() {
   }
   if($('buyerShippingUse').value!=='auto'){
     clearBuyerShippingQuote();
-    text('buyerRateStatus',card?'当前使用手动填写的买家结账运费；重量档已保存，可随时切回自动估算。此金额独立展示；缺少平台 shipping_cost 时，可作为尾程估算。':'当前手动填写买家结账页实际支付金额。此金额独立展示；缺少平台 shipping_cost 时，可作为尾程估算。');
+    text('buyerRateStatus',card?'当前使用手动填写的买家结账运费（receiver.cost）；重量档已保存，可随时切回自动估算。此金额仅作为买家费用展示，不计入卖家成本或收入。':'未配置当前站点/模式/物流的买家运费表，当前为手动填写（仅买家展示，不计入卖家成本或收入）。');
     return;
   }
   if(!card){
     clearBuyerShippingQuote();
-    text('buyerRateStatus','当前站点尚未配置买家运费档位。请展开设置费率表，或手动填写结账页实际金额。');
+    text('buyerRateStatus','未配置：当前站点 / 店铺模式 / 物流方式尚未配置已核实的买家运费表。请展开下方设置费率表，或手动填写结账页实际金额（不会用菜鸟卖家运费表替代）。');
     return;
   }
   const match=buyerShippingMatch(site,card);
@@ -2511,7 +2668,7 @@ function syncBuyerShippingCard() {
     return;
   }
   setBuyerShippingQuote(match.amount,card.currency);
-  text('buyerRateStatus',rules[site].name+' 买家平台运费估算：'+match.amount.toFixed(2)+' '+card.currency+'。'+match.note+' 此金额单独展示、不作为卖家收入；缺少实际 shipping_cost 时，可作为平台尾程运费估算进入利润核算。');
+  text('buyerRateStatus',rules[site].name+' 买家平台运费（receiver.cost）：'+match.amount.toFixed(2)+' '+card.currency+'。'+match.note+' 此金额仅独立展示，不计入卖家成本或卖家收入。');
 }
 $('buyerShippingUse').addEventListener('change',()=>{
   if($('buyerShippingUse').value==='manual')clearBuyerShippingQuote();
@@ -2521,7 +2678,8 @@ $('buyerShippingCurrency').addEventListener('change',()=>{update();remember();})
 $('buyerRateRule').addEventListener('change',()=>hide('buyerRateDivisorField',$('buyerRateRule').value!=='dim'));
 $('buyerRateSave').addEventListener('click',()=>{
   try{
-    const site=$('site').value, rule=$('buyerRateRule').value, divisor=number('buyerRateDivisor');
+    const site=$('site').value, scope=buyerShippingScopeKey(site, mode, $('fulfillment')?.value);
+    const rule=$('buyerRateRule').value, divisor=number('buyerRateDivisor');
     if(rule==='dim'&&!(divisor>0))throw new Error('请填写买家运费档位使用的体积重除数。');
     const rows=readFreightRows($('buyerRateRows').value,false);
     const card={
@@ -2530,24 +2688,25 @@ $('buyerRateSave').addEventListener('click',()=>{
       boundary:$('buyerRateBoundary').value,rows
     };
     if(card.currency!==buyerCurrencyForSite(site))throw new Error('当前站点买家运费表必须使用 '+buyerCurrencyForSite(site)+'，不能混用其他站点币种。');
-    buyerShippingCards[site]=card;
+    buyerShippingCards[scope]=card;
     const saved=saveLocal(buyerShippingRateKey,buyerShippingCards);
-    currentBuyerShippingSite=site;
+    currentBuyerShippingScope=scope;
     clearBuyerShippingQuote({clearValue:true});
     $('buyerShippingUse').value='auto';
     update();remember();
-    text('buyerRateEditorNote',saved?'已保存当前站点买家运费档位，并启用重量档自动估算。':'当前页面已启用该费率表，但浏览器未允许保存，下次打开需重新设置。');
+    text('buyerRateEditorNote',saved?'已按「站点 × 模式 × 物流」保存买家运费档位，并启用重量档自动估算。':'当前页面已启用该费率表，但浏览器未允许保存，下次打开需重新设置。');
   }catch(err){text('buyerRateEditorNote',err.message);}
 });
 $('buyerRateClear').addEventListener('click',()=>{
-  const site=$('site').value;
+  const site=$('site').value, scope=buyerShippingScopeKey(site, mode, $('fulfillment')?.value);
+  delete buyerShippingCards[scope];
   delete buyerShippingCards[site];
   saveLocal(buyerShippingRateKey,buyerShippingCards);
   clearBuyerShippingQuote({clearValue:true});
   $('buyerShippingUse').value='manual';
   loadBuyerShippingEditor(site,null);
   update();remember();
-  text('buyerRateEditorNote','已清除当前站点买家运费档位，恢复手动填写。');
+  text('buyerRateEditorNote','已清除当前站点 / 模式 / 物流的买家运费档位，恢复手动填写。');
 });
 
 $('weightRatesDetails').addEventListener('toggle',()=>{hide('weightRateEditor',!$('weightRatesDetails').open);});
@@ -2831,7 +2990,7 @@ function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
     (info.volGrams > 0 ? ' · 体积重 ' + Number(info.volGrams.toFixed(1)) + ' g' : '') + warnSuffix);
   text('weightTierDesc', (quickTailFreight != null
     ? '当前已优先使用首页手填运费 ' + usd(quickTailFreight) + '（清空手填框即自动套用下方菜鸟档位）。'
-    : '已按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 自动套用' + rule.name + '菜鸟公开费表；下方对比上一档、当前档与下一档。') + warnSuffix);
+    : '以下为 ' + rule.name + '站菜鸟公开卖家运费参考档位（按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 查表，仅作重量跳档参考，不会静默替代买家运费或自动扣入利润）。') + warnSuffix);
 
   const rows = [];
   if (info.prev) {
@@ -2876,6 +3035,7 @@ function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
 }
 
 function update() {
+  syncPlanAvailabilityForSite($('site').value);
   $('bridgeSiteQuick').value=$('site').value;
   hide('importDetail',mode==='full'||((mode==='standard'||mode==='fti')&&$('fulfillment').value!=='direct'));
   syncFreightCard();
@@ -3038,15 +3198,8 @@ function update() {
   const lowFreightResolution = resolveTailFreight(number('freightLow'));
   const highFreightResolution = resolveTailFreight(number('freightHigh'));
   const flatFreightResolution = resolveTailFreight(quote);
-  const quickTailGross = null;
-  const cainiaoAutoGross = !fullyManaged ? lookupCainiaoAutoFreight(site) : null;
-  const effectiveFlatFreightResolution = quickTailGross != null
-    ? { amount: quickTailGross, source: 'manual_quick_freight', estimated: false }
-    : (flatFreightResolution.amount != null
-        ? flatFreightResolution
-        : (cainiaoAutoGross != null
-            ? { amount: cainiaoAutoGross.high, source: 'cainiao_auto_fallback', estimated: true }
-            : flatFreightResolution));
+  // Never silently substitute Cainiao seller freight table for missing buyer or seller shipping.
+  const effectiveFlatFreightResolution = flatFreightResolution;
   const lowFreight = lowFreightResolution.amount;
   const highFreight = highFreightResolution.amount;
   const flatFreight = effectiveFlatFreightResolution.amount;
@@ -3098,7 +3251,7 @@ function update() {
   text('breakEvenLabel',full ? '保本净结算额' : '保本标价');
   text('breakEven',usd(breakEven));
   text('mainShipping',usd(shipping));
-  text('buyerShippingOut', buyerShippingInput == null ? '未填写' : (buyerShippingUsd == null ? '汇率无效' : usd(buyerShippingUsd) + '（' + buyerShippingInput.toFixed(2) + ' ' + buyerShippingCurrency + '）'));
+  text('buyerShippingOut', buyerShippingInput == null ? (getBuyerShippingCard(site, mode, logistics) ? '待填重量/尺寸以匹配档位' : '未配置') : (buyerShippingUsd == null ? '汇率无效' : usd(buyerShippingUsd) + '（' + buyerShippingInput.toFixed(2) + ' ' + buyerShippingCurrency + '）'));
   text('targetLocalLabel',full ? '建议净收益折合当地币' : '建议标价折合当地币');
   text('targetLocal',asLocal(target != null && local ? target * local : null,rule.currency));
   hide('targetGuide',target == null);
@@ -3148,8 +3301,10 @@ function update() {
     buyerPaysShipping: buyerPaysShipping && !fullyManaged,
     fullyManaged
   });
-  const useCainiaoAutoNet = netReverseFreightResolution.amount == null && cainiaoAuto != null;
-  const netReverseShipping = netReverseFreightResolution.amount ?? (useCainiaoAutoNet ? cainiaoAuto.high : null);
+  // Net reverse pricing uses strictly seller's actual platform shipping_cost / manual seller shipping (0 when buyer-paid).
+  // Never silently substitute Cainiao table or buyer receiver.cost.
+  const useCainiaoAutoNet = false;
+  const netReverseShipping = netReverseFreightResolution.amount;
   const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&netReverseShipping!=null
     ? MeliCalcEngine.reverseNetToListingPrice({
       netProceeds:activeNetTarget,
@@ -3161,10 +3316,10 @@ function update() {
       feeThresholdLocal:rule.threshold,
       feeAmountLocal:rule.fee,
       manualFixedUsd:number('fixed')??0,
-      usePairedFreight:useCainiaoAutoNet,
-      freightGateLocal:useCainiaoAutoNet ? cainiaoAuto.gate : null,
-      lowFreightUsd:useCainiaoAutoNet ? cainiaoAuto.low : null,
-      highFreightUsd:useCainiaoAutoNet ? cainiaoAuto.high : null,
+      usePairedFreight:false,
+      freightGateLocal:null,
+      lowFreightUsd:null,
+      highFreightUsd:null,
       flatFreightUsd:netReverseShipping,
       miscUsd:number('bridgeMisc')??0
     }):null;
@@ -3184,13 +3339,13 @@ function update() {
     Math.round(listPrice * 100) >= shipStart ? highFreightResolution : lowFreightResolution;
   const displayedFreightSource = isNetReverseMode ? netReverseFreightResolution.source :
     (paired ? grossFreightResolution.source : effectiveFlatFreightResolution.source);
-  const freightSourceNote = useCainiaoAutoNet || displayedFreightSource === 'cainiao_auto_fallback' ? '（按五国菜鸟公开费表自动估算）' : (displayedFreightSource === 'buyer_paid_fallback' ? '（按买家支付运费估算）' : '');
-  text('mainShippingLabel', fullyManaged ? '平台履约配送' : ((isNetReverseMode || buyerPaysShipping) ? '买家支付运费' : '平台尾程物流费'));
+  const freightSourceNote = displayedFreightSource === 'buyer_paid_only' ? '（买家承担，卖家尾程为 $0）' : (displayedFreightSource === 'platform_shipping_cost' ? '（平台实际 shipping_cost）' : '');
+  text('mainShippingLabel', fullyManaged ? '平台履约配送' : '卖家承担尾程运费');
   text('mainShipping', fullyManaged ? '美客多管理，不重复扣除' : usd(displayedPlatformFreight));
-  text('buyerShippingLabel', '买家支付给美客多的运费（单独展示；缺少实际 shipping_cost 时可作尾程估算）');
-  text('shippingOutLabel', fullyManaged ? '平台履约物流' : (isNetReverseMode ? '买家支付运费（计入前台价，不扣卖家利润）' : (buyerPaysShipping ? '买家支付运费（不扣卖家利润）' : '平台尾程物流费（计入利润）')));
+  text('buyerShippingLabel', '买家支付给美客多的运费（receiver.cost，仅买家费用展示，不计入卖家成本或收入）');
+  text('shippingOutLabel', fullyManaged ? '平台履约物流' : '卖家实付尾程运费（senders.cost / shipping_cost，计入卖家成本）');
   text('shippingOut', fullyManaged ? '由美客多负责，不从 global_net_proceeds 重复扣除' :
-    (displayedPlatformFreight == null ? '待填写平台 shipping_cost 或买家运费金额' : usd(displayedPlatformFreight) + freightSourceNote));
+    (displayedPlatformFreight == null ? '待填写卖家实际承担运费（或勾选买家承担）' : usd(displayedPlatformFreight) + freightSourceNote));
   text('costOutLabel', '采购成本 + 贴标与入仓'); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
@@ -3326,7 +3481,7 @@ function update() {
       text('discountAmount',usd(revDiscUsd));
       text('commissionOut',usd(netReverse.commissionUsd));
       text('fixedOut',usd(netReverse.fixedFeeUsd));
-      text('shippingOutLabel','平台尾程物流费（计入利润）');
+      text('shippingOutLabel','卖家实付尾程运费（senders.cost / shipping_cost，计入卖家成本）');
       text('shippingOut',usd(netReverse.shippingUsd)+freightSourceNote);
       text('targetLabel', revDiscUsd > 0.005 ? ('自动倒推活动前标价（活动折扣 ' + revDiscPct + '%，卖家承担 ' + usd(revDiscUsd) + '，折后成交 ' + usd(netReverse.salePrice) + '）') : ('自动倒推前台售价（按到账额 ' + usd(netReverse.netProceeds) + '）'));
       text('target', usd(netReverse.listingPrice));
@@ -3646,12 +3801,16 @@ function updateRoasPanel(ctx) {
   text('outAdOrders', ad.adOrders != null ? ad.adOrders.toFixed(1) + ' 单' : '—');
   text('outCpaSub', ad.cpa != null ? 'CPA ' + usd(ad.cpa) + ' · 分摊 ' + usd(ad.blendedAdPerUnit) + '/件' : '最大可承受 CPA：' + usd(unit.maxCpa));
 
-  const postUnit = ad.postAdUnitProfitBlended;
+  const staticGlobalAdPct = globalRates().appliedAds;
+  const useStaticGlobalAd = ad.blendedAdPerUnit == null && staticGlobalAdPct > 0;
+  const effectiveAdPerUnit = useStaticGlobalAd ? unit.salePrice * staticGlobalAdPct / 100 : ad.blendedAdPerUnit;
+  const postUnit = useStaticGlobalAd ? (unit.preAdProfit - effectiveAdPerUnit) : ad.postAdUnitProfitBlended;
+  const postMarginPct = postUnit != null && unit.salePrice > 0 ? (postUnit / unit.salePrice) * 100 : null;
   text('outPostAdUnit', postUnit != null ? usd(postUnit) : usd(unit.preAdProfit));
-  text('outPostAdMarginSub', ad.postAdNetMarginBlended != null ? '综合净利率 ' + ad.postAdNetMarginBlended.toFixed(1) + '%' : '广告前毛利率 ' + (unit.preAdMargin * 100).toFixed(1) + '%');
+  text('outPostAdMarginSub', postMarginPct != null ? (useStaticGlobalAd ? '按全局静态广告费率估算 · 净利率 ' : '综合净利率 ') + postMarginPct.toFixed(1) + '%' : '广告前毛利率 ' + (unit.preAdMargin * 100).toFixed(1) + '%');
   text('heroAdProfit', postUnit != null ? usd(postUnit) : '—');
   $('heroAdProfit').classList.toggle('negative', postUnit != null && postUnit < 0);
-  text('adUnitOut', ad.blendedAdPerUnit != null ? usd(ad.blendedAdPerUnit) : '—');
+  text('adUnitOut', effectiveAdPerUnit != null ? usd(effectiveAdPerUnit) + (useStaticGlobalAd ? '（全局估算）' : '') : '—');
   text('postAdProfitOut', postUnit != null ? usd(postUnit) : usd(unit.preAdProfit));
   if (ctx.fx && postUnit != null) text('profitCny', '¥' + (postUnit * ctx.fx).toFixed(2));
 
@@ -3783,8 +3942,9 @@ $('publicFees').addEventListener('click',()=>{
   remember();
 });
 $('noShipping').addEventListener('click',()=>{
-  $('buyerPaysShipping').checked = true;
   $('shipping').value = '0';
+  if ($('bridgeShip')) $('bridgeShip').value = '';
+  if ($('bridgeShipFlat')) $('bridgeShipFlat').value = '';
   update();
   remember();
 });
@@ -3997,7 +4157,7 @@ function computeMultiSiteComparison() {
       }
       if ($('buyerShippingUse')?.value !== 'auto') return null;
     }
-    const card = buyerShippingCards[site];
+    const card = getBuyerShippingCard(site, mode, $('fulfillment')?.value || 'direct');
     if (!card) return null;
     const match = buyerShippingMatch(site,card);
     if (!match.row) return null;
@@ -4006,79 +4166,71 @@ function computeMultiSiteComparison() {
     return rate > 0 ? match.amount / rate : null;
   };
   const shippingForSite = site => MeliCalcEngine.resolvePlatformTailFreight({
-    platformShippingUsd: site === currentSite && isNet && !fullManaged
+    platformShippingUsd: site === currentSite && !fullManaged
       ? (number('bridgeShip') ?? number('bridgeShipFlat')) : null,
     manualShippingUsd: site === currentSite && shipInput != null
       ? amountToUsd(shipInput,shipCurrency,currentSite) : null,
     buyerPaidShippingUsd: buyerShippingUsdForSite(site),
     buyerPaysShipping: buyerPays && !fullManaged,
     fullyManaged: fullManaged
-  }).amount;
+  });
   const results = [];
 
   for (const site of sites) {
     const rule = rules[site];
     const localRate = fxData?.rates?.[rule.currency] ?? fallbackFxData.rates[rule.currency];
-    const firstLegCny = 0;
     const costUsd = fx > 0 && buy != null ? (buy + inbound) / fx : null;
-    const key=[mode,site,'direct',catId,plan].join('|');
-    const wildcard=[mode,site,'*',catId||rootCat,plan].join('|');
+    const effPlan = site === 'AR' ? 'Classic' : plan;
+    const key=[mode,site,'direct',catId,effPlan].join('|');
+    const wildcard=[mode,site,'*',catId||rootCat,effPlan].join('|');
     const customRate=Number.isFinite(catLibrary[key])?catLibrary[key]:Number.isFinite(catLibrary[wildcard])?catLibrary[wildcard]:null;
     const liveRate=officialCatCache.get(key)?.rate ?? null;
     const commInfo = fullManaged ? null : MeliCalcEngine.resolveCategoryCommission({
-      mode,site,fulfillment:'direct',plan,rootCategory:rootCat,catId,
+      mode,site,fulfillment:'direct',plan:effPlan,rootCategory:rootCat,catId,
       customRate:customRate ?? (site===currentSite ? manualComm : null),
       liveRate,ftiDiscountPct:ftiDisc
     });
-    const commPct = fullManaged ? 0 : (commInfo?.rate ?? (site===currentSite && manualComm!=null ? manualComm : defaultCommissionForMode(mode, plan, site)));
-    const manualShippingUsd = shippingForSite(site);
-    const siteCainiao = !fullManaged ? lookupCainiaoAutoFreight(site) : null;
-    const useSiteCainiao = manualShippingUsd == null && siteCainiao != null;
-    if(manualShippingUsd==null && !useSiteCainiao){
-      results.push({site,rule,localRate,commPct,error:isNet
-        ? '请先在首页填写包装实重（≥50g）以自动匹配五国菜鸟费表，或手填平台 shipping_cost。'
-        : '请先在首页填写包装实重（≥50g）以自动匹配五国菜鸟费表，或手填平台尾程运费。'});
+    const commPct = fullManaged ? 0 : (commInfo?.rate ?? (site===currentSite && manualComm!=null ? manualComm : defaultCommissionForMode(mode, effPlan, site)));
+    const commEstimated = !fullManaged && Boolean(commInfo?.estimated ?? (site !== currentSite && customRate == null && liveRate == null && !(site === 'BR' && mode === 'standard')));
+    const shipRes = shippingForSite(site);
+    const manualShippingUsd = shipRes.amount;
+    const buyerShippingUsd = shipRes.buyerAmount;
+    if (manualShippingUsd == null) {
+      results.push({site,rule,localRate,commPct,commEstimated,buyerShippingUsd,shippingUsd:null,error:'卖家承担运费时请填写实际 shipping_cost，或勾选买家承担运费。'});
       continue;
     }
-    let shippingUsd = manualShippingUsd ?? siteCainiao.high;
+    let shippingUsd = manualShippingUsd;
     let listingPrice=null,salePrice=null,fixedFeeUsd=0,netProfit=null,netMarginPct=null,beRoas=null;
     if (fullManaged) {
       if (netTarget > 0 && costUsd != null) {
         listingPrice=netTarget;salePrice=netTarget;
-        const returnLoss=returnRatePct>0?((returnLossOverride??costUsd)*returnRatePct/100):0;
-        const unit=MeliCalcEngine.computeUnitEconomics({
-          salePrice:netTarget,costUsd,commissionPct:0,fixedFeeUsd:0,shippingUsd:0,
-          storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd:otherFixed,
-          returnLossUsd:returnLoss,nonAdVarPct
+        const unit=MeliCalcEngine.evaluateScenario({
+          salePrice:netTarget,costUsd,commissionPct:0,fixedFeeUsd:0,sellerShippingUsd:0,
+          buyerShippingUsd:0,storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd:otherFixed,
+          returnRatePct,returnLossOverride,nonAdVarPct
         });
-        netProfit=unit.preAdProfit;
-        netMarginPct=unit.preAdMargin*100;
-        beRoas=unit.breakEvenRoas;
+        if(unit){netProfit=unit.preAdProfit;netMarginPct=unit.preAdMargin*100;beRoas=unit.breakEvenRoas;}
       }
     } else if (isNet && netTarget > 0) {
       const rev=MeliCalcEngine.reverseNetToListingPrice({
         netProceeds:netTarget,commissionPct:commPct,discountPct,localRate,
         minUsd:rule.directMin??0,useOfficialFee:rule.fee!=null&&rule.threshold!=null,
         feeThresholdLocal:rule.threshold,feeAmountLocal:rule.fee,manualFixedUsd:0,
-        usePairedFreight:useSiteCainiao,
-        freightGateLocal:useSiteCainiao ? siteCainiao.gate : null,
-        lowFreightUsd:useSiteCainiao ? siteCainiao.low : null,
-        highFreightUsd:useSiteCainiao ? siteCainiao.high : null,
+        usePairedFreight:false,freightGateLocal:null,lowFreightUsd:null,highFreightUsd:null,
         flatFreightUsd:shippingUsd,miscUsd:number('bridgeMisc')??0
       });
       if(rev){
         listingPrice=rev.listingPrice;salePrice=rev.salePrice;fixedFeeUsd=rev.fixedFeeUsd;shippingUsd=rev.shippingUsd;
         if(costUsd!=null){
-          const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+rev.shippingUsd))*returnRatePct/100):0;
-          const unit=MeliCalcEngine.computeUnitEconomics({
-            salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,shippingUsd:rev.shippingUsd,
-            storageUsd:0,taxRatePct,withholdingUsd,
-            otherFixedUsd:otherFixed+(rev.miscUsd||0),returnLossUsd:returnLoss,nonAdVarPct
+          const unit=MeliCalcEngine.evaluateScenario({
+            salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,sellerShippingUsd:rev.shippingUsd,
+            buyerShippingUsd,storageUsd:0,taxRatePct,withholdingUsd,
+            otherFixedUsd:otherFixed+(rev.miscUsd||0),returnRatePct,returnLossOverride,nonAdVarPct
           });
-          netProfit=unit.preAdProfit;netMarginPct=unit.preAdMargin*100;beRoas=unit.breakEvenRoas;
+          if(unit){netProfit=unit.preAdProfit;netMarginPct=unit.preAdMargin*100;beRoas=unit.breakEvenRoas;}
         }
       }
-    } else if (costUsd != null && manualShippingUsd != null) {
+    } else if (costUsd != null) {
       const fixedUsd=rule.fee!=null&&localRate>0?rule.fee/localRate:0;
       const lowCeil=rule.threshold!=null&&localRate>0?Math.floor(rule.threshold/localRate*100+1e-9)/100:null;
       const feeStart=fixedFeeChangeCent(lowCeil,factor,'sale');
@@ -4091,18 +4243,18 @@ function computeMultiSiteComparison() {
       });
       if(solved!=null){
         listingPrice=solved;salePrice=cents(solved*factor);fixedFeeUsd=feeStart!=null&&Math.round(solved*100)<feeStart?fixedUsd:0;
-        const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
-        const unit=MeliCalcEngine.computeUnitEconomics({
-          salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,shippingUsd,
-          storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd,returnLossUsd:returnLoss,nonAdVarPct
+        const unit=MeliCalcEngine.evaluateScenario({
+          salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,sellerShippingUsd:shippingUsd,
+          buyerShippingUsd,storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd:otherFixed,
+          returnRatePct,returnLossOverride,nonAdVarPct
         });
-        netProfit=unit.preAdProfit;netMarginPct=unit.preAdMargin*100;beRoas=unit.breakEvenRoas;
+        if(unit){netProfit=unit.preAdProfit;netMarginPct=unit.preAdMargin*100;beRoas=unit.breakEvenRoas;}
       }
     }
     results.push({
-      site,rule,localRate,commPct,listingPrice,salePrice,
+      site,rule,localRate,commPct,commEstimated,listingPrice,salePrice,
       localPrice:!fullManaged&&listingPrice!=null&&localRate>0?listingPrice*localRate:null,
-      shippingUsd:fullManaged?0:shippingUsd,fixedFeeUsd,netProfit,
+      shippingUsd:fullManaged?0:shippingUsd,buyerShippingUsd,fixedFeeUsd,netProfit,
       netProfitCny:netProfit!=null&&fx>0?netProfit*fx:null,netMarginPct,beRoas,
       error:listingPrice==null?(costUsd==null&&!(isNet&&netTarget>0)?'待填成本或净收益':'无法求解'):null
     });
@@ -4128,9 +4280,10 @@ function renderMultiSiteComparison() {
     const siteCell = document.createElement('td');
     siteCell.innerHTML = '<strong>' + r.rule.name + ' (' + r.site + ')</strong>' + (isBest ? '<span class="best-site-badge">★ 最优</span>' : '');
     const freightCell = document.createElement('td');
-    freightCell.textContent = r.shippingUsd>0 ? '卖家承担平台尾程 '+usd(r.shippingUsd) : '买家/平台承担';
+    const buyerText = mode==='full' ? '' : (r.buyerShippingUsd != null ? ' · 买家付 ' + usd(r.buyerShippingUsd) : ' · 买家运费未配置');
+    freightCell.textContent = mode==='full' ? '平台履约' : (r.shippingUsd > 0 ? '卖家承担 ' + usd(r.shippingUsd) + buyerText : '卖家 $0.00' + buyerText);
     const commCell = document.createElement('td');
-    commCell.textContent = mode==='full' ? '已包含在净收益' : (Number.isFinite(r.commPct) ? r.commPct.toFixed(1) + '%' : '—');
+    commCell.textContent = mode==='full' ? '已包含在净收益' : (Number.isFinite(r.commPct) ? r.commPct.toFixed(1) + '%' + (r.commEstimated ? '（估算）' : '') : '—');
     const priceCell = document.createElement('td');
     priceCell.textContent = r.error ? r.error : (mode==='full' ? usd(r.listingPrice)+' · global_net_proceeds' : usd(r.listingPrice) + ' · ' + asLocal(r.localPrice, r.rule.currency));
     const profitCell = document.createElement('td');
@@ -4150,7 +4303,10 @@ function renderMultiSiteComparison() {
     btn.style.fontSize = '12px';
     btn.onclick = () => {
       $('site').value = r.site;
+      syncPlanAvailabilityForSite(r.site);
+      fetchedFor = '';
       applyRates(true);
+      requestCategory();
       setWorkTab('pricing');
       update();
       remember();
@@ -4181,7 +4337,8 @@ function runBatchSkuPricing() {
   const fullManaged=mode==='full';
   const netPricing=fullManaged||$('pricingBasis')?.value==='net';
   const batchBuyerPays=fullManaged||mode==='semi'||$('batchPayer')?.value==='buyer_platform';
-  const plan=$('batchPlan')?.value||'Classic';
+  const rawPlan=$('batchPlan')?.value||'Classic';
+  const plan=site==='AR'?'Classic':rawPlan;
   const rootCat=$('catRootFilter')?.value||'';
   const catId=$('catPick')?.value||'';
   const catKey=[mode,site,'direct',catId,plan].join('|');
@@ -4193,7 +4350,9 @@ function runBatchSkuPricing() {
     customRate:savedComm,liveRate:liveComm,ftiDiscountPct:number('ftiDiscountPct')??0
   });
   const commissionRaw=String($('batchCommission')?.value??'').trim();
-  const defaultComm=fullManaged?0:(commissionRaw===''?(commInfo?.rate??defaultCommissionForMode(mode)):Number(commissionRaw));
+  const defaultComm=fullManaged?0:(commissionRaw===''?(commInfo?.rate??defaultCommissionForMode(mode, plan, site)):Number(commissionRaw));
+  const batchBuyerCard=getBuyerShippingCard(site, mode, $('fulfillment')?.value || 'direct');
+  const batchDivisor=(batchBuyerCard?.rule==='dim'&&Number.isFinite(batchBuyerCard?.divisor)&&batchBuyerCard.divisor>0)?batchBuyerCard.divisor:5000;
   if(!Number.isFinite(defaultComm)||defaultComm<0||defaultComm>=100){
     text('batchStatus','默认佣金必须在 0% 到 99.99% 之间。');if(exportBtn)exportBtn.disabled=true;lastBatchRows=[];return [];
   }
@@ -4240,19 +4399,30 @@ function runBatchSkuPricing() {
     if(!netPricing&&(!Number.isFinite(goalVal)||goalVal<0)){out.push({sku,error:'目标值无效'});continue;}
     if(netPricing&&!(Number.isFinite(netProceeds)&&netProceeds>0)){out.push({sku,error:'净结算/全托管模式第 9 列必须填写平台净结算额或 global_net_proceeds（USD）'});continue;}
     if(rowPlatformShipping!=null&&(!Number.isFinite(rowPlatformShipping)||rowPlatformShipping<0)){out.push({sku,error:'平台 shipping_cost 必须为非负金额'});continue;}
-    const billWeight=grams;
+    const weightCalc = hasAllDims
+      ? MeliCalcEngine.resolveHandoffWeight({ actualGrams: grams, dimensionsCm: dimsRaw, divisor: batchDivisor, rule: 'dim' })
+      : { weight: grams, volumetricGrams: null, basis: 'actual' };
+    if (weightCalc.error) { out.push({ sku, error: weightCalc.error }); continue; }
+    const billWeight = weightCalc.weight;
+    const volumetricGrams = weightCalc.volumetricGrams;
+    const weightBasis = weightCalc.basis;
+    const buyerMatch = !fullManaged && batchBuyerCard
+      ? buyerShippingMatch(site, batchBuyerCard, { actualGrams: grams, dimensionsCm: dimsRaw, platformBillableGrams: null })
+      : null;
+    const buyerShipUsd = buyerMatch && buyerMatch.row
+      ? amountToUsd(buyerMatch.amount, batchBuyerCard.currency, site)
+      : null;
     const costUsd=fx>0?(costCny+inboundCny)/fx:null;
-    if(costUsd==null){out.push({sku,billWeight,error:'人民币汇率无效'});continue;}
+    if(costUsd==null){out.push({sku,billWeight,volumetricGrams,weightBasis,error:'人民币汇率无效'});continue;}
     if(fullManaged){
-      const returnLoss=returnRatePct>0?((returnLossOverride??costUsd)*returnRatePct/100):0;
-      const unit=MeliCalcEngine.computeUnitEconomics({
-        salePrice:netProceeds,costUsd,commissionPct:0,fixedFeeUsd:0,shippingUsd:0,
-        storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd:otherFixed,
-        returnLossUsd:returnLoss,nonAdVarPct
+      const unit=MeliCalcEngine.evaluateScenario({
+        salePrice:netProceeds,costUsd,commissionPct:0,fixedFeeUsd:0,sellerShippingUsd:0,
+        buyerShippingUsd:0,storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd:otherFixed,
+        returnRatePct,returnLossOverride,nonAdVarPct
       });
       const profitUsd=unit.preAdProfit;
       out.push({
-        sku,billWeight,shippingUsd:0,commPct:0,
+        sku,billWeight,volumetricGrams,weightBasis,shippingUsd:0,buyerShippingUsd:0,commPct:0,
         listingPrice:netProceeds,localPrice:null,currency:rule.currency,
         profitUsd,profitCny:profitUsd*fx,marginPct:unit.preAdMargin*100,beRoas:unit.breakEvenRoas,
         statusNote:'全托管 global_net_proceeds · 不重复扣平台佣金/尾程；已计卖家税费、其他费与退货损失',
@@ -4263,9 +4433,9 @@ function runBatchSkuPricing() {
     const useOfficialFee=mode==='standard'&&$('fixedMode').value==='official'&&rule.fee!=null&&localRate>0;
     const fixedUsd=useOfficialFee?rule.fee/localRate:(number('fixed')??0);
     if(netPricing){
-      const platformShippingUsd=rowPlatformShipping??globalPlatformShipping??(batchBuyerPays?null:manualTailUsd);
-      if(platformShippingUsd==null){out.push({sku,billWeight,commPct,error:'净结算倒推必须提供平台实际 shipping_cost（第 10 列或主页面费用明细；未知时不要假设为 0）'});continue;}
-      if(!Number.isFinite(platformShippingUsd)||platformShippingUsd<0){out.push({sku,billWeight,commPct,error:'平台 shipping_cost 必须为非负金额'});continue;}
+      const platformShippingUsd=rowPlatformShipping??globalPlatformShipping??(batchBuyerPays?0:manualTailUsd);
+      if(platformShippingUsd==null){out.push({sku,billWeight,volumetricGrams,weightBasis,commPct,error:'净结算倒推在卖家承担运费时必须提供平台实际 shipping_cost（第 10 列或主页面费用明细）'});continue;}
+      if(!Number.isFinite(platformShippingUsd)||platformShippingUsd<0){out.push({sku,billWeight,volumetricGrams,weightBasis,commPct,error:'平台 shipping_cost 必须为非负金额'});continue;}
       const rev=MeliCalcEngine.reverseNetToListingPrice({
         netProceeds,commissionPct:commPct,discountPct,localRate,
         minUsd:rule.directMin??0,useOfficialFee,
@@ -4273,25 +4443,31 @@ function runBatchSkuPricing() {
         manualFixedUsd:number('fixed')??0,usePairedFreight:false,
         flatFreightUsd:platformShippingUsd,miscUsd
       });
-      if(!rev){out.push({sku,billWeight,shippingUsd:platformShippingUsd,commPct,error:'无法根据净结算额、佣金、活动折扣和平台运费倒推售价'});continue;}
-      const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+platformShippingUsd))*returnRatePct/100):0;
-      const unit=MeliCalcEngine.computeUnitEconomics({
+      if(!rev){out.push({sku,billWeight,volumetricGrams,weightBasis,shippingUsd:platformShippingUsd,commPct,error:'无法根据净结算额、佣金、活动折扣和平台运费倒推售价'});continue;}
+      const unit=MeliCalcEngine.evaluateScenario({
         salePrice:rev.salePrice,costUsd,commissionPct:commPct,fixedFeeUsd:rev.fixedFeeUsd,
-        shippingUsd:platformShippingUsd,storageUsd:0,taxRatePct,withholdingUsd,
-        otherFixedUsd:otherFixed+miscUsd,returnLossUsd:returnLoss,nonAdVarPct
+        sellerShippingUsd:platformShippingUsd,buyerShippingUsd:buyerShipUsd,storageUsd:0,taxRatePct,withholdingUsd,
+        otherFixedUsd:otherFixed+miscUsd,returnRatePct,returnLossOverride,nonAdVarPct
       });
       out.push({
-        sku,billWeight,shippingUsd:platformShippingUsd,commPct,
+        sku,billWeight,volumetricGrams,weightBasis,shippingUsd:platformShippingUsd,buyerShippingUsd:buyerShipUsd,commPct,
         listingPrice:rev.listingPrice,localPrice:rev.localListingPrice,currency:rule.currency,
         profitUsd:unit.preAdProfit,profitCny:unit.preAdProfit*fx,
         marginPct:unit.preAdMargin*100,beRoas:unit.breakEvenRoas,
-        statusNote:'净结算倒推 · 卖家活动折扣 '+discountPct+'% · 国内交运已计入贴标与入仓成本',
+        statusNote:'净结算倒推'+(weightBasis==='volumetric'?' · 按体积重计费':'')+(buyerShipUsd!=null?' · 买家付 '+usd(buyerShipUsd):'')+' · 卖家活动折扣 '+discountPct+'%',
         error:null
       });
       continue;
     }
-    if(!batchBuyerPays&&manualTailUsd==null){out.push({sku,billWeight,commPct,error:'卖家承担尾程时，请填写有效的平台尾程运费'});continue;}
-    const shippingUsd=batchBuyerPays?0:manualTailUsd;
+    const batchShipRes = MeliCalcEngine.resolvePlatformTailFreight({
+      platformShippingUsd: rowPlatformShipping ?? globalPlatformShipping,
+      manualShippingUsd: manualTailUsd,
+      buyerPaidShippingUsd: buyerShipUsd,
+      buyerPaysShipping: batchBuyerPays,
+      fullyManaged: false
+    });
+    if(batchShipRes.amount==null){out.push({sku,billWeight,volumetricGrams,weightBasis,commPct,error:'卖家承担尾程时，请填写有效的平台尾程运费'});continue;}
+    const shippingUsd=batchShipRes.amount;
     const lowCeil=useOfficialFee&&rule.threshold!=null?Math.floor(rule.threshold/localRate*100+1e-9)/100:null;
     const feeStart=fixedFeeChangeCent(lowCeil,factor,'sale');
     const returnLossEstimate=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
@@ -4301,18 +4477,18 @@ function runBatchSkuPricing() {
       factor,minimum:rule.directMin??0,feeStart,shipStart:null,fee:fixedUsd,
       freightAt:()=>shippingUsd
     });
-    if(solved==null){out.push({sku,billWeight,commPct,error:'目标利润率过高或费率超限'});continue;}
+    if(solved==null){out.push({sku,billWeight,volumetricGrams,weightBasis,commPct,error:'目标利润率过高或费率超限'});continue;}
     const salePrice=cents(solved*factor);
     const listingCent=Math.round(solved*100);
     const fixedFeeUsd=feeStart!=null&&listingCent<feeStart?fixedUsd:0;
-    const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
-    const unit=MeliCalcEngine.computeUnitEconomics({
-      salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,shippingUsd,
-      storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd:otherFixed,returnLossUsd:returnLoss,nonAdVarPct
+    const unit=MeliCalcEngine.evaluateScenario({
+      salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,sellerShippingUsd:shippingUsd,
+      buyerShippingUsd:buyerShipUsd,storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd:otherFixed,
+      returnRatePct,returnLossOverride,nonAdVarPct
     });
-    const statusNote='国内交运已计入贴标与入仓成本，不重复扣除';
+    const statusNote=(weightBasis==='volumetric'?'按体积重计费 · ':'')+(buyerShipUsd!=null?'买家付 '+usd(buyerShipUsd)+' · ':'')+'国内交运已计入贴标与入仓成本';
     out.push({
-      sku,billWeight,shippingUsd,commPct,
+      sku,billWeight,volumetricGrams,weightBasis,shippingUsd,buyerShippingUsd:buyerShipUsd,commPct,
       listingPrice:solved,localPrice:solved*localRate,currency:rule.currency,
       profitUsd:unit.preAdProfit,profitCny:unit.preAdProfit*fx,
       marginPct:unit.preAdMargin*100,beRoas:unit.breakEvenRoas,statusNote,error:null
