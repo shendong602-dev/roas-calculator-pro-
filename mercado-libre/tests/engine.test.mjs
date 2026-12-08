@@ -176,7 +176,8 @@ test('calculator exposes exactly four operating models and five requested sites'
   for (const mode of ['standard', 'fti', 'semi', 'full']) assert.match(html, new RegExp('data-mode="' + mode + '"'));
   assert.doesNotMatch(html, /data-mode="local"/);
   assert.deepEqual(Object.keys(engine.SITE_RULES).sort(), ['AR', 'BR', 'CL', 'CO', 'MX']);
-  assert.match(html, /TRAN_STORE_31405735/);
+  assert.match(html, /id="firstLegCny"/);
+  assert.match(html, /buyerShippingRateKey='meli-buyer-shipping-rate-cards-v1'/);
   assert.match(html, /国内段送东莞官方交货点费用/);
 });
 
@@ -198,15 +199,15 @@ test('net-proceeds result displays the seller discount amount and actual platfor
 });
 
 test('Dongguan domestic handoff rate card is shared by all four models and five sites', () => {
-  assert.match(html, /return \{site, key:'dongguan-official-dropoff'\}/);
+  assert.match(html, /return \{site, key:'domestic-shipping'\}/);
   assert.match(html, /weightRateCards\[ctx\.key\]/);
   assert.match(html, /这张运价表由四种经营模式和五个站点共用/);
   assert.match(html, /const firstLegCny = optNumber\('firstLegCny', 0\)/);
   const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
   const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
   assert.ok(multi && batch);
-  assert.match(multi[1], /weightRateCards\['dongguan-official-dropoff'\]/);
-  assert.match(batch[1], /weightRateCards\['dongguan-official-dropoff'\]/);
+  assert.match(multi[1], /weightRateCards\['domestic-shipping'\]/);
+  assert.match(batch[1], /weightRateCards\['domestic-shipping'\]/);
 });
 
 test('official public category lookup covers standard, FTI and semi-managed models', () => {
@@ -257,8 +258,8 @@ test('main, batch and multi-site calculations use the same Dongguan handoff rate
   const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
   const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
   assert.ok(multi && batch);
-  assert.match(multi[1], /weightRateCards\['dongguan-official-dropoff'\]/);
-  assert.match(batch[1], /weightRateCards\['dongguan-official-dropoff'\]/);
+  assert.match(multi[1], /weightRateCards\['domestic-shipping'\]/);
+  assert.match(batch[1], /weightRateCards\['domestic-shipping'\]/);
 });
 
 test('full-managed batch input and export do not imply seller-paid marketplace tail freight', () => {
