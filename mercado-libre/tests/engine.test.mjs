@@ -1381,3 +1381,52 @@ test('losses stay negative and Product Ads math handles zero-sales burn and auto
   assert.match(html, /const zeroSalesAdBurn = ad\.spend != null && ad\.spend > 0 && ad\.adSales === 0/);
   assert.match(html, /zeroSalesAdBurn \? '∞ \(0成交\)'/);
 });
+
+test('volumetric weight rules, negative goalValue in solveAutoNetPricing, and five-site/batch engine parity', () => {
+  // 1. Volumetric weight: 20 x 15 x 10 cm = 3000 cm3 -> ÷5000 = 600g > 200g actual
+  const vol5000 = engine.resolveHandoffWeight({ actualGrams: 200, dimensionsCm: [20, 15, 10], divisor: 5000, rule: 'dim' });
+  assert.equal(vol5000.weight, 600);
+  assert.equal(vol5000.volumetricGrams, 600);
+  assert.equal(vol5000.basis, 'volumetric');
+
+  // Same box with ÷6000 -> 500g; with gross-only -> 200g
+  const vol6000 = engine.resolveHandoffWeight({ actualGrams: 200, dimensionsCm: [20, 15, 10], divisor: 6000, rule: 'dim' });
+  assert.equal(vol6000.weight, 500);
+  const grossOnly = engine.resolveHandoffWeight({ actualGrams: 200, dimensionsCm: [20, 15, 10], divisor: 5000, rule: 'gross' });
+  assert.equal(grossOnly.weight, 200);
+  assert.equal(grossOnly.basis, 'actual');
+
+  // 2. Negative goalValue in solveAutoNetPricing (loss-leader pricing) works without clamping to 0
+  const negGoal = engine.solveAutoNetPricing({
+    costUsd: 6, otherFixedUsd: 0, withholdingUsd: 0,
+    commissionPct: 12.5, taxRatePct: 0, discountPct: 0,
+    nonAdVarPct: 0, adRatePct: 0, returnRatePct: 0,
+    goalMode: 'amount', goalType: 'amount', goalValue: -1.5,
+    localRate: 5.6928, minUsd: 3, useOfficialFee: true,
+    feeThresholdLocal: 79, feeAmountLocal: 9.6, manualFixedUsd: 0,
+    usePairedFreight: true, freightGateLocal: 79,
+    lowFreightUsd: 2.15, highFreightUsd: 6.31,
+    shippingUsd: 2.15, miscUsd: 0
+  });
+  const zeroGoal = engine.solveAutoNetPricing({
+    costUsd: 6, otherFixedUsd: 0, withholdingUsd: 0,
+    commissionPct: 12.5, taxRatePct: 0, discountPct: 0,
+    nonAdVarPct: 0, adRatePct: 0, returnRatePct: 0,
+    goalMode: 'amount', goalType: 'amount', goalValue: 0,
+    localRate: 5.6928, minUsd: 3, useOfficialFee: true,
+    feeThresholdLocal: 79, feeAmountLocal: 9.6, manualFixedUsd: 0,
+    usePairedFreight: true, freightGateLocal: 79,
+    lowFreightUsd: 2.15, highFreightUsd: 6.31,
+    shippingUsd: 2.15, miscUsd: 0
+  });
+  assert.ok(negGoal && zeroGoal);
+  assert.ok(negGoal.listingPrice < zeroGoal.listingPrice, 'negative target profit must yield a lower price than 0 profit');
+
+  // 3. Single-SKU, Five-Site, and Batch SKU all share getActiveVolumetricRule() & solveAutoNetPricing
+  assert.match(html, /function getActiveVolumetricRule\(\)/);
+  assert.match(html, /单边超过 48cm/);
+  assert.match(html, /三边之和超过 120cm/);
+  assert.match(html, /const batchVolRule=getActiveVolumetricRule\(\)/);
+  assert.match(html, /const batchShipStart=batchIdsAuto\?firstFreightCent\(/);
+  assert.match(html, /const solvedAuto = MeliCalcEngine\.solveAutoNetPricing\(/);
+});
