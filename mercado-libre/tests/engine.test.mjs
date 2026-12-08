@@ -427,7 +427,7 @@ test('net-proceeds result displays the seller discount amount and actual platfor
   assert.match(html, /text\('discountAmount',usd\(revDiscUsd\)\)/);
   assert.match(html, /text\('commissionOut',usd\(netReverse\.commissionUsd\)\)/);
   assert.match(html, /text\('fixedOut',usd\(netReverse\.fixedFeeUsd\)\)/);
-  assert.match(html, /平台费用明细 shipping_cost/);
+  assert.match(html, /平台尾程物流费（计入利润）/);
   assert.match(html, /卖家承担活动折扣\(/);
 });
 
