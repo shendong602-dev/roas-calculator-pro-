@@ -2723,14 +2723,17 @@ function update() {
   const displayListingForDiscount = listPrice ?? target;
   const displaySaleForDiscount = listPrice != null ? sales : targetSales;
   const displayDiscountPct = fullyManaged ? 0 : (number('discount') ?? 0);
-  text('sales',usd(sales ?? targetSales));
+  text('sales',usd(isNetReverseMode&&netReverse ? netReverse.salePrice : (sales ?? targetSales)));
   text('discountRateOut',displayDiscountPct.toFixed(2).replace(/\.?0+$/,'') + '%');
   text('discountAmount',displayListingForDiscount != null && displaySaleForDiscount != null
     ? usd(Math.max(0,displayListingForDiscount-displaySaleForDiscount)) : '—');
-  text('fixedOut',usd(actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
-  text('commissionOut',usd(sales == null || commission == null ? null : sales * commission / 100));
+  text('fixedOut',usd(isNetReverseMode&&netReverse ? netReverse.fixedFeeUsd : actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
+  text('commissionOut',usd(isNetReverseMode&&netReverse ? netReverse.commissionUsd : (sales == null || commission == null ? null : sales * commission / 100)));
   text('mainShippingLabel', buyerPaysShipping ? '买家支付给美客多的运费' : '卖家承担物流');
-  text('buyerShippingLabel', '买家支付给美客多的运费（单独显示，不作为卖家收入）'); text('shippingOutLabel', buyerPaysShipping ? '卖家承担尾程运费' : '卖家承担物流'); text('shippingOut', buyerPaysShipping ? '$0.00（平台配送费用未计入卖家尾程）' : usd(shipping)); text('costOutLabel', '采购、国内送东莞与贴标入仓'); text('costOut',usd(cost));
+  text('buyerShippingLabel', '买家支付给美客多的运费（单独显示，不作为卖家收入）');
+  text('shippingOutLabel', isNetReverseMode&&netReverse ? '平台费用明细 shipping_cost' : (buyerPaysShipping ? '卖家承担尾程运费' : '卖家承担物流'));
+  text('shippingOut', isNetReverseMode&&netReverse ? usd(netReverse.shippingUsd) : (buyerPaysShipping ? '$0.00（平台配送费用未计入卖家尾程）' : usd(shipping)));
+  text('costOutLabel', '采购、国内送东莞与贴标入仓'); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
   text('extraOut', usd(other == null || variableNonAd == null || sales == null ? null : other + sales * variableNonAd / 100));
@@ -2889,7 +2892,7 @@ function update() {
     text('quickNetLocal', netReverse.localListingPrice ? '约 ' + asLocal(netReverse.localListingPrice, rule.currency) : '');
     const revDiscUsd = Math.max(0, netReverse.listingPrice - netReverse.salePrice);
     const revDiscPct = number('discount') ?? 0;
-    text('quickNetDetail', '目标到账额 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 买家承担运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd || 0) > 0 ? ' ＋ 其他平台费 ' + usd(netReverse.miscUsd) : '') + (revDiscUsd > 0.005 ? ' ＋ 活动折扣(' + revDiscPct + '%) ' + usd(revDiscUsd) + '（折后成交 ' + usd(netReverse.salePrice) + '）' : ''));
+    text('quickNetDetail', '目标到账额 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 平台物流扣费 shipping_cost ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd || 0) > 0 ? ' ＋ 其他平台费 ' + usd(netReverse.miscUsd) : '') + (revDiscUsd > 0.005 ? ' ＋ 卖家承担活动折扣(' + revDiscPct + '%) ' + usd(revDiscUsd) + '（折后成交 ' + usd(netReverse.salePrice) + '）' : ''));
     hide('bridgeSummary', false);
     text('bridgeHighlight', usd(netReverse.listingPrice));
     text('bridgeSummaryNote', '按净收益 ' + usd(netReverse.netProceeds) + ' 自动倒推前台价（' + (netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '') + '）');
@@ -2899,6 +2902,13 @@ function update() {
       activeReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
         (netReturnLossPerReturn == null ? null : netReturnLossPerReturn * returnRatePct / 100);
       text('returnLossOut', usd(activeReturnLoss));
+      text('sales',usd(netReverse.salePrice));
+      text('discountRateOut',revDiscPct.toFixed(2).replace(/\.?0+$/,'')+'%');
+      text('discountAmount',usd(revDiscUsd));
+      text('commissionOut',usd(netReverse.commissionUsd));
+      text('fixedOut',usd(netReverse.fixedFeeUsd));
+      text('shippingOutLabel','平台费用明细 shipping_cost');
+      text('shippingOut',usd(netReverse.shippingUsd));
       text('targetLabel', revDiscUsd > 0.005 ? ('自动倒推活动前标价（活动折扣 ' + revDiscPct + '%，卖家承担 ' + usd(revDiscUsd) + '，折后成交 ' + usd(netReverse.salePrice) + '）') : ('自动倒推前台售价（按到账额 ' + usd(netReverse.netProceeds) + '）'));
       text('target', usd(netReverse.listingPrice));
       text('targetLocalLabel', '倒推前台价折合当地币');
@@ -2906,7 +2916,7 @@ function update() {
       hide('targetGuide', false);
       const netProfitEst = cost != null && extra != null && activeReturnLoss != null ? (netReverse.netProceeds * (1 - (variable ?? 0) / 100 - taxRate / 100) - cost - extra - (shipping ?? 0) - activeReturnLoss) : null;
       const netMarginOnListing = netProfitEst != null && netReverse.salePrice > 0 ? (netProfitEst / netReverse.salePrice * 100).toFixed(1) + '%' : '—';
-      text('targetGuide', (revDiscUsd > 0.005 ? '活动前标价 ' + usd(netReverse.listingPrice) + ' · 卖家承担活动优惠 ' + usd(revDiscUsd) + '（' + revDiscPct + '%）· 折后成交价 ' + usd(netReverse.salePrice) + ' · ' : '') + '平台到账额 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 买家支付给美客多的运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
+      text('targetGuide', (revDiscUsd > 0.005 ? '活动前标价 ' + usd(netReverse.listingPrice) + ' · 卖家承担活动优惠 ' + usd(revDiscUsd) + '（' + revDiscPct + '%）· 折后成交价 ' + usd(netReverse.salePrice) + ' · ' : '') + '平台到账额 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 平台物流扣费 shipping_cost ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
       if (netProfitEst != null) {
         text('profit', usd(netProfitEst));
         $('profit').classList.toggle('negative', netProfitEst < 0);
