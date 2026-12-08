@@ -1049,10 +1049,12 @@ const MeliCalcEngine = (function () {
     if (fullyManaged) return { amount: 0, source: 'managed', estimated: false };
     if (Number.isFinite(platformShippingUsd) && platformShippingUsd >= 0)
       return { amount: platformShippingUsd, source: 'platform_shipping_cost', estimated: false };
-    if (Number.isFinite(manualShippingUsd) && manualShippingUsd >= 0)
-      return { amount: manualShippingUsd, source: 'manual_platform_shipping', estimated: false };
+    // Buyer-paid checkout freight is the platform tail-freight estimate in this mode.
+    // It must take precedence over a seller-side zero value, which is not platform shipping_cost.
     if (buyerPaysShipping && Number.isFinite(buyerPaidShippingUsd) && buyerPaidShippingUsd >= 0)
       return { amount: buyerPaidShippingUsd, source: 'buyer_paid_fallback', estimated: true };
+    if (Number.isFinite(manualShippingUsd) && manualShippingUsd >= 0)
+      return { amount: manualShippingUsd, source: 'manual_platform_shipping', estimated: false };
     return { amount: null, source: 'missing', estimated: false };
   }
 
@@ -1964,10 +1966,10 @@ function restore(data) {
     }
   }
 }
-// One-time migration: this seller's confirmed direct-shipping workflow has buyer-paid
-// platform delivery by default. Older drafts could retain an unchecked box and block
-// net-proceeds pricing even though no seller tail-freight is due.
-const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v2';
+// One-time migration: re-apply the direct-shipping buyer-paid default for older drafts.
+// v3 is intentional because earlier versions could mark migration complete with the
+// buyer-paid checkbox still off after a missing-selector lookup.
+const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v3';
 function migrateBuyerShippingPreference() {
   let migrated = false;
   try { migrated = localStorage.getItem(buyerShippingPreferenceMigrationKey) === '1'; } catch {}

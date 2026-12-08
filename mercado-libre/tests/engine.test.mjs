@@ -237,8 +237,9 @@ test('buyer-paid freight is used as a platform tail-cost fallback without double
     {amount:6.50,source:'buyer_paid_fallback',estimated:true}
   );
   assert.equal(resolve({platformShippingUsd:4.25,manualShippingUsd:3.50,buyerPaidShippingUsd:6.50,buyerPaysShipping:true}).amount,4.25);
-  assert.equal(resolve({manualShippingUsd:3.50,buyerPaidShippingUsd:6.50,buyerPaysShipping:true}).amount,3.50);
-  assert.equal(resolve({manualShippingUsd:0,buyerPaidShippingUsd:6.50,buyerPaysShipping:true}).amount,0);
+  assert.equal(resolve({manualShippingUsd:3.50,buyerPaidShippingUsd:6.50,buyerPaysShipping:true}).amount,6.50);
+  assert.equal(resolve({manualShippingUsd:0,buyerPaidShippingUsd:6.50,buyerPaysShipping:true}).amount,6.50);
+  assert.equal(resolve({manualShippingUsd:3.50,buyerPaidShippingUsd:6.50,buyerPaysShipping:false}).amount,3.50);
   assert.equal(resolve({buyerPaidShippingUsd:6.50,buyerPaysShipping:false}).amount,null);
   assert.equal(resolve({buyerPaidShippingUsd:6.50,buyerPaysShipping:true,fullyManaged:true}).amount,0);
 
@@ -249,6 +250,11 @@ test('buyer-paid freight is used as a platform tail-cost fallback without double
   });
   assert.equal(unit.shippingUsd,6.50);
   assert.equal(unit.preAdProfit,18.50);
+  const ad = engine.computeAdMetrics(unit, {
+    mode:'budget', adSpend:5, adRoas:5, adSharePct:100
+  });
+  assert.equal(ad.postAdUnitProfitBlended,8.50);
+  assert.equal(ad.totalCampaignProfit,4.25);
   assert.match(html, /buyerShippingOut/);
   assert.match(html, /buyerPaidShippingUsd: buyerShippingUsd/);
   assert.match(html, /平台尾程物流费（计入利润）/);
@@ -279,7 +285,7 @@ test('actual ad spend is deducted once from campaign contribution profit', () =>
 });
 
 test('legacy direct-shipping drafts migrate once to buyer-paid freight without overwriting later choices', () => {
-  const migration = html.match(/const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v2';([\s\S]*?)\nfunction chooseMode/);
+  const migration = html.match(/const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v3';([\s\S]*?)\nfunction chooseMode/);
   assert.ok(migration, 'one-time freight preference migration must exist');
   const storage = new Map();
   const box = {checked:false};
@@ -288,10 +294,10 @@ test('legacy direct-shipping drafts migrate once to buyer-paid freight without o
     localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
     $(id){return id==='fulfillment'?{value:'direct'}:box;}
   };
-  vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-buyer-shipping-default-migrated-v2';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
+  vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-buyer-shipping-default-migrated-v3';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
   sandbox.runMigration();
   assert.equal(box.checked,true);
-  assert.equal(storage.get('meli-buyer-shipping-default-migrated-v2'),'1');
+  assert.equal(storage.get('meli-buyer-shipping-default-migrated-v3'),'1');
   box.checked=false;
   sandbox.runMigration();
   assert.equal(box.checked,false,'after migration a seller may deliberately switch to seller-paid freight');
@@ -303,7 +309,7 @@ test('startup applies buyer-paid default after restoring legacy saved drafts', (
   const firstUpdateAt = html.indexOf('update();', migrationAt);
   assert.ok(restoreAt >= 0 && migrationAt > restoreAt && firstUpdateAt > migrationAt,
     'migration must run after restoring the saved draft and before the first calculation');
-  assert.match(html, /const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v2'/);
+  assert.match(html, /const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v3'/);
 });
 
 test('net proceeds reverse uses buyer-paid freight as fallback and does not treat buyer-paid as zero freight', () => {
@@ -562,6 +568,8 @@ test('buyer-paid marketplace freight stays separate from revenue and can estimat
   assert.ok(update);
   assert.match(update[1], /const buyerShippingUsd = buyerShippingInput == null/);
   assert.match(update[1], /buyerPaidShippingUsd: buyerShippingUsd/);
+  assert.match(html, /const unitReady = ctx.salePrice > 0 && ctx.costUsd != null && ctx.shippingUsd != null && ctx.returnLossUsd != null/);
+  assert.match(html, /shippingUsd:\(isNetReverseMode&&netReverse\)\?netReverse\.shippingUsd/);
   assert.match(update[1], /text\('buyerShippingOut'/);
   assert.doesNotMatch(update[1], /sales\s*\+\s*buyerShippingUsd|buyerShippingUsd\s*\+\s*sales/);
 });
