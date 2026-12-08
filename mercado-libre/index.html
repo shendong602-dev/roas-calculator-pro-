@@ -3339,8 +3339,9 @@ function update() {
   const displayedFreightSource = isNetReverseMode ? netReverseFreightResolution.source :
     (paired ? grossFreightResolution.source : effectiveFlatFreightResolution.source);
   const freightSourceNote = displayedFreightSource === 'buyer_paid_only' ? '（买家承担，卖家尾程为 $0）' : (displayedFreightSource === 'platform_shipping_cost' ? '（平台实际 shipping_cost）' : '');
-  text('mainShippingLabel', fullyManaged ? '平台履约配送' : '卖家承担尾程运费');
-  text('mainShipping', fullyManaged ? '美客多管理，不重复扣除' : usd(displayedPlatformFreight));
+  const heroShowsBuyerOnly = !fullyManaged && displayedFreightSource === 'buyer_paid_only';
+  text('mainShippingLabel', fullyManaged ? '平台履约配送' : (heroShowsBuyerOnly ? '买家支付运费（平台收取）' : '卖家承担尾程运费'));
+  text('mainShipping', fullyManaged ? '美客多管理，不重复扣除' : (heroShowsBuyerOnly ? (buyerShippingUsd != null ? usd(buyerShippingUsd) : '未配置') : usd(displayedPlatformFreight)));
   text('buyerShippingLabel', '买家支付给美客多的运费（receiver.cost，仅买家费用展示，不计入卖家成本或收入）');
   text('shippingOutLabel', fullyManaged ? '平台履约物流' : '卖家实付尾程运费（senders.cost / shipping_cost，计入卖家成本）');
   text('shippingOut', fullyManaged ? '由美客多负责，不从 global_net_proceeds 重复扣除' :
@@ -3533,7 +3534,7 @@ function update() {
         (breakEven != null ? ' · 保本净结算 ' + usd(breakEven) : '');
       quoteResult = { target: netReverse.netProceeds, listingPrice: netReverse.listingPrice, summary: netSummary, context };
       for (const id of ['copyQuote', 'saveQuote']) $(id).disabled = false;
-      text('mainShipping', usd(netReverse.shippingUsd));
+      text('mainShipping', heroShowsBuyerOnly ? (buyerShippingUsd != null ? usd(buyerShippingUsd) : '未配置') : usd(netReverse.shippingUsd));
       text('sales', usd(netReverse.salePrice));
       text('discountAmount', usd(Math.max(0, netReverse.listingPrice - netReverse.salePrice)));
       text('commissionOut', usd(netReverse.commissionUsd));
