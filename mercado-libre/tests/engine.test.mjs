@@ -978,3 +978,24 @@ test('Phase 4 & 5: DOM end-to-end verification of global ad non-duplication, AR 
   assert.equal(elemMap.get('catPlan').options[1].disabled, true, 'AR must disable Premium option in UI');
   assert.equal(elemMap.get('buyerShippingOut').textContent, '未配置', 'Unconfigured AR buyer shipping must explicitly display 未配置');
 });
+
+
+test('net-proceeds product_discount mode discounts the regular listing price and reduces actual net profit without padding listing price', () => {
+  const noDisc = engine.reverseNetToListingPrice({
+    netProceeds: 15, commissionPct: 16, discountPct: 0, discountMode: 'product_discount',
+    localRate: 20, minUsd: 0, useOfficialFee: false, manualFixedUsd: 0,
+    usePairedFreight: false, flatFreightUsd: 0, miscUsd: 0
+  });
+  const withDisc = engine.reverseNetToListingPrice({
+    netProceeds: 15, commissionPct: 16, discountPct: 10, discountMode: 'product_discount',
+    localRate: 20, minUsd: 0, useOfficialFee: false, manualFixedUsd: 0,
+    usePairedFreight: false, flatFreightUsd: 0, miscUsd: 0
+  });
+  assert.ok(noDisc && withDisc);
+  assert.equal(withDisc.listingPrice, noDisc.listingPrice, 'Listing price must stay at regular price (not padded up)');
+  assert.equal(withDisc.salePrice, Math.round(noDisc.listingPrice * 0.9 * 100 + 1e-9) / 100);
+  assert.ok(withDisc.achievedNet < noDisc.achievedNet, 'Post-discount net settlement must decrease');
+  const u0 = engine.evaluateScenario({ salePrice: noDisc.salePrice, costUsd: 7, commissionPct: 16, fixedFeeUsd: 0, sellerShippingUsd: 0 });
+  const u1 = engine.evaluateScenario({ salePrice: withDisc.salePrice, costUsd: 7, commissionPct: 16, fixedFeeUsd: 0, sellerShippingUsd: 0 });
+  assert.ok(u1.preAdProfit < u0.preAdProfit, 'Actual unit profit must drop when product campaign discount is applied');
+});

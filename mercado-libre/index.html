@@ -1522,9 +1522,45 @@ const MeliCalcEngine = (function () {
     const net = opts.netProceeds;
     const commPct = opts.commissionPct;
     const discountPct = opts.discountPct ?? 0;
+    const discountMode = opts.discountMode || 'pad_listing';
     const retained = Number.isFinite(commPct) ? 1 - commPct / 100 : 0;
     const factor = 1 - discountPct / 100;
     if (!(net > 0) || !(retained > 0) || !(factor > 0)) return null;
+
+    if (discountMode === 'product_discount' && discountPct > 0) {
+      const base = reverseNetToListingPrice({ ...opts, discountPct: 0, discountMode: 'pad_listing' });
+      if (!base) return null;
+      const localRate = opts.localRate;
+      const miscUsd = opts.miscUsd ?? 0;
+      const useOfficialFee = Boolean(opts.useOfficialFee && opts.feeThresholdLocal > 0 && opts.feeAmountLocal > 0 && localRate > 0);
+      const feeGateCent = useOfficialFee ? Math.floor((opts.feeThresholdLocal / localRate) * 100 + 1e-8) + 1 : null;
+      const usePairedFreight = Boolean(opts.usePairedFreight && opts.freightGateLocal > 0 && localRate > 0 && Number.isFinite(opts.lowFreightUsd) && Number.isFinite(opts.highFreightUsd));
+      const shipGateLowCent = usePairedFreight ? Math.ceil((opts.freightGateLocal / localRate) * 100 - 1e-8) : null;
+      const shipGateHighCent = usePairedFreight ? Math.floor((opts.freightGateLocal / localRate) * 100 + 1e-8) + 1 : null;
+      const salePrice = r2(base.listingPrice * factor);
+      if (!(salePrice > 0)) return null;
+      const saleCent = Math.round(salePrice * 100);
+      const fixedFeeUsd = useOfficialFee ? (saleCent < feeGateCent ? opts.feeAmountLocal / localRate : 0) : (opts.manualFixedUsd ?? 0);
+      const shippingUsd = usePairedFreight
+        ? (saleCent < shipGateLowCent ? opts.lowFreightUsd : saleCent >= shipGateHighCent ? opts.highFreightUsd : Math.max(opts.lowFreightUsd, opts.highFreightUsd))
+        : (Number.isFinite(opts.flatFreightUsd) ? opts.flatFreightUsd : base.shippingUsd);
+      const commissionUsd = salePrice * commPct / 100;
+      const achievedNet = salePrice - commissionUsd - fixedFeeUsd - shippingUsd - miscUsd;
+      return {
+        netProceeds: net,
+        salePrice,
+        listingPrice: base.listingPrice,
+        commissionUsd,
+        fixedFeeUsd,
+        shippingUsd,
+        miscUsd,
+        achievedNet,
+        localSalePrice: localRate > 0 ? salePrice * localRate : null,
+        localListingPrice: localRate > 0 ? base.listingPrice * localRate : null,
+        hitHighFreight: usePairedFreight ? saleCent >= shipGateLowCent : false,
+        hitLowFixedFee: useOfficialFee ? saleCent < feeGateCent : fixedFeeUsd > 0
+      };
+    }
 
     const localRate = opts.localRate;
     const minUsd = opts.minUsd ?? 0;
@@ -3369,6 +3405,7 @@ function update() {
       netProceeds:activeNetTarget,
       commissionPct:rawCommission,
       discountPct:number('discount')??0,
+      discountMode:'product_discount',
       localRate:local,
       minUsd:publishedMin??0,
       useOfficialFee:rawUseTiers&&rule.fee!=null&&rule.threshold!=null,
@@ -3550,6 +3587,7 @@ function update() {
       activeReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
         (netReturnLossPerReturn == null ? null : netReturnLossPerReturn * returnRatePct / 100);
       text('returnLossOut', usd(activeReturnLoss));
+      text('salesLabel', revDiscUsd > 0.005 ? '活动后折后成交价' : '前台成交价');
       text('sales',usd(netReverse.salePrice));
       text('discountRateOut',revDiscPct.toFixed(2).replace(/\.?0+$/,'')+'%');
       text('discountAmount',usd(revDiscUsd));
@@ -3557,7 +3595,7 @@ function update() {
       text('fixedOut',usd(netReverse.fixedFeeUsd));
       text('shippingOutLabel','卖家实付尾程运费（senders.cost / shipping_cost，计入卖家成本）');
       text('shippingOut',usd(netReverse.shippingUsd)+freightSourceNote);
-      text('targetLabel', revDiscUsd > 0.005 ? ('自动倒推活动前标价（活动折扣 ' + revDiscPct + '%，卖家承担 ' + usd(revDiscUsd) + '，折后成交 ' + usd(netReverse.salePrice) + '）') : ('自动倒推前台售价（按到账额 ' + usd(netReverse.netProceeds) + '）'));
+      text('targetLabel', revDiscUsd > 0.005 ? ('日常前台标价（' + revDiscPct + '% 商品折扣后成交 ' + usd(netReverse.salePrice) + '，实收净结算 ' + usd(netReverse.achievedNet) + '）') : ('自动倒推前台售价（按到账额 ' + usd(netReverse.netProceeds) + '）'));
       text('target', usd(netReverse.listingPrice));
       text('targetLocalLabel', '倒推前台价折合当地币');
       text('targetLocal', netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '—');
@@ -4287,7 +4325,7 @@ function computeMultiSiteComparison() {
       }
     } else if (isNet && netTarget > 0) {
       const rev=MeliCalcEngine.reverseNetToListingPrice({
-        netProceeds:netTarget,commissionPct:commPct,discountPct,localRate,
+        netProceeds:netTarget,commissionPct:commPct,discountPct,discountMode:'product_discount',localRate,
         minUsd:rule.directMin??0,useOfficialFee:rule.fee!=null&&rule.threshold!=null,
         feeThresholdLocal:rule.threshold,feeAmountLocal:rule.fee,manualFixedUsd:0,
         usePairedFreight:false,freightGateLocal:null,lowFreightUsd:null,highFreightUsd:null,
@@ -4511,7 +4549,7 @@ function runBatchSkuPricing() {
       if(platformShippingUsd==null){out.push({sku,billWeight,volumetricGrams,weightBasis,commPct,error:'净结算倒推在卖家承担运费时必须提供平台实际 shipping_cost（第 10 列或主页面费用明细）'});continue;}
       if(!Number.isFinite(platformShippingUsd)||platformShippingUsd<0){out.push({sku,billWeight,volumetricGrams,weightBasis,commPct,error:'平台 shipping_cost 必须为非负金额'});continue;}
       const rev=MeliCalcEngine.reverseNetToListingPrice({
-        netProceeds,commissionPct:commPct,discountPct,localRate,
+        netProceeds,commissionPct:commPct,discountPct,discountMode:'product_discount',localRate,
         minUsd:rule.directMin??0,useOfficialFee,
         feeThresholdLocal:rule.threshold,feeAmountLocal:rule.fee,
         manualFixedUsd:number('fixed')??0,usePairedFreight:false,
