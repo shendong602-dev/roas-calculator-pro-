@@ -509,7 +509,18 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 </div>
 <p id="weightResult" class="small" aria-live="polite">根据打包实重、长宽高或平台 billable_weight 计算计费重量，用于买家运费重量档匹配。</p>
 <div class="grid" style="margin-top:10px"><label class="full-width" id="quickTailFreightField">平台/买家尾程运费 · USD（留空按实重自动匹配五国菜鸟公开费表，手填优先）<input id="quickTailFreightUsd" type="number" min="0" step="any" placeholder="留空按重量自动查五国菜鸟公开费表；有实际运费可直接手填覆盖"></label></div>
-<p id="cainiaoTierSummary" class="small" aria-live="polite"></p>
+<p id="cainiaoTierSummary" class="small" aria-live="polite" hidden></p>
+<div class="weight-tier-box" id="weightTierBox">
+  <div class="weight-tier-head">
+    <strong id="weightTierTitle">输入打包实重（g）或长宽高（cm），实时显示三档运费对照（上一档 / 当前档 / 下一档）</strong>
+    <div class="weight-tier-pills" id="weightTierPills"></div>
+  </div>
+  <p class="small" id="weightTierDesc" style="margin:0">填实重或三边后自动按美客多公式（长×宽×高÷5000）比较实重与体积重取大，展示相邻三档运费与减重省钱空间。</p>
+  <table class="tier-table-mini" id="weightTierTable" hidden>
+    <thead><tr><th>重量档位（上限）</th><th>低价档运费 (USD)</th><th>高价档运费 (USD)</th><th>档位说明</th></tr></thead>
+    <tbody id="weightTierBody"></tbody>
+  </table>
+</div>
 
 
   
@@ -2755,15 +2766,101 @@ function lookupCainiaoAutoFreight(site) {
   const ruleVal = $('weightRule')?.value || 'mx';
   const div = ruleVal === 'mx' ? 5000 : ruleVal === 'custom' ? number('divisor') : null;
   const volGrams = hasSides && div > 0 ? sides.reduce((a,b) => a*b, 1) / div * 1000 : null;
-  let w = null;
-  if (bill != null && bill >= 50) w = bill;
-  else if (actual != null && actual >= 50 && volGrams != null) w = Math.max(actual, volGrams);
-  else if (actual != null && actual >= 50) w = actual;
+  let w = null, weightBasis = '';
+  if (bill != null && bill >= 50) { w = bill; weightBasis = '平台计费重'; }
+  else if (actual != null && actual >= 50 && volGrams != null) {
+    w = Math.max(actual, volGrams);
+    weightBasis = volGrams > actual ? '体积重取大（÷' + div + '）' : '打包实重取大';
+  }
+  else if (actual != null && actual >= 50) { w = actual; weightBasis = '打包实重'; }
+  else if (volGrams != null && volGrams >= 50) { w = volGrams; weightBasis = '体积重（÷' + div + '）'; }
   if (!(w > 0)) return null;
   const idx = card.rows.findIndex(r => r[0] === null || w <= r[0] + 1e-8);
   if (idx < 0) return null;
   const row = card.rows[idx];
-  return { gate: card.gate, id: card.id, upper: row[0], weight: w, low: row[1], high: row[2], prev: idx > 0 ? card.rows[idx - 1] : null, next: card.rows[idx + 1] || null };
+  return {
+    gate: card.gate, id: card.id, upper: row[0], weight: w,
+    actualGrams: actual, volGrams, weightBasis,
+    low: row[1], high: row[2],
+    prev: idx > 0 ? card.rows[idx - 1] : null,
+    next: card.rows[idx + 1] || null
+  };
+}
+
+function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
+  const pills = $('weightTierPills');
+  const tbody = $('weightTierBody');
+  const tbl = $('weightTierTable');
+  if (!pills || !tbody || !tbl) return;
+  if (!info) {
+    text('weightTierTitle', '输入打包实重（g）或长宽高（cm），实时显示三档运费对照');
+    pills.replaceChildren();
+    text('weightTierDesc', quickTailFreight != null
+      ? '当前已使用首页手填尾程运费 ' + usd(quickTailFreight) + '；填入实重或长宽高可同时查看相邻三档参考。'
+      : '填实重（≥50g）或完整长宽高（每边≥3cm），自动比较实重与体积重（长×宽×高÷5000）取大并列出上一档 / 当前档 / 下一档。');
+    tbl.hidden = true;
+    return;
+  }
+  const upperLabel = info.upper == null ? '15,000+ g' : '≤ ' + info.upper.toLocaleString() + ' g';
+  text('weightTierTitle', rule.name + '站命中 ' + upperLabel + ' 档 · ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g');
+  const pillData = [
+    { text: '计费重 ' + Number(info.weight.toFixed(1)) + ' g', active: true },
+    { text: '低价档 (<' + info.gate.toLocaleString() + ' ' + rule.currency + '): ' + usd(info.low), active: true },
+    { text: '高价档: ' + usd(info.high), active: true }
+  ];
+  if (info.actualGrams != null && info.actualGrams > 0) pillData.push({ text: '实重 ' + Number(info.actualGrams.toFixed(1)) + ' g', active: false });
+  if (info.volGrams != null && info.volGrams > 0) pillData.push({ text: '体积重 ' + Number(info.volGrams.toFixed(1)) + ' g', active: false });
+  if (info.next && info.upper != null) pillData.push({ text: '距下一档余量 ' + Math.max(0, Number((info.upper - info.weight).toFixed(1))) + ' g', active: false });
+  pills.replaceChildren(...pillData.map(item => {
+    const sp = document.createElement('span');
+    sp.className = 'tier-pill' + (item.active ? ' active' : '');
+    sp.textContent = item.text;
+    return sp;
+  }));
+  text('weightTierDesc', quickTailFreight != null
+    ? '当前已优先使用首页手填运费 ' + usd(quickTailFreight) + '（清空手填框即自动套用下方菜鸟档位）。'
+    : '已按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 自动套用' + rule.name + '菜鸟公开费表；下方对比上一档、当前档与下一档。');
+
+  const rows = [];
+  if (info.prev) {
+    const trimG = Math.max(0, Number((info.weight - info.prev[0]).toFixed(1)));
+    const saveMax = Math.max(info.low - info.prev[1], info.high - info.prev[2]);
+    rows.push({
+      upper: '≤ ' + info.prev[0].toLocaleString() + ' g',
+      low: usd(info.prev[1]),
+      high: usd(info.prev[2]),
+      tag: '上一档（减重 ' + trimG + ' g 最多省 ' + usd(Math.max(0, saveMax)) + '）',
+      hit: false
+    });
+  }
+  rows.push({
+    upper: upperLabel,
+    low: usd(info.low),
+    high: usd(info.high),
+    tag: '★ 当前命中（' + info.weightBasis + '）',
+    hit: true
+  });
+  if (info.next) {
+    const remG = info.upper != null ? Math.max(0, Number((info.upper - info.weight).toFixed(1))) : 0;
+    rows.push({
+      upper: info.next[0] == null ? '> 15,000 g' : '≤ ' + info.next[0].toLocaleString() + ' g',
+      low: usd(info.next[1]),
+      high: usd(info.next[2]),
+      tag: '下一档（再重 ' + remG + ' g 会跳此档）',
+      hit: false
+    });
+  }
+  tbody.replaceChildren(...rows.map(r => {
+    const tr = document.createElement('tr');
+    if (r.hit) tr.className = 'is-hit';
+    [r.upper, r.low, r.high, r.tag].forEach(val => {
+      const td = document.createElement('td');
+      td.textContent = val;
+      tr.append(td);
+    });
+    return tr;
+  }));
+  tbl.hidden = false;
 }
 
 function update() {
@@ -3031,13 +3128,7 @@ function update() {
   const reverseCommissionPct = rawCommission;
   const quickTailFreight = number('quickTailFreightUsd');
   const cainiaoAuto = !fullyManaged ? lookupCainiaoAutoFreight(site) : null;
-  if (cainiaoAuto && quickTailFreight == null) {
-    text('cainiaoTierSummary', '已自动匹配 ' + rule.name + ' 菜鸟公开费表（≤' + (cainiaoAuto.upper == null ? '15,000+' : cainiaoAuto.upper.toLocaleString()) + ' g 档）：低价档 ' + usd(cainiaoAuto.low) + ' / 高价档 ' + usd(cainiaoAuto.high) + '（门槛 ' + cainiaoAuto.gate.toLocaleString() + ' ' + rule.currency + '）。');
-  } else if (quickTailFreight != null) {
-    text('cainiaoTierSummary', '当前已使用首页手填尾程运费 ' + usd(quickTailFreight) + '（清空此框可恢复按重量自动匹配菜鸟表）。');
-  } else {
-    text('cainiaoTierSummary', '');
-  }
+  renderCainiaoThreeTierBox(rule, cainiaoAuto, quickTailFreight);
   const netReverseFreightResolution = MeliCalcEngine.resolvePlatformTailFreight({
     platformShippingUsd: quickTailFreight != null ? quickTailFreight : importedPlatformShipping,
     manualShippingUsd: inDollars(number('shipping')),
