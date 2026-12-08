@@ -1,8 +1,11 @@
-// Official Mercado Libre 5-country category commission adapter using OAuth client_credentials.
+// Official Mercado Libre 5-country API adapter using OAuth client_credentials:
+// 1) action=rates -> Official Mercado Libre USD -> MXN/BRL/CLP/COP/ARS exchange rates
+// 2) default      -> Official category commission (%), live fixed_fee, and /categories/{id} rules
 // Reads MELI_CLIENT_ID and MELI_CLIENT_SECRET strictly from Supabase Edge Function secrets.
-// Only queries public domain discovery and /sites/{site}/listing_prices (never reads seller items).
+// Never reads seller items or private store orders.
 const webOrigin = "https://shendong602-dev.github.io";
 const publicSites = new Set(["MLM", "MLB", "MLC", "MCO", "MLA"]);
+const latamCurrencies = ["MXN", "BRL", "CLP", "COP", "ARS"] as const;
 const probePrices: Record<string, number> = {
   MLM: 500,
   MLB: 100,
@@ -20,13 +23,29 @@ const headers = {
 
 type Quote = {
   rate: number | null;
+  fixed_fee?: number | null;
+  currency_id?: string | null;
   source: string;
   category_id?: string | null;
   domain_id?: string | null;
+  category_name?: string | null;
+  category_path?: string | null;
+  min_price?: number | null;
+  shipping_modes?: string[] | null;
   error?: string;
 };
 
+type RatesPayload = {
+  result: "success" | "error";
+  base_code: "USD";
+  source: string;
+  rates: Record<string, number>;
+  updated_at: string;
+  valid_until?: string | null;
+};
+
 const cache = new Map<string, { until: number; quote: Quote }>();
+let ratesCache: { until: number; payload: RatesPayload } | null = null;
 let tokenCache: { token: string; until: number } | null = null;
 
 const reply = (payload: unknown, status = 200) =>
@@ -64,6 +83,48 @@ async function getAccessToken(): Promise<string | null> {
   return token;
 }
 
+async function fetchOfficialRates(token: string): Promise<RatesPayload> {
+  if (ratesCache && ratesCache.until > Date.now()) return ratesCache.payload;
+  const rates: Record<string, number> = {};
+  let validUntil: string | null = null;
+  await Promise.all(
+    latamCurrencies.map(async (code) => {
+      try {
+        const res = await fetch(
+          `https://api.mercadolibre.com/currency_conversions/search?from=USD&to=${code}`,
+          {
+            headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+            signal: AbortSignal.timeout(6000),
+          },
+        );
+        if (!res.ok) return;
+        const d = await res.json();
+        const r = Number(d?.ratio ?? d?.rate);
+        if (Number.isFinite(r) && r > 0) {
+          rates[code] = r;
+          if (!validUntil && typeof d?.valid_until === "string") validUntil = d.valid_until;
+        }
+      } catch {
+        // skip failed currency
+      }
+    }),
+  );
+  const ok = Object.keys(rates).length > 0;
+  const payload: RatesPayload = {
+    result: ok ? "success" : "error",
+    base_code: "USD",
+    source: "https://api.mercadolibre.com/currency_conversions/search",
+    rates,
+    updated_at: new Date().toISOString(),
+    valid_until: validUntil,
+  };
+  ratesCache = {
+    until: Date.now() + (ok ? 7200000 : 300000),
+    payload,
+  };
+  return payload;
+}
+
 async function resolveLocalCategory(
   site: string,
   cbtDomain: string,
@@ -92,10 +153,27 @@ Deno.serve(async (req) => {
   if (req.method !== "GET") return reply({ error: "method" }, 405);
 
   const args = new URL(req.url).searchParams;
+  const action = args.get("action") ?? "category";
+
+  // 1) Official Mercado Libre 5-country exchange rates
+  if (action === "rates") {
+    try {
+      const token = await getAccessToken();
+      if (!token) return reply({ result: "error", error: "oauth_not_configured" }, 503);
+      const payload = await fetchOfficialRates(token);
+      return reply(payload, payload.result === "success" ? 200 : 502);
+    } catch {
+      return reply({ result: "error", error: "upstream_failed" }, 502);
+    }
+  }
+
+  // 2) Category commission + live fixed_fee + category rules (/categories/{id})
   const site = args.get("site") ?? "";
   const id = args.get("id") ?? "";
   const domain = args.get("domain") ?? "";
   const plan = args.get("plan") ?? "";
+  const priceArg = Number(args.get("price"));
+  const customPrice = Number.isFinite(priceArg) && priceArg > 0 ? Math.round(priceArg * 100) / 100 : null;
 
   if (
     !publicSites.has(site) ||
@@ -107,7 +185,8 @@ Deno.serve(async (req) => {
     return reply({ error: "parameters" }, 400);
   }
 
-  const key = [site, id, domain, plan].join("|");
+  const priceForQuery = customPrice ?? (probePrices[site] ?? 100);
+  const key = [site, id, domain, plan, customPrice ?? "probe"].join("|");
   const entry = cache.get(key);
   if (entry && entry.until > Date.now()) return reply(entry.quote);
 
@@ -121,27 +200,59 @@ Deno.serve(async (req) => {
     } else {
       const localCat = await resolveLocalCategory(site, domain, token);
       if (localCat) {
-        const price = probePrices[site] ?? 100;
+        const authH = { Authorization: `Bearer ${token}`, Accept: "application/json" };
         const priceUrl =
-          `https://api.mercadolibre.com/sites/${site}/listing_prices?price=${price}&category_id=${encodeURIComponent(localCat.categoryId)}`;
-        const res = await fetch(priceUrl, {
-          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-          signal: AbortSignal.timeout(6000),
-        });
-        if (res.ok) {
-          const items = await res.json();
+          `https://api.mercadolibre.com/sites/${site}/listing_prices?price=${priceForQuery}&category_id=${encodeURIComponent(localCat.categoryId)}`;
+        const catUrl = `https://api.mercadolibre.com/categories/${encodeURIComponent(localCat.categoryId)}`;
+
+        const [priceRes, catRes] = await Promise.all([
+          fetch(priceUrl, { headers: authH, signal: AbortSignal.timeout(6000) }),
+          fetch(catUrl, { headers: authH, signal: AbortSignal.timeout(6000) }).catch(() => null),
+        ]);
+
+        let categoryName: string | null = null;
+        let categoryPath: string | null = null;
+        let minPrice: number | null = null;
+        let shippingModes: string[] | null = null;
+        if (catRes && catRes.ok) {
+          try {
+            const catData = await catRes.json();
+            categoryName = typeof catData?.name === "string" ? catData.name : null;
+            if (Array.isArray(catData?.path_from_root)) {
+              categoryPath = catData.path_from_root.map((n: { name?: string }) => n?.name).filter(Boolean).join(" › ");
+            }
+            const mp = Number(catData?.settings?.minimum_price);
+            if (Number.isFinite(mp) && mp > 0) minPrice = mp;
+            if (Array.isArray(catData?.settings?.shipping_modes)) {
+              shippingModes = catData.settings.shipping_modes.map(String);
+            }
+          } catch {
+            // optional metadata
+          }
+        }
+
+        if (priceRes.ok) {
+          const items = await priceRes.json();
           const listingType = plan === "premium" ? "gold_pro" : "gold_special";
           const hit = Array.isArray(items)
             ? items.find((x) => x?.listing_type_id === listingType)
             : null;
-          const raw = hit?.sale_fee_details?.percentage_fee;
-          const parsed = typeof raw === "number" ? raw : Number(raw);
-          if (Number.isFinite(parsed) && parsed >= 0 && parsed < 100) {
+          const rawPct = hit?.sale_fee_details?.percentage_fee;
+          const parsedPct = typeof rawPct === "number" ? rawPct : Number(rawPct);
+          const rawFixed = hit?.sale_fee_details?.fixed_fee;
+          const parsedFixed = typeof rawFixed === "number" ? rawFixed : Number(rawFixed);
+          if (Number.isFinite(parsedPct) && parsedPct >= 0 && parsedPct < 100) {
             quote = {
-              rate: parsed,
+              rate: parsedPct,
+              fixed_fee: Number.isFinite(parsedFixed) && parsedFixed >= 0 ? parsedFixed : 0,
+              currency_id: typeof hit?.currency_id === "string" ? hit.currency_id : null,
               source,
               category_id: localCat.categoryId,
               domain_id: localCat.domainId,
+              category_name: categoryName,
+              category_path: categoryPath,
+              min_price: minPrice,
+              shipping_modes: shippingModes,
             };
           }
         }

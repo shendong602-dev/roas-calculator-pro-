@@ -1934,16 +1934,54 @@ function applyRates(force = false) {
   }
   update();
 }
+let meliOfficialRatesLoaded = 0;
+async function refreshMeliOfficialRates(force = false) {
+  if (!hostedRates) return;
+  if (!force && meliOfficialRatesLoaded && Date.now() - meliOfficialRatesLoaded < 1800000) return;
+  try {
+    const res = await fetch('https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/meli-category-fees?action=rates', {
+      headers: { Authorization: 'Bearer ' + ratesAnon },
+      signal: AbortSignal.timeout(7000)
+    });
+    if (!res.ok) return;
+    const payload = await res.json();
+    if (payload?.result === 'success' && payload.rates && typeof payload.rates === 'object') {
+      const merged = { ...(fxData?.rates || fallbackFxData.rates) };
+      let updated = false;
+      for (const code of ['MXN','BRL','CLP','COP','ARS']) {
+        const v = Number(payload.rates[code]);
+        if (Number.isFinite(v) && v > 0) { merged[code] = v; updated = true; }
+      }
+      if (updated) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        fxData = {
+          ...(fxData || fallbackFxData),
+          rates: merged,
+          time_last_update_unix: nowSec,
+          time_next_update_unix: nowSec + 7200,
+          _fallback: false,
+          _meliOfficial: true
+        };
+        meliOfficialRatesLoaded = Date.now();
+        applyRates(force);
+      }
+    }
+  } catch {}
+}
 function showRateStatus() {
   if (!fxData) return;
   const stale = Date.now() >= fxData.time_next_update_unix * 1000;
   const edited = ['fx','local'].some(id => $(id).value && $(id).value !== autoRate[id]);
-  text('fxStatus',(fxData._fallback ? '内置最新参考汇率（联网后自动刷新） · ' : stale ? '缓存参考汇率 · ' : rateSource === 'account' ? '账户 API 参考汇率 · ' : '实时市场参考汇率 · ') +
+  const prefix = fxData._meliOfficial
+    ? '美客多官方五国平台汇率（人民币按市场汇率） · '
+    : (fxData._fallback ? '内置最新参考汇率（联网后自动刷新） · ' : stale ? '缓存参考汇率 · ' : rateSource === 'account' ? '账户 API 参考汇率 · ' : '实时市场参考汇率 · ');
+  text('fxStatus', prefix +
     rateTime.format(fxData.time_last_update_unix * 1000) + '（北京时间）' +
     (edited ? '。正在使用部分手填汇率。' : '。可手填平台结算汇率。'));
 }
 async function refreshRates(force = false, reconnect = false) {
   if (fxData && !reconnect) applyRates(force);
+  refreshMeliOfficialRates(force);
   if (fxRequest) return;
   const checkHosted = hostedRates && !fxKey &&
     (!checkedHostedRates || (rateSource === 'account' ?
@@ -2311,7 +2349,13 @@ function categoryInfo(){
 function showCategory(){
   hide('ftiBar', mode !== 'fti');
   const selected=$('catPick').value, rootVal=$('catRootFilter')?.value||'', found=categoryInfo();
-  text('catStatus',found?$('catPlan').value+' · 平台佣金 '+found.rate+'% · '+found.label+'。已自动带入本次测算。':
+  const liveMeta = officialCatCache.get(catKey());
+  const metaParts = [];
+  if (liveMeta?.category_path) metaParts.push('官网路径：' + liveMeta.category_path);
+  if (Number.isFinite(liveMeta?.fixed_fee) && liveMeta.fixed_fee > 0) metaParts.push('实时低价单件费 ' + liveMeta.fixed_fee + ' ' + (liveMeta.currency_id || rules[$('site').value]?.currency || ''));
+  if (Number.isFinite(liveMeta?.min_price) && liveMeta.min_price > 0) metaParts.push('类目最低价 ' + liveMeta.min_price + ' ' + (liveMeta.currency_id || rules[$('site').value]?.currency || ''));
+  const metaSuffix = metaParts.length ? '（' + metaParts.join(' · ') + '）' : '';
+  text('catStatus',found?$('catPlan').value+' · 平台佣金 '+found.rate+'% · '+found.label+metaSuffix+'。已自动带入本次测算。':
     (selected||rootVal)?(catBusy===catKey()?'正在查询该站点的官网公开扣点…':'暂未匹配到该细类费率，可手动输入并记住后台扣点。'):'选择官方大类、搜索关键词或点击「官网智能预测类目」，选完自动显示对应店铺与站点的平台佣金。');
   $('catSave').disabled=!selected||number('catOverride')==null;
   $('catForget').disabled=!selected||!Object.hasOwn(catLibrary,catKey());
@@ -2330,8 +2374,24 @@ async function requestCategory(){
     const path='https://global-selling.mercadolibre.com/landing/api/categories/price/'+encodeURIComponent(id)+'/'+encodeURIComponent(data[1])+'?sites='+siteId;
     if(hostedRates){
       const params=new URLSearchParams({site:siteId,id,domain:data[1],plan});
+      const curUsd = number('price');
+      const curLocalRate = number('local');
+      if (curUsd > 0 && curLocalRate > 0) params.set('price', (curUsd * curLocalRate).toFixed(2));
       const reply=await fetch('https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/meli-category-fees?'+params,{headers:{Authorization:'Bearer '+ratesAnon},signal:AbortSignal.timeout(9000)});
-      if(reply.ok){const quote=await reply.json();if(Number.isFinite(quote.rate)&&quote.rate>=0&&quote.rate<100)officialCatCache.set(k,{rate:quote.rate,label:'官网当前细类费率'});}
+      if(reply.ok){
+        const quote=await reply.json();
+        if(Number.isFinite(quote.rate)&&quote.rate>=0&&quote.rate<100){
+          officialCatCache.set(k,{
+            rate:quote.rate,
+            fixed_fee:Number.isFinite(quote.fixed_fee)?quote.fixed_fee:null,
+            currency_id:quote.currency_id||null,
+            category_id:quote.category_id||null,
+            category_path:quote.category_path||null,
+            min_price:Number.isFinite(quote.min_price)?quote.min_price:null,
+            label:'官网当前细类费率'
+          });
+        }
+      }
       return;
     }
     const res=await fetch(path,{credentials:'omit',signal:AbortSignal.timeout(4500)});
