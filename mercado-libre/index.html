@@ -2649,6 +2649,7 @@ function update() {
   $('bridgeSiteQuick').value=$('site').value;
   hide('importDetail',mode==='full'||((mode==='standard'||mode==='fti')&&$('fulfillment').value!=='direct'));
   syncFreightCard();
+  syncBuyerShippingCard();
   const fullyManaged = mode === 'full';
   const site = $('site').value;
   const rule = rules[site];
@@ -2821,9 +2822,13 @@ function update() {
   const actualFixed = feeAtPrice(listPrice,sales);
   const shipping = freightAt(listPrice == null ? null : Math.round(listPrice * 100));
   const buyerShippingInput = optNumber('buyerShippingPaid', null);
+  const buyerShippingCurrency = $('buyerShippingCurrency')?.value || 'USD';
+  const buyerShippingRate = buyerShippingCurrency === 'USD' ? 1 :
+    buyerShippingCurrency === 'CNY' ? fx :
+    (fxData?.rates?.[buyerShippingCurrency] ?? fallbackFxData.rates[buyerShippingCurrency]);
   const buyerShippingUsd = buyerShippingInput == null ? null :
-    (useLocal ? (local > 0 ? buyerShippingInput / local : null) :
-      useCny ? (fx > 0 ? buyerShippingInput / fx : null) : buyerShippingInput);
+    (buyerShippingCurrency === 'USD' ? buyerShippingInput :
+      buyerShippingRate > 0 ? buyerShippingInput / buyerShippingRate : null);
   const returnRateInput = $('returnRatePct').value.trim();
   const returnRatePct = returnRateInput === '' ? 0 : number('returnRatePct');
   const returnLossInput = $('returnLossPerReturn').value.trim();
@@ -2857,7 +2862,7 @@ function update() {
   text('breakEvenLabel',full ? '保本净结算额' : '保本标价');
   text('breakEven',usd(breakEven));
   text('mainShipping',usd(shipping));
-  text('buyerShippingOut', buyerShippingInput == null ? '未填写' : (buyerShippingUsd == null ? '汇率无效' : usd(buyerShippingUsd) + (qcode ? '（' + buyerShippingInput.toFixed(2) + ' ' + qcode + '）' : '')));
+  text('buyerShippingOut', buyerShippingInput == null ? '未填写' : (buyerShippingUsd == null ? '汇率无效' : usd(buyerShippingUsd) + '（' + buyerShippingInput.toFixed(2) + ' ' + buyerShippingCurrency + '）'));
   text('targetLocalLabel',full ? '建议净收益折合当地币' : '建议标价折合当地币');
   text('targetLocal',asLocal(target != null && local ? target * local : null,rule.currency));
   hide('targetGuide',target == null);
@@ -2888,8 +2893,8 @@ function update() {
     ? usd(Math.max(0,displayListingForDiscount-displaySaleForDiscount)) : '—');
   text('fixedOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.fixedFeeUsd : actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
   text('commissionOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.commissionUsd : (sales == null || commission == null ? null : sales * commission / 100)));
-  text('mainShippingLabel', fullyManaged ? '平台履约配送' : (buyerPaysShipping ? '买家支付给美客多的运费' : '卖家承担物流'));
-  text('mainShipping', fullyManaged ? '美客多管理，不重复扣除' : usd(shipping));
+  text('mainShippingLabel', fullyManaged ? '平台履约配送' : '卖家实付尾程');
+  text('mainShipping', fullyManaged ? '美客多管理，不重复扣除' : (buyerPaysShipping ? '$0.00（买家支付给美客多，不计入卖家成本）' : usd(shipping)));
   text('buyerShippingLabel', '买家支付给美客多的运费（单独显示，不作为卖家收入）');
   text('shippingOutLabel', fullyManaged ? '平台履约物流' : (isNetReverseMode ? '平台费用明细 shipping_cost' : (buyerPaysShipping ? '卖家承担尾程运费' : '卖家承担物流')));
   text('shippingOut', fullyManaged ? '由美客多负责，不从 global_net_proceeds 重复扣除' : (isNetReverseMode ? (netReverse?usd(netReverse.shippingUsd):'待填写平台 shipping_cost') : (buyerPaysShipping ? '$0.00（平台配送费用未计入卖家尾程）' : usd(shipping))));
