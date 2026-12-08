@@ -771,9 +771,16 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <div class="official-fee-item"><span>菜鸟官方运费</span><strong id="officialFeeShipping">—</strong><small id="officialFeeShippingMeta">等待重量档位</small></div>
     <div class="official-fee-item"><span>商品销售佣金</span><strong id="officialFeeCommission">—</strong><small id="officialFeeCommissionMeta">等待佣金来源</small></div>
     <div class="official-fee-item"><span>平台计费重量</span><strong id="officialFeeWeight">—</strong><small id="officialFeeWeightMeta">填写包装实重和尺寸</small></div>
-    <div class="official-fee-item"><span>运费售价档</span><strong id="officialFeeFreightBand">—</strong><small id="officialFeeFreightBandMeta">等待倒推售价</small></div>
+    <div class="official-fee-item"><span>运费售价档 / API 来源</span><strong id="officialFeeFreightBand">—</strong><small id="officialFeeFreightBandMeta">等待倒推售价</small></div>
     <div class="official-fee-item"><span>固定单件费用</span><strong id="officialFeeFixed">—</strong><small id="officialFeeFixedMeta">按站点规则核算</small></div>
-    <div class="official-fee-item"><span>平台费用合计</span><strong id="officialFeeTotal">—</strong><small id="officialFeeTotalMeta">佣金 + 运费 + 固定费</small></div>
+    <div class="official-fee-item"><span>倒推前台标价</span><strong id="officialFeeListingPrice">—</strong><small id="officialFeeListingPriceMeta">含活动前标价</small></div>
+    <div class="official-fee-item"><span>活动折后成交价</span><strong id="officialFeeSalePrice">—</strong><small id="officialFeeSalePriceMeta">标价扣除卖家活动折扣</small></div>
+    <div class="official-fee-item"><span>卖家承担活动折扣</span><strong id="officialFeeDiscount">—</strong><small id="officialFeeDiscountMeta">活动前标价 − 折后成交价</small></div>
+    <div class="official-fee-item"><span>目标 Net Proceeds</span><strong id="officialFeeNetProceeds">—</strong><small id="officialFeeNetProceedsMeta">目标卖家净结算额</small></div>
+    <div class="official-fee-item"><span>佣金金额</span><strong id="officialFeeCommissionAmount">—</strong><small id="officialFeeCommissionAmountMeta">折后成交价 × 佣金率</small></div>
+    <div class="official-fee-item"><span>其他平台费用</span><strong id="officialFeeMisc">—</strong><small id="officialFeeMiscMeta">不含已单列佣金和运费</small></div>
+    <div class="official-fee-item"><span>平台费用总额</span><strong id="officialFeeTotal">—</strong><small id="officialFeeTotalMeta">佣金 + 运费 + 固定费 + 其他费用</small></div>
+    <div class="official-fee-item"><span>预计到账净额</span><strong id="officialFeeAchievedNet">—</strong><small id="officialFeeAchievedNetMeta">应达到目标 Net Proceeds</small></div>
   </div>
   <div class="official-fee-links">
     <a id="officialFreightSourceLink" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">美客多官方运费表 ↗</a>
@@ -794,13 +801,19 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     </div>
     <label style="display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12px">
       <input id="useMeliApiActual" type="checkbox" style="width:auto">
-      使用该商品官方 API 的实际售价、佣金和运费计算利润与广告（计费重量同步后自动采用 API 返回值）
+      利润与广告复盘使用该商品 API 实际售价、sale_fee、shipping_cost 和其他平台费用
     </label>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:7px;font-size:12px">
+      <input id="useMeliApiReverse" type="checkbox" style="width:auto" disabled>
+      净收益倒推使用该商品 API 实际 sale_fee 有效费率及 Net Proceeds shipping_cost
+    </label>
+    <p class="meli-api-message" id="meliApiReverseHint">同步同站点、有效刊登商品后启用。此模式按当前商品实际费用锚定倒推；若新售价跨越运费门槛，需重新同步核对。</p>
     <div class="meli-api-grid" id="meliApiSnapshot" hidden>
       <div class="meli-api-cell"><span>官方商品售价</span><strong id="meliApiPrice">—</strong><small id="meliApiItemMeta">—</small></div>
       <div class="meli-api-cell"><span>官方 sale_fee</span><strong id="meliApiSaleFee">—</strong><small id="meliApiSaleFeeMeta">—</small></div>
       <div class="meli-api-cell"><span>官方 shipping_cost</span><strong id="meliApiShipping">—</strong><small id="meliApiShippingMeta">—</small></div>
       <div class="meli-api-cell"><span>官方 billable_weight</span><strong id="meliApiWeight">—</strong><small id="meliApiWeightMeta">—</small></div>
+      <div class="meli-api-cell"><span>API 包裹尺寸 / 体积重</span><strong id="meliApiDimensions">—</strong><small id="meliApiDimensionsMeta">等待商品包裹属性或官方尺寸校验</small></div>
       <div class="meli-api-cell"><span>官方 Net Proceeds</span><strong id="meliApiNet">—</strong><small id="meliApiOtherFees">—</small></div>
       <div class="meli-api-cell"><span>估算与实际运费差</span><strong id="meliApiShippingDiff">—</strong><small id="meliApiCommissionDiff">—</small></div>
     </div>
@@ -836,8 +849,9 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <div class="formula-item"><strong>5. 美客多各站点差异化规则（Global Selling 公开口径）</strong>MX：≤299 MXN 收 33 MXN（自发货最低 $3 / Full $4）；BR：CBT Classic 12.5% / Premium 16.5%，≤79 BRL 收 9.6 BRL；CL：≤15,650 CLP 收 1,650 CLP；CO：≤60,000 COP 收 7,200 COP；AR：最低 $13，无统一公开固定费；UY：无统一公开固定费。各站税率默认 0%（避免与平台已代扣税费重复），需卖家自行承担时可在「商品其他费用」填写。</div>
 </div></details>
 <details class="card" id="sources"><summary>官方规则和来源</summary>
-<p class="small">2026-12-05 核对公开规则。账号费用以卖家后台为准。</p>
-<p class="small">中国直发菜鸟按含包装实重与体积重取大；官网计算体积重（kg）为长 × 宽 × 高（cm）÷ 6,000。每条线路同时按重量和刊登价分档。<a href="https://global-selling.mercadolibre.com/help/31800" target="_blank" rel="noopener">六站直发费表</a> · <a href="https://global-selling.mercadolibre.com/help/22213" target="_blank" rel="noopener">官网计费重</a></p><p class="small" id="ruleSummary"></p>
+<p class="small">2026-12-08 核对官方开发者文档与公开费率。实际店铺账单优先于公开参考费表。</p>
+<p class="small">中国大陆直发菜鸟：未刊登商品按各站官方公开重量/售价档估算；包裹体积重（kg）按长 × 宽 × 高（cm）÷ 5,000 换算，并与含包装实重取大。官方刊登包裹校验要求每边至少 3 cm、实重至少 50 g、体积 ÷ 5,000 大于 0.02。已刊登商品优先使用 API 返回的 billable_weight 和实际 shipping_cost。<a href="https://global-selling.mercadolibre.com/help/31800" target="_blank" rel="noopener">各站直发公开费表</a> · <a href="https://global-selling.mercadolibre.com/devsite/manage-questions-answers-global-selling/manage-shipments" target="_blank" rel="noopener">已刊登商品运费 API</a> · <a href="https://global-selling.mercadolibre.com/devsite/zh_cn/fa-bu-xiang-mu" target="_blank" rel="noopener">官方包裹属性与体积校验</a></p>
+<p class="small">注意：/marketplace/items/{ITEM_ID}/shipping_options/cost 返回已刊登商品的实际 shipping_fee 与 billable_weight；商品 net_proceeds.additional_concepts 返回卖家承担的 shipping_cost 与 sale_fee。/sites/{SITE_ID}/shipping_options?zip_code_from=...&zip_code_to=... 是目的国本地邮编到邮编配送报价，不等同于中国大陆至拉美的菜鸟跨境运费，因此不用于替代中国直发费表。</p><p class="small" id="ruleSummary"></p>
 <p class="small">公开跨境费率适用性应与店铺核对。墨西哥、智利、哥伦比亚适用类目费率，巴西公开 Classic 为 12.5%，Premium 为 16.5%。</p>
 <p class="small"><a href="https://mercadolibre.cn/store" target="_blank" rel="noopener">美客多中国入驻指南</a> · <a href="https://global-selling.mercadolibre.com/landing/shipping-solutions" target="_blank" rel="noopener">官方履约方案</a></p>
 <p class="small"><a href="https://global-selling.mercadolibre.com/landing/pricing" target="_blank" rel="noopener">跨境公开费率</a> · <a href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">平台计算器</a> · <a href="https://global-selling.mercadolibre.com/devsite/en_us/manage-shipments" target="_blank" rel="noopener">商品运费与计费重接口</a></p>
@@ -3943,15 +3957,16 @@ $('meliDisconnectBtn')?.addEventListener('click',async()=>{
   try{await meliApiCall('disconnect');}catch{}
   meliSessionToken='';meliApiSnapshot=null;meliAdsSnapshot=null;
   try{localStorage.removeItem('meli-api-session-v1');}catch{}
-  $('useMeliApiActual').checked=false;hide('meliApiSnapshot',true);
+  $('useMeliApiActual').checked=false;$('useMeliApiReverse').checked=false;hide('meliApiSnapshot',true);
   text('meliApiStatus','已断开连接');text('meliAdsApiStatus','等待账户连接');
   meliApiMessage('美客多账户连接已断开。');update();
 });
 $('meliSyncItemBtn')?.addEventListener('click',syncMeliItem);
 $('useMeliApiActual')?.addEventListener('change',()=>update());
+$('useMeliApiReverse')?.addEventListener('change',()=>update());
 $('meliItemId')?.addEventListener('input',()=>{
   if(meliApiSnapshot&&meliApiSnapshot.item?.id!==$('meliItemId').value.trim().toUpperCase()){
-    meliApiSnapshot=null;$('useMeliApiActual').checked=false;hide('meliApiSnapshot',true);update();
+    meliApiSnapshot=null;$('useMeliApiActual').checked=false;$('useMeliApiReverse').checked=false;hide('meliApiSnapshot',true);update();
   }
 });
 $('meliSyncAdsBtn')?.addEventListener('click',syncMeliAds);
