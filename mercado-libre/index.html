@@ -793,7 +793,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <button type="button" id="batchClearBtn">清空</button>
     </div>
   </div>
-  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(选填), 目标值(仅正向模式), 平台净结算额/global_net_proceeds(USD，净结算/全托管必填), 平台 shipping_cost(USD，净结算模式可选)</strong>。批量运费使用共用的东莞交货点重量档；未配置时使用主计算器手填的国内段费用。</p>
+  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(仅正向模式), 目标值(仅正向模式), 平台净结算额/global_net_proceeds(USD，净结算/全托管必填), 平台 shipping_cost(USD，仅净结算倒推必填)</strong>。全托管只需填写第 9 列，不重复扣平台佣金和尾程配送费；第 10 列不填写。批量运费使用共用的东莞交货点重量档；未配置时使用主计算器手填的国内段费用。</p>
   <div class="batch-toolbar">
     <label id="batchPayerField">跨境尾程承担<select id="batchPayer" data-transient><option value="buyer_platform">买家/平台承担（卖家仅付国内送仓）</option><option value="seller_cainiao">卖家另承担平台尾程费用</option></select></label>
     <label>测算站点<select id="batchSite" data-transient><option value="MX">墨西哥 (MX)</option><option value="BR">巴西 (BR)</option><option value="CL">智利 (CL)</option><option value="CO">哥伦比亚 (CO)</option><option value="AR">阿根廷 (AR)</option></select></label>
@@ -816,7 +816,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
           <th>SKU</th>
           <th>计费重(g)</th>
           <th>东莞送仓(CNY)</th>
-          <th>平台尾程(USD)</th>
+          <th>平台尾程/履约</th>
           <th>平台扣点</th>
           <th>建议标价(USD)</th>
           <th>折合当地币</th>
@@ -3932,7 +3932,7 @@ function runBatchSkuPricing() {
     const tr=document.createElement('tr');if(r.error)tr.className='is-err';
     const cells=r.error
       ? [r.sku,r.billWeight?Math.round(r.billWeight):'—',r.firstLegCny!=null?'¥'+Number(r.firstLegCny).toFixed(2):'—','—',r.commPct!=null?r.commPct+'%':'—','—','—','—','—','—',r.error]
-      : [r.sku,Number(r.billWeight.toFixed(1)),'¥'+r.firstLegCny.toFixed(2),usd(r.shippingUsd),fullManaged?'已包含在净收益':r.commPct.toFixed(1)+'%',fullManaged?'净收益 '+usd(r.listingPrice):usd(r.listingPrice),fullManaged?'—':asLocal(r.localPrice,r.currency),usd(r.profitUsd)+' / ¥'+r.profitCny.toFixed(1),r.marginPct.toFixed(1)+'%',r.beRoas!=null?r.beRoas.toFixed(2)+'×':'—',r.statusNote];
+      : [r.sku,Number(r.billWeight.toFixed(1)),'¥'+r.firstLegCny.toFixed(2),fullManaged?'平台管理':usd(r.shippingUsd),fullManaged?'已包含在净收益':r.commPct.toFixed(1)+'%',fullManaged?'净收益 '+usd(r.listingPrice):usd(r.listingPrice),fullManaged?'—':asLocal(r.localPrice,r.currency),usd(r.profitUsd)+' / ¥'+r.profitCny.toFixed(1),r.marginPct.toFixed(1)+'%',r.beRoas!=null?r.beRoas.toFixed(2)+'×':'—',r.statusNote];
     cells.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(!r.error&&index===7)td.className=r.profitUsd>=0?'batch-pos':'batch-neg';tr.append(td);});
     return tr;
   }));
@@ -3944,7 +3944,7 @@ function runBatchSkuPricing() {
 
 function exportBatchCsv() {
   if (!lastBatchRows.length) return;
-  const header = ['SKU', '计费重(g)', '东莞送仓费用(CNY)', '平台尾程运费(USD)', '佣金%', '建议标价或净收益(USD)', '折合当地币', '单件净利(USD)', '单件净利(CNY)', '净利率%', '保本ROAS', '状态/提示'];
+  const header = ['SKU', '计费重(g)', '东莞送仓费用(CNY)', '平台尾程/履约', '平台扣点/处理', '建议标价或净收益(USD)', '折合当地币', '单件净利(USD)', '单件净利(CNY)', '净利率%', '保本ROAS', '状态/提示'];
   const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const lines = [header.map(esc).join(',')];
   for (const r of lastBatchRows) {
@@ -3952,7 +3952,7 @@ function exportBatchCsv() {
       lines.push([r.sku, '', '', '', '', '', '', '', '', '', '', r.error].map(esc).join(','));
     } else {
       lines.push([
-        r.sku, r.billWeight.toFixed(1), r.firstLegCny.toFixed(2), r.shippingUsd.toFixed(2), r.commPct.toFixed(1),
+        r.sku, r.billWeight.toFixed(1), r.firstLegCny.toFixed(2), mode==='full'?'平台管理':r.shippingUsd.toFixed(2), mode==='full'?'已含净收益':r.commPct.toFixed(1),
         r.listingPrice.toFixed(2), r.localPrice != null ? r.localPrice.toFixed(2) + ' ' + r.currency : '',
         r.profitUsd.toFixed(2), r.profitCny.toFixed(2), r.marginPct.toFixed(1),
         r.beRoas != null ? r.beRoas.toFixed(2) : '', r.statusNote
