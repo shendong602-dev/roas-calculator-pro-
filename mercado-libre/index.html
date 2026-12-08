@@ -502,7 +502,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>高 · cm<input id="height" type="number" min=".01" step="any"></label>
 </div>
 <div class="grid" style="margin-top:13px">
-<label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">美客多官方包裹体积公式 · ÷5000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数（非官方）</option></select></label>
+<label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">美客多官方包裹体积公式 · ÷5000</option><option value="cainiao6000">菜鸟 / 国际航空常用抛重 · ÷6000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数（非官方）</option></select></label>
 <label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
 <label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
 
@@ -2764,7 +2764,7 @@ function lookupCainiaoAutoFreight(site) {
   const officialVolKg = hasSides ? sides.reduce((a,b) => a*b, 1) / 5000 : null;
   if (hasSides && !(officialVolKg > 0.02)) return null;
   const ruleVal = $('weightRule')?.value || 'mx';
-  const div = ruleVal === 'mx' ? 5000 : ruleVal === 'custom' ? number('divisor') : null;
+  const div = ruleVal === 'mx' ? 5000 : ruleVal === 'cainiao6000' ? 6000 : ruleVal === 'custom' ? number('divisor') : null;
   const volGrams = hasSides && div > 0 ? sides.reduce((a,b) => a*b, 1) / div * 1000 : null;
   let w = null, weightBasis = '';
   if (bill != null && bill >= 50) { w = bill; weightBasis = '平台计费重'; }
@@ -4018,15 +4018,17 @@ function computeMultiSiteComparison() {
       customRate:customRate ?? (site===currentSite ? manualComm : null),
       liveRate,ftiDiscountPct:ftiDisc
     });
-    const commPct = fullManaged ? 0 : (commInfo?.rate ?? (site===currentSite && manualComm!=null ? manualComm : defaultCommissionForMode(mode)));
+    const commPct = fullManaged ? 0 : (commInfo?.rate ?? (site===currentSite && manualComm!=null ? manualComm : defaultCommissionForMode(mode, plan, site)));
     const manualShippingUsd = shippingForSite(site);
-    if(manualShippingUsd==null){
+    const siteCainiao = !fullManaged ? lookupCainiaoAutoFreight(site) : null;
+    const useSiteCainiao = manualShippingUsd == null && siteCainiao != null;
+    if(manualShippingUsd==null && !useSiteCainiao){
       results.push({site,rule,localRate,commPct,error:isNet
-        ? '需要平台实际 shipping_cost，或该站点买家支付运费估算。请填写实际费用或配置该站点买家运费档位。'
-        : '需要该站点的平台尾程运费；可填写实际费用或配置买家运费档位作为估算。'});
+        ? '请先在首页填写包装实重（≥50g）以自动匹配五国菜鸟费表，或手填平台 shipping_cost。'
+        : '请先在首页填写包装实重（≥50g）以自动匹配五国菜鸟费表，或手填平台尾程运费。'});
       continue;
     }
-    const shippingUsd = manualShippingUsd;
+    let shippingUsd = manualShippingUsd ?? siteCainiao.high;
     let listingPrice=null,salePrice=null,fixedFeeUsd=0,netProfit=null,netMarginPct=null,beRoas=null;
     if (fullManaged) {
       if (netTarget > 0 && costUsd != null) {
@@ -4046,10 +4048,14 @@ function computeMultiSiteComparison() {
         netProceeds:netTarget,commissionPct:commPct,discountPct,localRate,
         minUsd:rule.directMin??0,useOfficialFee:rule.fee!=null&&rule.threshold!=null,
         feeThresholdLocal:rule.threshold,feeAmountLocal:rule.fee,manualFixedUsd:0,
-        usePairedFreight:false,flatFreightUsd:shippingUsd,miscUsd:number('bridgeMisc')??0
+        usePairedFreight:useSiteCainiao,
+        freightGateLocal:useSiteCainiao ? siteCainiao.gate : null,
+        lowFreightUsd:useSiteCainiao ? siteCainiao.low : null,
+        highFreightUsd:useSiteCainiao ? siteCainiao.high : null,
+        flatFreightUsd:shippingUsd,miscUsd:number('bridgeMisc')??0
       });
       if(rev){
-        listingPrice=rev.listingPrice;salePrice=rev.salePrice;fixedFeeUsd=rev.fixedFeeUsd;
+        listingPrice=rev.listingPrice;salePrice=rev.salePrice;fixedFeeUsd=rev.fixedFeeUsd;shippingUsd=rev.shippingUsd;
         if(costUsd!=null){
           const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+rev.shippingUsd))*returnRatePct/100):0;
           const unit=MeliCalcEngine.computeUnitEconomics({
