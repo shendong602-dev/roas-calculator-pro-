@@ -793,7 +793,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <button type="button" id="batchClearBtn">清空</button>
     </div>
   </div>
-  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(选填), 目标值(选填)</strong>；长宽高可留空。批量运费使用当前模式/站点已配置的东莞交货点重量档。</p>
+  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(选填), 目标值(选填), 全托管 global_net_proceeds(USD，仅全托管必填)</strong>。批量运费使用当前模式/站点已配置的东莞交货点重量档；未配置时使用主计算器手填的国内段费用。</p>
   <div class="batch-toolbar">
     <label>跨境尾程承担<select id="batchPayer" data-transient><option value="buyer_platform">买家/平台承担（卖家仅付国内送仓）</option><option value="seller_cainiao">卖家另承担平台尾程费用</option></select></label>
     <label>测算站点<select id="batchSite" data-transient><option value="MX">墨西哥 (MX)</option><option value="BR">巴西 (BR)</option><option value="CL">智利 (CL)</option><option value="CO">哥伦比亚 (CO)</option><option value="AR">阿根廷 (AR)</option></select></label>
@@ -815,7 +815,8 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
         <tr>
           <th>SKU</th>
           <th>计费重(g)</th>
-          <th>菜鸟运费</th>
+          <th>东莞送仓(CNY)</th>
+          <th>平台尾程(USD)</th>
           <th>佣金%</th>
           <th>建议标价(USD)</th>
           <th>折合当地币</th>
@@ -826,7 +827,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
         </tr>
       </thead>
       <tbody id="batchBody">
-        <tr><td colspan="10" style="text-align:center;color:var(--muted)">粘贴 SKU 数据后点击「一键批量计算」</td></tr>
+        <tr><td colspan="11" style="text-align:center;color:var(--muted)">粘贴 SKU 数据后点击「一键批量计算」</td></tr>
       </tbody>
     </table>
   </div>
@@ -3844,163 +3845,150 @@ function runBatchSkuPricing() {
   const exportBtn = $('batchExportBtn');
   if (!tbody) return [];
   if (!raw) {
-    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted)">请先粘贴 SKU 数据（或点击右上角「填入 5 个示例 SKU」）</td></tr>';
-    text('batchStatus', '');
-    if (exportBtn) exportBtn.disabled = true;
-    lastBatchRows = [];
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--muted)">请先粘贴 SKU 数据（或点击右上角「填入 5 个示例 SKU」）</td></tr>';
+    text('batchStatus','');
+    if (exportBtn) exportBtn.disabled=true;
+    lastBatchRows=[];
     return [];
   }
-  const site = $('batchSite')?.value || 'MX';
-  const rule = rules[site];
-  const card = officialFreightData[site];
-  const fx = number('fx') ?? fxData?.rates?.CNY ?? 7.0;
-  const localRate = fxData?.rates?.[rule.currency] ?? fallbackFxData.rates[rule.currency];
-  const goalMode = $('batchGoalMode')?.value || 'margin';
-  const defaultGoal = parseFloat($('batchGoalVal')?.value) || 0;
-  const discountRaw = String($('batchDiscount')?.value ?? '').trim();
-  const discountPct = discountRaw === '' ? 0 : Number(discountRaw);
-  if (!Number.isFinite(discountPct) || discountPct < 0 || discountPct >= 100) {
-    text('batchStatus','默认活动折扣必须在 0% 到 99.99% 之间。');
-    if (exportBtn) exportBtn.disabled = true;
-    lastBatchRows = [];
-    return [];
+  const site=$('batchSite')?.value||'MX';
+  const rule=rules[site];
+  const fx=number('fx')??fxData?.rates?.CNY??fallbackFxData.rates.CNY;
+  const localRate=fxData?.rates?.[rule.currency]??fallbackFxData.rates[rule.currency];
+  const fullManaged=mode==='full';
+  const batchBuyerPays=$('batchPayer')?.value==='buyer_platform';
+  const plan=$('batchPlan')?.value||'Classic';
+  const rootCat=$('catRootFilter')?.value||'';
+  const catId=$('catPick')?.value||'';
+  const catKey=[mode,site,'direct',catId,plan].join('|');
+  const catWildcard=[mode,site,'*',catId||rootCat,plan].join('|');
+  const savedComm=Number.isFinite(catLibrary[catKey])?catLibrary[catKey]:Number.isFinite(catLibrary[catWildcard])?catLibrary[catWildcard]:null;
+  const liveComm=officialCatCache.get(catKey)?.rate??null;
+  const commInfo=fullManaged?null:MeliCalcEngine.resolveCategoryCommission({
+    mode,site,fulfillment:'direct',plan,rootCategory:rootCat,catId,
+    customRate:savedComm,liveRate:liveComm,ftiDiscountPct:number('ftiDiscountPct')??0
+  });
+  const commissionRaw=String($('batchCommission')?.value??'').trim();
+  const defaultComm=fullManaged?0:(commissionRaw===''?(commInfo?.rate??defaultCommissionForMode(mode)):Number(commissionRaw));
+  if(!Number.isFinite(defaultComm)||defaultComm<0||defaultComm>=100){
+    text('batchStatus','默认佣金必须在 0% 到 99.99% 之间。');if(exportBtn)exportBtn.disabled=true;lastBatchRows=[];return [];
   }
-  const factor = 1 - discountPct / 100;
-  const commissionRaw = String($('batchCommission')?.value ?? '').trim();
-  const defaultComm = commissionRaw === '' ? defaultCommissionForMode(mode) : Number(commissionRaw);
-  if (!Number.isFinite(defaultComm) || defaultComm < 0 || defaultComm >= 100) {
-    text('batchStatus','默认佣金必须在 0% 到 99.99% 之间。');
-    if (exportBtn) exportBtn.disabled = true;
-    lastBatchRows = [];
-    return [];
+  const discountRaw=String($('batchDiscount')?.value??'').trim();
+  const discountPct=fullManaged?0:(discountRaw===''?0:Number(discountRaw));
+  if(!Number.isFinite(discountPct)||discountPct<0||discountPct>=100){
+    text('batchStatus','默认活动折扣必须在 0% 到 99.99% 之间。');if(exportBtn)exportBtn.disabled=true;lastBatchRows=[];return [];
   }
-  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  const out = [];
-
-  for (const line of lines) {
-    const parts = line.split(/\t|,|\|/).map(s => s.trim());
-    // Skip header row if detected
-    if (out.length === 0 && /sku|名称|成本|重量/i.test(parts[0] + ' ' + (parts[1] || ''))) continue;
-    const sku = parts[0] || ('SKU-' + (out.length + 1));
-    const costCny = parseFloat(parts[1]);
-    const grams = parseFloat(parts[2]);
-    const l = parseFloat(parts[3]), w = parseFloat(parts[4]), h = parseFloat(parts[5]);
-    const commPct = parts[6] !== undefined && parts[6] !== '' ? Number(parts[6]) : defaultComm;
-    const goalVal = parts[7] !== undefined && parts[7] !== '' ? Number(parts[7]) : defaultGoal;
-    if (!Number.isFinite(commPct) || commPct < 0 || commPct >= 100) {
-      out.push({ sku, error: '佣金须在 0% 到 99.99% 之间' });
+  const factor=1-discountPct/100;
+  const goalMode=$('batchGoalMode')?.value||'margin';
+  const defaultGoal=Number($('batchGoalVal')?.value)||0;
+  const manualFirstLeg=optNumber('firstLegCny',0)??0;
+  const inboundCny=optNumber('inbound',0)??0;
+  const rateCard=weightRateCards[[mode,site,'dongguan-official-dropoff'].join('|')];
+  const autoRate=!!rateCard&&$('weightRateUse').value!=='manual';
+  const manualShipRaw=number('shipping');
+  const manualShipUsd=batchBuyerPays?0:amountToUsd(manualShipRaw,$('currency').value,$('site').value);
+  const otherFixed=optNumber('other',0)??0;
+  const returnRatePct=optNumber('returnRatePct',0)??0;
+  const returnLossOverride=$('returnLossPerReturn')?.value?.trim()?number('returnLossPerReturn'):null;
+  const lines=raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const out=[];
+  for(const line of lines){
+    const parts=line.split(/\t|,|\|/).map(v=>v.trim());
+    if(out.length===0&&/sku|名称|成本|重量/i.test(parts[0]+' '+(parts[1]||'')))continue;
+    const sku=parts[0]||('SKU-'+(out.length+1));
+    const costCny=Number(parts[1]);
+    const grams=Number(parts[2]);
+    const dimsRaw=[3,4,5].map(i=>parts[i]===''||parts[i]===undefined?null:Number(parts[i]));
+    const commPct=fullManaged?0:(parts[6]!==undefined&&parts[6]!==''?Number(parts[6]):defaultComm);
+    const goalVal=parts[7]!==undefined&&parts[7]!==''?Number(parts[7]):defaultGoal;
+    const netProceeds=fullManaged&&parts[8]!==undefined&&parts[8]!==''?Number(parts[8]):null;
+    if(!Number.isFinite(costCny)||costCny<0){out.push({sku,error:'采购成本无效'});continue;}
+    if(!Number.isFinite(grams)||grams<50){out.push({sku,error:'实重须 ≥ 50g'});continue;}
+    if(dimsRaw.some(v=>v!=null&&(!Number.isFinite(v)||v<=0))){out.push({sku,error:'长宽高必须是正数'});continue;}
+    const hasAnyDim=dimsRaw.some(v=>v!=null);
+    const hasAllDims=dimsRaw.every(v=>v!=null);
+    if(hasAnyDim&&!hasAllDims){out.push({sku,error:'长、宽、高必须全部填写，或全部留空'});continue;}
+    if(!fullManaged&&(!Number.isFinite(commPct)||commPct<0||commPct>=100)){out.push({sku,error:'佣金须在 0% 到 99.99% 之间'});continue;}
+    if(!Number.isFinite(goalVal)||goalVal<0){out.push({sku,error:'目标值无效'});continue;}
+    if(fullManaged&&!(Number.isFinite(netProceeds)&&netProceeds>0)){out.push({sku,error:'全托管第 9 列必须填写 global_net_proceeds（USD）'});continue;}
+    if(!batchBuyerPays&&manualShipUsd==null){out.push({sku,error:'卖家承担尾程时，请填写有效的平台尾程运费'});continue;}
+    let handoff=null;
+    if(autoRate){
+      handoff=freightMatch(rateCard,{actualGrams:grams,dimensionsCm:dimsRaw.map(v=>v??null),platformBillableGrams:null});
+      if(!handoff.row){out.push({sku,billWeight:handoff.weight??grams,error:handoff.note});continue;}
+    }
+    const firstLegCny=handoff?.row?Number(handoff.row[1]):manualFirstLeg;
+    const billWeight=handoff?.weight??grams;
+    const costUsd=fx>0?(costCny+inboundCny+firstLegCny)/fx:null;
+    if(costUsd==null){out.push({sku,billWeight,firstLegCny,error:'人民币汇率无效'});continue;}
+    if(fullManaged){
+      const returnLoss=returnRatePct>0?((returnLossOverride??costUsd)*returnRatePct/100):0;
+      const profitUsd=netProceeds-costUsd-otherFixed-returnLoss;
+      out.push({
+        sku,billWeight,firstLegCny,shippingUsd:0,commPct:0,
+        listingPrice:netProceeds,localPrice:null,currency:rule.currency,
+        profitUsd,profitCny:profitUsd*fx,marginPct:profitUsd/netProceeds*100,beRoas:null,
+        statusNote:'全托管 global_net_proceeds · 不使用卖家刊登价/Classic/Premium 佣金',
+        error:null
+      });
       continue;
     }
-    if (!Number.isFinite(goalVal) || goalVal < 0) {
-      out.push({ sku, error: '目标值无效' });
-      continue;
-    }
-
-    const batchBuyerPays = $('batchPayer')?.value === 'buyer_platform';
-    if (!Number.isFinite(costCny) || costCny < 0 || (!batchBuyerPays && (!Number.isFinite(grams) || grams < 50))) {
-      out.push({ sku, error: !Number.isFinite(costCny) ? '成本无效' : '实重须 ≥ 50g' });
-      continue;
-    }
-    const dimValues = [l, w, h];
-    const hasAnyDim = dimValues.some(n => Number.isFinite(n) && n > 0);
-    const hasAllDims = dimValues.every(n => Number.isFinite(n) && n > 0);
-    if (hasAnyDim && !hasAllDims) {
-      out.push({ sku, error: '长、宽、高必须全部填写，或全部留空' });
-      continue;
-    }
-    const dims = hasAllDims ? [l, w, h] : null;
-    const tier = batchBuyerPays
-      ? { weight: Number.isFinite(grams) ? grams : 0, low: 0, high: 0, prev: null }
-      : MeliCalcEngine.resolveWeightTier(card.rows, grams, dims, null);
-    if (!tier) {
-      out.push({ sku, error: '尺寸需每边≥3cm且体积÷5000>0.02' });
-      continue;
-    }
-    const costUsd = costCny / fx;
-    const fixedUsd = rule.fee != null && localRate > 0 ? rule.fee / localRate : 0;
-    const lowCeil = rule.threshold != null && localRate > 0 ? Math.floor(rule.threshold / localRate * 100 + 1e-9) / 100 : null;
-    const feeStart = fixedFeeChangeCent(lowCeil, factor, 'sale');
-    const shipStart = batchBuyerPays ? null : firstFreightCent(card.gate, localRate, 1);
-    const freightAt = lc => batchBuyerPays ? 0 : (shipStart == null || lc == null ? tier.high : (lc >= shipStart ? tier.high : tier.low));
-    const retained = 1 - commPct / 100;
-    const solved = solveFreightBands({
-      required: costUsd + (goalMode === 'margin' ? 0 : goalVal),
-      retained: retained - (goalMode === 'margin' ? goalVal / 100 : 0),
-      factor,
-      minimum: rule.directMin ?? 0,
-      feeStart,
-      shipStart,
-      fee: fixedUsd,
-      freightAt
+    const useOfficialFee=mode==='standard'&&$('fixedMode').value==='official'&&rule.fee!=null&&localRate>0;
+    const fixedUsd=useOfficialFee?rule.fee/localRate:(number('fixed')??0);
+    const lowCeil=useOfficialFee&&rule.threshold!=null?Math.floor(rule.threshold/localRate*100+1e-9)/100:null;
+    const feeStart=fixedFeeChangeCent(lowCeil,factor,'sale');
+    const shippingUsd=batchBuyerPays?0:manualShipUsd;
+    const returnLossEstimate=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
+    const solved=solveFreightBands({
+      required:costUsd+otherFixed+returnLossEstimate+(goalMode==='margin'?0:goalVal),
+      retained:1-commPct/100-(goalMode==='margin'?goalVal/100:0),
+      factor,minimum:rule.directMin??0,feeStart,shipStart:null,fee:fixedUsd,
+      freightAt:()=>shippingUsd
     });
-    if (solved == null) {
-      out.push({ sku, billWeight: tier.weight, commPct, error: '目标利润率过高或费率超限' });
-      continue;
-    }
-    const salePrice = cents(solved * factor);
-    const lc = Math.round(solved * 100);
-    const shippingUsd = freightAt(lc);
-    const fixedFeeUsd = feeStart != null && lc < feeStart ? fixedUsd : 0;
-    const unit = MeliCalcEngine.computeUnitEconomics({
-      salePrice, costUsd, commissionPct: commPct, fixedFeeUsd, shippingUsd,
-      storageUsd: 0, taxRatePct: 0, withholdingUsd: 0, otherFixedUsd: 0, returnLossUsd: 0, nonAdVarPct: 0
+    if(solved==null){out.push({sku,billWeight,firstLegCny,commPct,error:'目标利润率过高或费率超限'});continue;}
+    const salePrice=cents(solved*factor);
+    const listingCent=Math.round(solved*100);
+    const fixedFeeUsd=feeStart!=null&&listingCent<feeStart?fixedUsd:0;
+    const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
+    const unit=MeliCalcEngine.computeUnitEconomics({
+      salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,shippingUsd,
+      storageUsd:0,taxRatePct:0,withholdingUsd:0,otherFixedUsd:otherFixed,returnLossUsd:returnLoss,nonAdVarPct:0
     });
-    const statusNote = tier.prev && (tier.weight - tier.prev[0]) <= 50 && (tier.weight - tier.prev[0]) > 0
-      ? '可减重' + Number((tier.weight - tier.prev[0]).toFixed(0)) + 'g省运费'
-      : (shippingUsd === tier.high ? '高价档运费' : '低价档运费');
+    const statusNote=(handoff?.note||'未配置自动重量档，国内段费用采用手填值')+' · 送东莞 ¥'+firstLegCny.toFixed(2);
     out.push({
-      sku, billWeight: tier.weight, shippingUsd, commPct,
-      listingPrice: solved, localPrice: solved * localRate, currency: rule.currency,
-      profitUsd: unit.preAdProfit, profitCny: unit.preAdProfit * fx,
-      marginPct: unit.preAdMargin * 100, beRoas: unit.breakEvenRoas,
-      statusNote, error: null
+      sku,billWeight,firstLegCny,shippingUsd,commPct,
+      listingPrice:solved,localPrice:solved*localRate,currency:rule.currency,
+      profitUsd:unit.preAdProfit,profitCny:unit.preAdProfit*fx,
+      marginPct:unit.preAdMargin*100,beRoas:unit.breakEvenRoas,statusNote,error:null
     });
   }
-
-  lastBatchRows = out;
-  tbody.replaceChildren(...out.map(r => {
-    const tr = document.createElement('tr');
-    if (r.error) tr.className = 'is-err';
-    const cells = r.error
-      ? [r.sku, r.billWeight ? Math.round(r.billWeight) : '—', '—', r.commPct ? r.commPct + '%' : '—', '—', '—', '—', '—', '—', r.error]
-      : [
-          r.sku,
-          Number(r.billWeight.toFixed(1)),
-          usd(r.shippingUsd),
-          r.commPct.toFixed(1) + '%',
-          usd(r.listingPrice),
-          asLocal(r.localPrice, r.currency),
-          usd(r.profitUsd) + ' / ¥' + r.profitCny.toFixed(1),
-          r.marginPct.toFixed(1) + '%',
-          r.beRoas != null ? r.beRoas.toFixed(2) + '×' : '—',
-          r.statusNote
-        ];
-    cells.forEach((val, idx) => {
-      const td = document.createElement('td');
-      td.textContent = val;
-      if (!r.error && idx === 6) td.className = r.profitUsd >= 0 ? 'batch-pos' : 'batch-neg';
-      tr.append(td);
-    });
+  lastBatchRows=out;
+  tbody.replaceChildren(...out.map(r=>{
+    const tr=document.createElement('tr');if(r.error)tr.className='is-err';
+    const cells=r.error
+      ? [r.sku,r.billWeight?Math.round(r.billWeight):'—',r.firstLegCny!=null?'¥'+Number(r.firstLegCny).toFixed(2):'—','—',r.commPct!=null?r.commPct+'%':'—','—','—','—','—','—',r.error]
+      : [r.sku,Number(r.billWeight.toFixed(1)),'¥'+r.firstLegCny.toFixed(2),usd(r.shippingUsd),r.commPct.toFixed(1)+'%',fullManaged?'净收益 '+usd(r.listingPrice):usd(r.listingPrice),fullManaged?'—':asLocal(r.localPrice,r.currency),usd(r.profitUsd)+' / ¥'+r.profitCny.toFixed(1),r.marginPct.toFixed(1)+'%',r.beRoas!=null?r.beRoas.toFixed(2)+'×':'—',r.statusNote];
+    cells.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(!r.error&&index===7)td.className=r.profitUsd>=0?'batch-pos':'batch-neg';tr.append(td);});
     return tr;
   }));
-  const okCount = out.filter(r => !r.error).length;
-  text('batchStatus', '已计算 ' + out.length + ' 条 SKU（成功 ' + okCount + ' 条）');
-  if (exportBtn) exportBtn.disabled = okCount === 0;
+  const okCount=out.filter(r=>!r.error).length;
+  text('batchStatus','已计算 '+out.length+' 条 SKU（成功 '+okCount+' 条）');
+  if(exportBtn)exportBtn.disabled=okCount===0;
   return out;
 }
 
 function exportBatchCsv() {
   if (!lastBatchRows.length) return;
-  const header = ['SKU', '计费重(g)', '菜鸟运费(USD)', '佣金%', '建议标价(USD)', '折合当地币', '单件净利(USD)', '单件净利(CNY)', '净利率%', '保本ROAS', '状态/提示'];
+  const header = ['SKU', '计费重(g)', '东莞送仓费用(CNY)', '平台尾程运费(USD)', '佣金%', '建议标价或净收益(USD)', '折合当地币', '单件净利(USD)', '单件净利(CNY)', '净利率%', '保本ROAS', '状态/提示'];
   const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const lines = [header.map(esc).join(',')];
   for (const r of lastBatchRows) {
     if (r.error) {
-      lines.push([r.sku, '', '', '', '', '', '', '', '', '', r.error].map(esc).join(','));
+      lines.push([r.sku, '', '', '', '', '', '', '', '', '', '', r.error].map(esc).join(','));
     } else {
       lines.push([
-        r.sku, r.billWeight.toFixed(1), r.shippingUsd.toFixed(2), r.commPct.toFixed(1),
-        r.listingPrice.toFixed(2), r.localPrice.toFixed(2) + ' ' + r.currency,
+        r.sku, r.billWeight.toFixed(1), r.firstLegCny.toFixed(2), r.shippingUsd.toFixed(2), r.commPct.toFixed(1),
+        r.listingPrice.toFixed(2), r.localPrice != null ? r.localPrice.toFixed(2) + ' ' + r.currency : '',
         r.profitUsd.toFixed(2), r.profitCny.toFixed(2), r.marginPct.toFixed(1),
         r.beRoas != null ? r.beRoas.toFixed(2) : '', r.statusNote
       ].map(esc).join(','));
