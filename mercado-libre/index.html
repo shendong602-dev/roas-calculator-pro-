@@ -2917,14 +2917,14 @@ function update() {
       activeReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
         (netReturnLossPerReturn == null ? null : netReturnLossPerReturn * returnRatePct / 100);
       text('returnLossOut', usd(activeReturnLoss));
-      text('targetLabel', revDiscUsd > 0.005 ? ('自动倒推活动前标价（含 ' + revDiscPct + '% 活动折扣，折后成交 ' + usd(netReverse.salePrice) + '）') : ('自动倒推前台售价（按到账额 ' + usd(netReverse.netProceeds) + '）'));
+      text('targetLabel', revDiscUsd > 0.005 ? ('自动倒推活动前标价（活动折扣 ' + revDiscPct + '%，卖家承担 ' + usd(revDiscUsd) + '，折后成交 ' + usd(netReverse.salePrice) + '）') : ('自动倒推前台售价（按到账额 ' + usd(netReverse.netProceeds) + '）'));
       text('target', usd(netReverse.listingPrice));
       text('targetLocalLabel', '倒推前台价折合当地币');
       text('targetLocal', netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '—');
       hide('targetGuide', false);
       const netProfitEst = cost != null && extra != null && activeReturnLoss != null ? (netReverse.netProceeds * (1 - (variable ?? 0) / 100 - taxRate / 100) - cost - extra - (shipping ?? 0) - activeReturnLoss) : null;
       const netMarginOnListing = netProfitEst != null && netReverse.salePrice > 0 ? (netProfitEst / netReverse.salePrice * 100).toFixed(1) + '%' : '—';
-      text('targetGuide', (revDiscUsd > 0.005 ? '折后成交价 ' + usd(netReverse.salePrice) + ' · 活动折扣(' + revDiscPct + '%) ' + usd(revDiscUsd) + ' · ' : '') + '平台到账额 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 买家承担运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
+      text('targetGuide', (revDiscUsd > 0.005 ? '活动前标价 ' + usd(netReverse.listingPrice) + ' · 卖家承担活动优惠 ' + usd(revDiscUsd) + '（' + revDiscPct + '%）· 折后成交价 ' + usd(netReverse.salePrice) + ' · ' : '') + '平台到账额 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 买家支付给美客多的运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
       if (netProfitEst != null) {
         text('profit', usd(netProfitEst));
         $('profit').classList.toggle('negative', netProfitEst < 0);
