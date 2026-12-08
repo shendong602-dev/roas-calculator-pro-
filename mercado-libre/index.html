@@ -2758,29 +2758,30 @@ function lookupCainiaoAutoFreight(site) {
   const sides = ['length','width','height'].map(number);
   const anySide = sides.some(n => n != null);
   const hasSides = sides.every(n => n != null && n > 0);
-  if (anySide && !hasSides) return null;
-  if (actual != null && actual > 0 && actual < 50) return null;
-  if (hasSides && sides.some(n => n < 3)) return null;
+  const warnings = [];
+  if (anySide && !hasSides) warnings.push('长、宽、高需全部填写才会计算体积重');
+  if (actual != null && actual > 0 && actual < 50) warnings.push('美客多刊登要求包裹实重 ≥ 50g（当前按 ≤50g 最低档估算）');
+  if (hasSides && sides.some(n => n < 3)) warnings.push('美客多刊登要求每边 ≥ 3cm');
   const officialVolKg = hasSides ? sides.reduce((a,b) => a*b, 1) / 5000 : null;
-  if (hasSides && !(officialVolKg > 0.02)) return null;
+  if (hasSides && !(officialVolKg > 0.02)) warnings.push('美客多刊登要求 长×宽×高÷5000 > 0.02（当前仍可按实重/体积重正常匹配运费档）');
   const ruleVal = $('weightRule')?.value || 'mx';
   const div = ruleVal === 'mx' ? 5000 : ruleVal === 'cainiao6000' ? 6000 : ruleVal === 'custom' ? number('divisor') : null;
   const volGrams = hasSides && div > 0 ? sides.reduce((a,b) => a*b, 1) / div * 1000 : null;
   let w = null, weightBasis = '';
-  if (bill != null && bill >= 50) { w = bill; weightBasis = '平台计费重'; }
-  else if (actual != null && actual >= 50 && volGrams != null) {
+  if (bill != null && bill > 0) { w = bill; weightBasis = '平台计费重'; }
+  else if (actual != null && actual > 0 && volGrams != null) {
     w = Math.max(actual, volGrams);
     weightBasis = volGrams > actual ? '体积重取大（÷' + div + '）' : '打包实重取大';
   }
-  else if (actual != null && actual >= 50) { w = actual; weightBasis = '打包实重'; }
-  else if (volGrams != null && volGrams >= 50) { w = volGrams; weightBasis = '体积重（÷' + div + '）'; }
+  else if (actual != null && actual > 0) { w = actual; weightBasis = '打包实重'; }
+  else if (volGrams != null && volGrams > 0) { w = volGrams; weightBasis = '体积重（÷' + div + '）'; }
   if (!(w > 0)) return null;
   const idx = card.rows.findIndex(r => r[0] === null || w <= r[0] + 1e-8);
   if (idx < 0) return null;
   const row = card.rows[idx];
   return {
     gate: card.gate, id: card.id, upper: row[0], weight: w,
-    actualGrams: actual, volGrams, weightBasis,
+    actualGrams: actual, volGrams, weightBasis, warnings,
     low: row[1], high: row[2],
     prev: idx > 0 ? card.rows[idx - 1] : null,
     next: card.rows[idx + 1] || null
@@ -2817,9 +2818,13 @@ function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
     sp.textContent = item.text;
     return sp;
   }));
-  text('weightTierDesc', quickTailFreight != null
+  const warnSuffix = info.warnings && info.warnings.length ? ' ⚠️ ' + info.warnings.join('；') + '。' : '';
+  text('weightResult', '当前计费重 ' + Number(info.weight.toFixed(1)) + ' g（' + info.weightBasis + '）' +
+    (info.actualGrams > 0 ? ' · 实重 ' + Number(info.actualGrams.toFixed(1)) + ' g' : '') +
+    (info.volGrams > 0 ? ' · 体积重 ' + Number(info.volGrams.toFixed(1)) + ' g' : '') + warnSuffix);
+  text('weightTierDesc', (quickTailFreight != null
     ? '当前已优先使用首页手填运费 ' + usd(quickTailFreight) + '（清空手填框即自动套用下方菜鸟档位）。'
-    : '已按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 自动套用' + rule.name + '菜鸟公开费表；下方对比上一档、当前档与下一档。');
+    : '已按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 自动套用' + rule.name + '菜鸟公开费表；下方对比上一档、当前档与下一档。') + warnSuffix);
 
   const rows = [];
   if (info.prev) {
