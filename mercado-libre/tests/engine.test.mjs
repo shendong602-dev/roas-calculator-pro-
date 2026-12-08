@@ -266,7 +266,7 @@ test('actual ad spend is deducted once from campaign contribution profit', () =>
 });
 
 test('legacy direct-shipping drafts migrate once to buyer-paid freight without overwriting later choices', () => {
-  const migration = html.match(/const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v1';([\s\S]*?)\nfunction chooseMode/);
+  const migration = html.match(/const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v2';([\s\S]*?)\nfunction chooseMode/);
   assert.ok(migration, 'one-time freight preference migration must exist');
   const storage = new Map();
   const box = {checked:false};
@@ -275,17 +275,32 @@ test('legacy direct-shipping drafts migrate once to buyer-paid freight without o
     localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
     $(id){return id==='logistics'?{value:'direct'}:box;}
   };
-  vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-buyer-shipping-default-migrated-v1';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
+  vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-buyer-shipping-default-migrated-v2';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
   sandbox.runMigration();
   assert.equal(box.checked,true);
-  assert.equal(storage.get('meli-buyer-shipping-default-migrated-v1'),'1');
+  assert.equal(storage.get('meli-buyer-shipping-default-migrated-v2'),'1');
   box.checked=false;
   sandbox.runMigration();
   assert.equal(box.checked,false,'after migration a seller may deliberately switch to seller-paid freight');
 });
 
+test('startup applies buyer-paid default after restoring legacy saved drafts', () => {
+  const restoreAt = html.indexOf('restore(lastDraft.values)');
+  const migrationAt = html.indexOf('migrateBuyerShippingPreference();');
+  const firstUpdateAt = html.indexOf('update();', migrationAt);
+  assert.ok(restoreAt >= 0 && migrationAt > restoreAt && firstUpdateAt > migrationAt,
+    'migration must run after restoring the saved draft and before the first calculation');
+  assert.match(html, /const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v2'/);
+});
+
+test('net proceeds reverse uses zero seller freight when buyer-paid delivery is selected', () => {
+  assert.match(html, /const manualNetShipping = buyerPaysShipping \? 0 : inDollars\(number\('shipping'\)\)/);
+  assert.match(html, /const netReverseShipping = importedPlatformShipping != null \? importedPlatformShipping : manualNetShipping/);
+  assert.match(html, /const buyerPaysShipping = mode === 'semi' \|\| mode === 'full' \|\| \$\('buyerPaysShipping'\)\.checked/);
+});
+
 test('confirming zero seller freight also selects buyer-paid shipping mode', () => {
-  assert.match(html, /\\$\\('noShipping'\\)\\.addEventListener\\('click',\\(\\)=>\\{\\s*\\$\\('buyerPaysShipping'\\)\\.checked = true;\\s*\\$\\('shipping'\\)\\.value = '0';/);
+  assert.ok(html.includes("$('noShipping').addEventListener('click',()=>{\\n  $('buyerPaysShipping').checked = true;\\n  $('shipping').value = '0';"));
 });
 
 test('campaign discount rate and amount are rendered in the breakdown', () => {
