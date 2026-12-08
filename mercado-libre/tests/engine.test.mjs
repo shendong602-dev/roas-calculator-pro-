@@ -176,9 +176,7 @@ test('calculator exposes exactly four operating models and five requested sites'
   for (const mode of ['standard', 'fti', 'semi', 'full']) assert.match(html, new RegExp('data-mode="' + mode + '"'));
   assert.doesNotMatch(html, /data-mode="local"/);
   assert.deepEqual(Object.keys(engine.SITE_RULES).sort(), ['AR', 'BR', 'CL', 'CO', 'MX']);
-  assert.match(html, /id="firstLegCny"/);
   assert.match(html, /buyerShippingRateKey='meli-buyer-shipping-rate-cards-v1'/);
-  assert.match(html, /国内交运运价表由普通跨境、FTI、半托管、全托管四种模式及五个站点共用/);
 });
 
 test('multi-site and batch tools no longer use consumer Cainiao last-mile rate tables', () => {
@@ -196,18 +194,6 @@ test('net-proceeds result displays the seller discount amount and actual platfor
   assert.match(html, /text\('fixedOut',usd\(netReverse\.fixedFeeUsd\)\)/);
   assert.match(html, /平台费用明细 shipping_cost/);
   assert.match(html, /卖家承担活动折扣\(/);
-});
-
-test('Dongguan domestic handoff rate card is shared by all four models and five sites', () => {
-  assert.match(html, /return \{site, key:'domestic-shipping'\}/);
-  assert.match(html, /weightRateCards\[ctx\.key\]/);
-  assert.match(html, /国内交运运价表由普通跨境、FTI、半托管、全托管四种模式及五个站点共用/);
-  assert.match(html, /const firstLegCny = optNumber\('firstLegCny', 0\)/);
-  const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
-  const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
-  assert.ok(multi && batch);
-  assert.match(multi[1], /weightRateCards\['domestic-shipping'\]/);
-  assert.match(batch[1], /weightRateCards\['domestic-shipping'\]/);
 });
 
 test('official public category lookup covers standard, FTI and semi-managed models', () => {
@@ -250,16 +236,6 @@ test('full-managed economics use global_net_proceeds without re-deducting market
   assert.equal(unit.preAdProfit, 55);
   assert.equal(unit.preAdMargin, 0.55);
   assert.equal(unit.breakEvenRoas, 100 / 55);
-});
-
-test('main, batch and multi-site calculations use the same Dongguan handoff rate card', () => {
-  assert.match(html, /weightRateCards\[freightContext\(\)\.key\]/);
-  assert.match(html, /weightRateCards\[ctx\.key\]/);
-  const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
-  const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
-  assert.ok(multi && batch);
-  assert.match(multi[1], /weightRateCards\['domestic-shipping'\]/);
-  assert.match(batch[1], /weightRateCards\['domestic-shipping'\]/);
 });
 
 test('full-managed batch input and export do not imply seller-paid marketplace tail freight', () => {
@@ -350,4 +326,17 @@ test('batch and five-site forward pricing include seller tax, withholding and va
 test('net-proceeds multi-site and batch profit include seller-side tax and variable costs not already in platform settlement', () => {
   assert.ok(html.includes("otherFixedUsd:otherFixed+(rev.miscUsd||0),returnLossUsd:returnLoss,nonAdVarPct"));
   assert.ok(html.includes("otherFixedUsd:otherFixed+miscUsd,returnLossUsd:returnLoss,nonAdVarPct"));
+});
+
+test('domestic handoff freight is excluded from calculator UI and seller cost calculations', () => {
+  assert.doesNotMatch(html, /id="firstLegCny"/);
+  assert.doesNotMatch(html, /id="weightRateCard"/);
+  assert.doesNotMatch(html, /id="cainiaoOption"/);
+  assert.match(html, /text\('costOutLabel', '采购成本 \+ 贴标与入仓'\)/);
+  assert.match(html, /国内交运费用已计入贴标与入仓成本，不再单独扣除/);
+});
+
+test('package dimensions remain available for buyer shipping weight calculations', () => {
+  for (const id of ['grams','length','width','height','bill','buyerShippingPaid']) assert.match(html,new RegExp('id="'+id+'"'));
+  assert.match(html, /buyerShippingRateKey='meli-buyer-shipping-rate-cards-v1'/);
 });
