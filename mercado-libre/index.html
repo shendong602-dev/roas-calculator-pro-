@@ -2729,16 +2729,16 @@ function update() {
   const displayListingForDiscount = listPrice ?? target;
   const displaySaleForDiscount = listPrice != null ? sales : targetSales;
   const displayDiscountPct = fullyManaged ? 0 : (number('discount') ?? 0);
-  text('sales',usd(isNetReverseMode&&netReverse ? netReverse.salePrice : (sales ?? targetSales)));
+  text('sales',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.salePrice : (sales ?? targetSales)));
   text('discountRateOut',displayDiscountPct.toFixed(2).replace(/\.?0+$/,'') + '%');
   text('discountAmount',displayListingForDiscount != null && displaySaleForDiscount != null
     ? usd(Math.max(0,displayListingForDiscount-displaySaleForDiscount)) : '—');
-  text('fixedOut',usd(isNetReverseMode&&netReverse ? netReverse.fixedFeeUsd : actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
-  text('commissionOut',usd(isNetReverseMode&&netReverse ? netReverse.commissionUsd : (sales == null || commission == null ? null : sales * commission / 100)));
+  text('fixedOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.fixedFeeUsd : actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
+  text('commissionOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.commissionUsd : (sales == null || commission == null ? null : sales * commission / 100)));
   text('mainShippingLabel', buyerPaysShipping ? '买家支付给美客多的运费' : '卖家承担物流');
   text('buyerShippingLabel', '买家支付给美客多的运费（单独显示，不作为卖家收入）');
-  text('shippingOutLabel', isNetReverseMode&&netReverse ? '平台费用明细 shipping_cost' : (buyerPaysShipping ? '卖家承担尾程运费' : '卖家承担物流'));
-  text('shippingOut', isNetReverseMode&&netReverse ? usd(netReverse.shippingUsd) : (buyerPaysShipping ? '$0.00（平台配送费用未计入卖家尾程）' : usd(shipping)));
+  text('shippingOutLabel', isNetReverseMode ? '平台费用明细 shipping_cost' : (buyerPaysShipping ? '卖家承担尾程运费' : '卖家承担物流'));
+  text('shippingOut', isNetReverseMode ? (netReverse?usd(netReverse.shippingUsd):'待填写平台 shipping_cost') : (buyerPaysShipping ? '$0.00（平台配送费用未计入卖家尾程）' : usd(shipping)));
   text('costOutLabel', '采购、国内送东莞与贴标入仓'); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
