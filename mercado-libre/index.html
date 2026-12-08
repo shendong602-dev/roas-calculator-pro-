@@ -413,7 +413,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <a href="#ads">ROAS / 利润模拟</a><a href="#categoryCard">选品类查佣金</a><a href="#packageQuoteCard">填重量算运费</a><a href="#netBridge">净收益倒推</a><a href="#multiSiteCard">五站比价 & 批量测品</a><a href="#formulaGuide">公式与规则</a>
 <a href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">打开美客多官方收益计算器</a>
 </div>
-<div class="tabs" role="group" aria-label="店铺模式"><button type="button" data-mode="standard" aria-pressed="true">普通跨境店</button><button type="button" data-mode="fti" aria-pressed="false">FTI 跨境VIP店</button><button type="button" data-mode="semi" aria-pressed="false">半托管</button><button type="button" data-mode="full" aria-pressed="false">全托管</button><button type="button" data-mode="local" aria-pressed="false">本土店</button></div>
+<div class="tabs" role="group" aria-label="店铺模式"><button type="button" data-mode="standard" aria-pressed="true">普通跨境店</button><button type="button" data-mode="fti" aria-pressed="false">FTI 跨境VIP店</button><button type="button" data-mode="semi" aria-pressed="false">半托管</button><button type="button" data-mode="full" aria-pressed="false">全托管</button></div>
 <div class="site-banner" id="siteRuleBanner" aria-live="polite"></div>
 <div class="global-active-bar" id="globalActiveBar">
   <span id="globalActiveText">全局自动计算参数已就绪：填入成本与重量即可自动出价。</span>
@@ -441,21 +441,21 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <button type="button" data-calc-mode="check" aria-pressed="false">按已知标价算利润</button>
 </div>
 <div class="quick-est-box">
-  <label class="quick-est-check"><input type="checkbox" id="quickEstToggle" checked><span>缺项时用官网费表与全局默认快速估算</span></label>
-  <p class="small">佣金缺项使用「参数设置」里的默认佣金率；直发无手填运费时按实重/体积重自动匹配菜鸟官方运价档；低价单件费自动按站点规则套用。</p>
+  <label class="quick-est-check"><input type="checkbox" id="quickEstToggle" checked><span>缺项时使用官方公开规则与本店已配置运价档快速估算</span></label>
+  <p class="small">佣金优先使用已绑定的官方细类费率或本店保存的实际扣点；东莞交货点费用按物流商体积系数和已录入重量档计算，不会把拉美末端配送费冒充国内交货费。</p>
 </div>
-<div class="grid" style="margin-top:10px"><label>商品品类（选择自动带出平台佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用本店默认佣金）</option></select></label><label>刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label></div><div class="ref-comm-box" id="refCommBox">
+<div class="grid" style="margin-top:10px"><label id="catRootFilterField">商品品类（选择自动带出平台佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用本店默认佣金）</option></select></label><label id="catPlanField">刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label></div><div class="ref-comm-box" id="refCommBox">
   <strong id="refCommTitle">参考佣金 16%</strong>
   <p class="small" id="refCommSub">来源：参数设置默认佣金。选择适用品类或手动覆盖佣金后，将优先使用对应费率。</p>
 </div>
 
 <div class="grid">
-<label>站点<select id="site"><option value="MX">墨西哥</option><option value="BR">巴西</option><option value="CL">智利</option><option value="CO">哥伦比亚</option><option value="AR">阿根廷</option><option value="UY">乌拉圭</option></select></label>
+<label>站点<select id="site"><option value="MX">墨西哥</option><option value="BR">巴西</option><option value="CL">智利</option><option value="CO">哥伦比亚</option><option value="AR">阿根廷</option></select></label>
 <label id="fulfillmentField">履约方式<select id="fulfillment"><option value="direct">自发货 · IDS</option><option value="warehouse">官方海外仓 · Full</option><option value="other">美国转运仓 / 其他</option></select></label>
 <label>人民币 / 1 USD<input id="fx" type="number" min=".0001" step="any" placeholder="输入结汇汇率"></label>
 <label>商品成本 · 人民币<input id="cost" type="number" min="0" step="any" placeholder="单件采购或生产成本"></label>
 <label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="0"></label>
-<label id="firstLegField" hidden>头程运费 · 人民币<input id="firstLegCny" type="number" min="0" step="any" value="0" placeholder="卖家承担的头程费用"></label>
+<label id="firstLegField">国内段送东莞官方交货点费用 · 人民币<input id="firstLegCny" type="number" min="0" step="any" value="0" placeholder="按物流商报价或重量档自动带入"></label>
 <label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="net" selected>按净收益核算 · 自动倒推前台价</option><option value="gross">按前台标价正向核算</option></select></label>
 <label><span id="priceLabel">当前标价 · USD</span><input id="price" type="number" min=".01" step="any" placeholder="填后显示当前利润"></label>
 <label id="goalTypeField">定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
@@ -466,11 +466,18 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label class="full-width">SKU 或报价名称（选填）<input id="sku" type="text" maxlength="80" placeholder="用于保存和区分方案"></label>
 </div>
 <div class="sub-block" id="upfrontWeightBlock">
+  <div class="handoff-point-card" id="dongguanHandoffPoint" style="display:grid;gap:5px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--soft)">
+    <strong>美客多中国官方交货点 · 东莞</strong>
+    <span>东莞沙田 3 号枢纽分拣中心</span>
+    <span>广东省东莞市沙田镇第一工业园沙田物流园 3 号仓（联科智慧科技园）</span>
+    <span>官方网点代码：<code>TRAN_STORE_31405735</code></span>
+    <small style="color:var(--muted);font-size:12px">官方文档将其列为 Cainiao 授权网点 / Drop-off agency。是否能用于当前店铺，取决于店铺已启用的承运商及站点权限。</small>
+    <a href="https://global-selling.mercadolibre.com/devsite/zh_cn/diao-du-xin-xi" target="_blank" rel="noopener">查看美客多官方交货网点与派送偏好文档 ↗</a>
+  </div>
   <div class="sub-block-title">
-    <span>包裹重量与尺寸（填入即显示官方费用档位）</span>
+    <span>最终包装重量与尺寸（自动匹配东莞交货点国内段运费）</span>
     <div class="inline">
-      <button type="button" id="applyOfficialFreightBtn" class="primary" style="padding:5px 10px;font-size:12.5px">自动套用本站菜鸟官方运费</button>
-      <a class="small" style="margin:0" id="officialFreightLinkTop" href="https://global-selling.mercadolibre.com/help/41817" target="_blank" rel="noopener">官网运费表 ↗</a>
+      <a class="small" style="margin:0" id="officialFreightLinkTop" href="https://global-selling.mercadolibre.com/devsite/zh_cn/diao-du-xin-xi" target="_blank" rel="noopener">官方交货网点说明 ↗</a>
     </div>
   </div>
   <div class="quick-spec-row" id="quickSpecRow">
@@ -485,12 +492,12 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>高 · cm<input id="height" type="number" min=".01" step="any"></label>
 </div>
 <div class="grid" style="margin-top:13px">
-<label>体积重规则<select id="weightRule"><option value="mx">美客多官方包裹体积公式 · ÷5000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数（非官方）</option></select></label>
+<label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">美客多官方包裹体积公式 · ÷5000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数（非官方）</option></select></label>
 <label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
 <label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
 
 </div>
-<p id="weightResult" class="small" aria-live="polite"></p>
+<p id="weightResult" class="small" aria-live="polite">计费重量按所选物流商的体积系数和重量档位计算；未配置运价表时不会虚构运费。</p>
 
 
   <div class="weight-tier-box" id="weightTierBox">
@@ -498,9 +505,9 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <strong id="weightTierTitle">输入打包实重（g）或长宽高（cm），实时显示命中运费档位</strong>
       <div class="weight-tier-pills" id="weightTierPills"></div>
     </div>
-    <p class="small" id="weightTierDesc" style="margin:0">填入最终包装实重和三边。默认按美客多刊登包裹体积校验公式 ÷5000 计算体积重，再与实重比较；所有商品均按手动输入的包装实重和尺寸计算。</p>
+    <p class="small" id="weightTierDesc" style="margin:0">按物流商配置的体积系数计算体积重，与实重取大，再匹配你录入的东莞交货点费用档。不同物流商可使用不同系数。</p>
     <table class="tier-table-mini" id="weightTierTable" hidden>
-      <thead><tr><th>重量档位（上限）</th><th>低价档运费 (USD)</th><th>高价档运费 (USD)</th><th>档位说明</th></tr></thead>
+      <thead><tr><th>重量档位（上限）</th><th>送东莞费用（CNY）</th><th>档位状态</th><th>说明</th></tr></thead>
       <tbody id="weightTierBody"></tbody>
     </table>
   </div>
@@ -647,7 +654,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 </section>
 <section class="card net-bridge" id="netBridge" aria-labelledby="bridgeTitle">
 <div class="head"><h2 id="bridgeTitle">净收益倒推前台价</h2><a class="small" id="bridgeRule" href="https://global-selling.mercadolibre.com/devsite/global-listing" target="_blank" rel="noopener">官方计算规则</a></div>
-<div class="grid bridge-site"><label>倒推站点<select id="bridgeSiteQuick" data-transient><option value="MX">墨西哥 · MXN</option><option value="BR">巴西 · BRL</option><option value="CL">智利 · CLP</option><option value="CO">哥伦比亚 · COP</option><option value="AR">阿根廷 · ARS</option><option value="UY">乌拉圭 · UYU</option></select></label></div>
+<div class="grid bridge-site"><label>倒推站点<select id="bridgeSiteQuick" data-transient><option value="MX">墨西哥 · MXN</option><option value="BR">巴西 · BRL</option><option value="CL">智利 · CLP</option><option value="CO">哥伦比亚 · COP</option><option value="AR">阿根廷 · ARS</option></select></label></div>
 <details class="price-reference" id="importDetail"><summary>从官网商品报价一次填入全部金额</summary>
 <p class="small">粘贴这件商品的官方报价 JSON（含 site_id 和 net_proceeds），自动识别站点、卖家净收益、销售费和平台运费。</p>
 <label>商品报价 JSON<textarea id="pasteOfficial" rows="3" placeholder='{"site_id":"MCO","currency_id":"USD","net_proceeds":{…}}'></textarea></label>
@@ -695,18 +702,18 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <p class="small" id="weightRateScope"></p>
 <div class="grid">
 <label>线路或承运商<input data-freight-editor id="weightRateName" maxlength="80" placeholder="例如：中国大陆 · 菜鸟"></label>
-<label>报价币种<select data-freight-editor id="weightRateCurrency"><option value="USD">USD · 美元</option><option value="CNY">CNY · 人民币</option><option value="local" id="weightRateLocal">站点币种</option></select></label>
-<label>按什么重量查价<select data-freight-editor id="weightRateRule"><option value="gross">我的运价表按打包实重计费</option><option value="dim">取实重与体积重中的较大值</option><option value="bill">只使用平台报价计费重</option></select></label>
+<label>报价币种<select data-freight-editor id="weightRateCurrency"><option value="CNY">CNY · 人民币</option></select></label>
+<label>按什么重量查价<select data-freight-editor id="weightRateRule"><option value="dim">取实重与体积重中的较大值</option><option value="gross">按打包实重计费</option><option value="bill">只使用平台报价计费重</option></select></label>
 <label id="weightRateDivField" hidden>渠道体积重除数 · cm³/kg<input data-freight-editor id="weightRateDiv" type="number" min="0.0001" step="any" placeholder="按你的线路规定填写"></label>
 <label>上限重量的归属<select data-freight-editor id="weightRateBoundary"><option value="inclusive">等于上限仍用本档</option><option value="exclusive">等于上限进入下一档</option></select></label>
-<label>售价是否影响运费<select data-freight-editor id="weightRateType"><option value="one">同一重量使用一笔运费</option><option value="two">低价、高价两列不同运费</option></select></label>
+<label hidden>售价是否影响运费<select data-freight-editor id="weightRateType"><option value="one">同一重量使用一笔运费</option></select></label>
 <label hidden id="weightRateGateField"><span id="weightRateGateLabel">进入高价档的订单金额</span><input data-freight-editor id="weightRateGate" type="number" min="0.0001" step="any"></label>
 </div>
 <label><span id="weightRatePasteLabel"></span><textarea data-freight-editor id="weightRateRows" rows="4" spellcheck="false" aria-describedby="weightPasteNote"></textarea></label>
 <p class="small" id="weightPasteNote">请从最低档起逐行粘贴连续的重量档，可用空格、逗号或制表符分列。每档填写整件包裹运费。</p>
 <button type="button" id="weightRateSave">保存并启用这条线路</button>
 <p class="small" id="weightRateEditorNote" role="status"></p></div>
-<p class="small weight-card-sources"><a id="weightCardSource" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">查官方物流报价 ↗</a> · <a href="https://global-selling.mercadolibre.com/devsite/zh_cn/bu-chang" target="_blank" rel="noopener">计费重与运费档位 ↗</a></p>
+<p class="small weight-card-sources"><a id="weightCardSource" href="https://global-selling.mercadolibre.com/devsite/zh_cn/diao-du-xin-xi" target="_blank" rel="noopener">官方交货网点 / Cainiao 派送偏好 ↗</a> · 运费金额以你实际使用的物流商报价表为准</p>
 </div>
 <div class="grid" style="margin-top:13px">
 <label><span id="shippingLabel">卖家实付尾程 / 全程运费</span><input id="shipping" type="number" min="0" step="any" placeholder="确认无额外扣费时填 0"></label>
@@ -786,9 +793,9 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <button type="button" id="batchClearBtn">清空</button>
     </div>
   </div>
-  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(选填), 目标值(选填)</strong>；长宽高可留空。</p>
+  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(选填), 目标值(选填)</strong>；长宽高可留空。批量运费使用当前模式/站点已配置的东莞交货点重量档。</p>
   <div class="batch-toolbar">
-    <label>运费承担<select id="batchPayer" data-transient><option value="seller_cainiao">卖家承担菜鸟运费</option><option value="buyer_platform">买家/平台承担（仅付头程+贴标）</option></select></label>
+    <label>跨境尾程承担<select id="batchPayer" data-transient><option value="buyer_platform">买家/平台承担（卖家仅付国内送仓）</option><option value="seller_cainiao">卖家另承担平台尾程费用</option></select></label>
     <label>测算站点<select id="batchSite" data-transient><option value="MX">墨西哥 (MX)</option><option value="BR">巴西 (BR)</option><option value="CL">智利 (CL)</option><option value="CO">哥伦比亚 (CO)</option><option value="AR">阿根廷 (AR)</option></select></label>
     <label>刊登类型<select id="batchPlan" data-transient><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选</option></select></label>
     <label>定价目标口径<select id="batchGoalMode" data-transient><option value="margin">目标净利润率 %</option><option value="amount">目标单件利润 USD</option></select></label>
@@ -915,7 +922,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <div class="formula-item"><strong>2. ROAS / ACOS / TACOS 核心公式</strong>所有广告指标严格按确定性公式计算，不做估算替代。<code>ROAS = 广告销售额 ÷ 广告花费</code> · <code>ACOS = 广告花费 ÷ 广告销售额 × 100%</code> · <code>TACOS = 广告花费 ÷ 总销售额 × 100%</code></div>
   <div class="formula-item"><strong>3. 盈亏平衡 ROAS 与 ACOS</strong>纯广告单保本点由单件广告前毛利率决定；含自然单时综合保本 ROAS 按广告占比折减。<code>保本 ACOS = 广告前毛利率</code> · <code>保本 ROAS = 1 ÷ 广告前毛利率</code> · <code>综合保本 ROAS = 广告占比 ÷ 广告前毛利率</code></div>
   <div class="formula-item"><strong>4. 目标利润与预算反推</strong>在设定目标单件利润（或利润率）与目标总净利润时反推所需预算与销量。<code>目标 ROAS = 成交价 ÷ (广告前毛利 − 目标单件利润)</code> · <code>所需广告预算 = 目标总利润 ÷ (广告前毛利率 − 广告占比÷ROAS) × 广告占比 ÷ ROAS</code></div>
-  <div class="formula-item"><strong>5. 美客多各站点差异化规则（Global Selling 公开口径）</strong>MX：≤299 MXN 收 33 MXN（自发货最低 $3 / Full $4）；BR：CBT Classic 12.5% / Premium 16.5%，≤79 BRL 收 9.6 BRL；CL：≤15,650 CLP 收 1,650 CLP；CO：≤60,000 COP 收 7,200 COP；AR：最低 $13，无统一公开固定费；UY：无统一公开固定费。各站税率默认 0%（避免与平台已代扣税费重复），需卖家自行承担时可在「商品其他费用」填写。</div>
+  <div class="formula-item"><strong>5. 美客多各站点差异化规则（Global Selling 公开口径）</strong>MX：≤299 MXN 收 33 MXN（适用条件以后台为准）；BR：CBT Classic 12.5% / Premium 16.5%，≤79 BRL 收 9.6 BRL；CL：≤15,650 CLP 收 1,650 CLP；CO：≤60,000 COP 收 7,200 COP；AR：无统一公开固定费，按后台实际规则核对。各站税率默认 0%（避免与平台已代扣税费重复），需卖家自行承担时可在「商品其他费用」填写。</div>
 </div></details>
 <details class="card" id="sources"><summary>官方规则和来源</summary>
 <p class="small">2026-12-08 核对官方开发者文档与公开费率。实际店铺账单优先于公开参考费表。</p>
@@ -972,7 +979,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <section class="card prefs-card" id="prefCatImportCard" aria-labelledby="prefCatImportTitle">
     <div class="head"><h2 id="prefCatImportTitle">导入美客多后台类目佣金表</h2><span class="small" id="prefCatCount"></span></div>
     <p class="small">从你的店铺后台或 Excel 费率表复制多行粘贴到下方，导入后选对应品类将优先自动带出你的真实精确佣金。</p>
-    <p class="small">支持 5 列格式：<code>站点(MX/BR/CL/CO/AR/UY)  店铺模式(普通/FTI/半托管/本土)  CBT编号或大类名  Classic/Premium  佣金%</code>，也支持 3 列格式（自动归属当前站点和店铺模式）：<code>CBT编号  Classic/Premium  佣金%</code>。</p>
+    <p class="small">支持 5 列格式：<code>站点(MX/BR/CL/CO/AR)  店铺模式(普通/FTI/半托管/全托管)  CBT编号或大类名  Classic/Premium  佣金%</code>，也支持 3 列格式（自动归属当前站点和店铺模式）：<code>CBT编号  Classic/Premium  佣金%</code>。</p>
     <textarea id="prefCatBulk" rows="4" placeholder="示例：
 MX	普通	CBT3518	Classic	15.5
 BR	FTI	CBT417706	Premium	14.5
