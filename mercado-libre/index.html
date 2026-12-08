@@ -3988,7 +3988,7 @@ function runBatchSkuPricing() {
   tbody.replaceChildren(...out.map(r=>{
     const tr=document.createElement('tr');if(r.error)tr.className='is-err';
     const cells=r.error
-      ? [r.sku,r.billWeight?Math.round(r.billWeight):'—','—','—',r.commPct!=null?r.commPct+'%':'—','—','—','—','—','—',r.error]
+      ? [r.sku,r.billWeight?Math.round(r.billWeight):'—','—',r.commPct!=null?r.commPct+'%':'—','—','—','—','—','—',r.error]
       : [r.sku,Number(r.billWeight.toFixed(1)),fullManaged?'平台管理':usd(r.shippingUsd),fullManaged?'已包含在净收益':r.commPct.toFixed(1)+'%',fullManaged?'净收益 '+usd(r.listingPrice):usd(r.listingPrice),fullManaged?'—':asLocal(r.localPrice,r.currency),usd(r.profitUsd)+' / ¥'+r.profitCny.toFixed(1),r.marginPct.toFixed(1)+'%',r.beRoas!=null?r.beRoas.toFixed(2)+'×':'—',r.statusNote];
     cells.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(!r.error&&index===7)td.className=r.profitUsd>=0?'batch-pos':'batch-neg';tr.append(td);});
     return tr;
@@ -4001,7 +4001,7 @@ function runBatchSkuPricing() {
 
 function exportBatchCsv() {
   if (!lastBatchRows.length) return;
-  const header = ['SKU', '计费重(g)', '东莞送仓费用(CNY)', '平台尾程/履约', '平台扣点/处理', '建议标价或净收益(USD)', '折合当地币', '单件净利(USD)', '单件净利(CNY)', '净利率%', '保本ROAS', '状态/提示'];
+  const header = ['SKU', '计费重(g)', '平台尾程/履约', '平台扣点/处理', '建议标价或净收益(USD)', '折合当地币', '单件净利(USD)', '单件净利(CNY)', '净利率%', '保本ROAS', '状态/提示'];
   const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const lines = [header.map(esc).join(',')];
   for (const r of lastBatchRows) {
