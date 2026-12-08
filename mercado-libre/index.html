@@ -432,13 +432,13 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div class="workspace" id="calculator">
 <header><div><h1>美客多 ROAS Calculator Pro</h1><p>按美客多各站点精准测算售价、佣金运费、ROAS / ACOS / TACOS 与多预算利润模拟。</p></div>
 <div class="inline"><button type="button" id="demo" class="primary">试用示例</button><button type="button" id="clearForm">清空当前</button></div></header>
-<div class="quick-tools" aria-label="快捷计算">
+<div class="quick-tools" aria-label="快捷计算" hidden>
 <a href="#ads">ROAS / 利润模拟</a><a href="#categoryCard">选品类查佣金</a><a href="#packageQuoteCard">填重量算运费</a><a href="#netBridge">净收益倒推</a><a href="#multiSiteCard">五站比价 & 批量测品</a><a href="#formulaGuide">公式与规则</a>
 <a href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">打开美客多官方收益计算器</a>
 </div>
 <div class="tabs" role="group" aria-label="店铺模式"><button type="button" data-mode="standard" aria-pressed="true">普通跨境店</button><button type="button" data-mode="fti" aria-pressed="false">FTI 跨境VIP店</button><button type="button" data-mode="semi" aria-pressed="false">半托管</button><button type="button" data-mode="full" aria-pressed="false">全托管</button></div>
 <div class="site-banner" id="siteRuleBanner" aria-live="polite"></div>
-<div class="global-active-bar" id="globalActiveBar">
+<div class="global-active-bar" id="globalActiveBar" hidden>
   <span id="globalActiveText">全局自动计算参数已就绪：填入成本与重量即可自动出价。</span>
   <div class="inline">
     <button type="button" id="applyGlobalNow">套用全局默认值</button>
@@ -458,12 +458,12 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <section class="card">
 <div class="head"><h2>商品与费用（填入成本与重量即算）</h2><div class="inline"><a class="small" style="margin:0;align-self:center" href="#results">查看结果</a></div></div>
 <div class="undo-bar" id="undoClearBar" hidden><span>已清空当前 SKU 的测算输入</span><button type="button" id="undoClearBtn">撤销清空</button></div>
-<div class="calc-mode-strip" id="calcModeSwitch" role="group" aria-label="快捷计算模式">
+<div class="calc-mode-strip" id="calcModeSwitch" role="group" aria-label="快捷计算模式" hidden>
   <button type="button" data-calc-mode="net" aria-pressed="true">按净收益倒推标价</button>
   <button type="button" data-calc-mode="target" aria-pressed="false">按目标利润定标价</button>
   <button type="button" data-calc-mode="check" aria-pressed="false">按已知标价算利润</button>
 </div>
-<div class="quick-est-box">
+<div class="quick-est-box" hidden>
   <label class="quick-est-check"><input type="checkbox" id="quickEstToggle" checked><span>缺项时使用官方公开规则与本店已配置运价档快速估算</span></label>
   <p class="small">佣金优先使用已绑定的官方细类费率或本店保存的实际扣点；国内交运费用不单独计算，统一计入贴标与入仓，不会把拉美末端配送费冒充国内交货费。</p>
 </div>
@@ -478,73 +478,71 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>人民币 / 1 USD<input id="fx" type="number" min=".0001" step="any" placeholder="输入结汇汇率"></label>
 <label>商品成本 · 人民币<input id="cost" type="number" min="0" step="any" placeholder="单件采购或生产成本"></label>
 <label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="0"></label>
-
-<label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="net" selected>按净收益核算 · 自动倒推前台价</option><option value="gross">按前台标价正向核算</option></select></label>
-<label id="netTargetModeField">净结算额口径<select id="netTargetMode"><option value="auto" selected>自动计算（随成本、费用与目标利润实时联动）</option><option value="manual">手动固定（锁定下方输入的净结算额）</option></select></label>
-<label><span id="priceLabel">当前标价 · USD</span><input id="price" type="number" min=".01" step="any" placeholder="填后显示当前利润"></label>
-<label id="goalTypeField">定价目标<select id="goalType"><option value="margin" selected>净利润率 · %（推荐）</option><option value="amount">每件赚多少 · USD</option></select></label>
-<label id="goalAmountField" hidden>目标单件利润 · USD<input id="goal" type="number" step="any" value="0"></label>
 <label id="goalMarginField">目标净利润率 %<input id="goalMargin" type="number" max="99.99" step="any" value="20"></label>
+<label id="goalAmountField" hidden>目标单件利润 · USD<input id="goal" type="number" step="any" value="0"></label>
 <label id="returnRateField">退货率 · %（选填，退货按商品全损计）<input id="returnRatePct" type="number" min="0" max="100" step="any" value="" placeholder="选填，如 5（留空按 0%）"></label>
-
 <label id="publishedField" hidden>全托管商品状态<select id="published"><option value="draft">准备刊登</option><option value="live">已刊登，请校验净收益</option></select></label>
-<label class="full-width">SKU 或报价名称（选填）<input id="sku" type="text" maxlength="80" placeholder="用于保存和区分方案"></label>
 </div>
 <div class="sub-block" id="upfrontWeightBlock">
-    <div class="sub-block-title">
-    <span>最终包装重量与尺寸（计算计费重量，并匹配买家运费档位）</span>
+  <div class="sub-block-title">
+    <span>包装重量与尺寸（按美客多官网实重与体积重 ÷5000 取大，自动匹配国际运费档）</span>
     <div class="inline">
-      <a class="small" style="margin:0" id="officialFreightLinkTop" href="https://global-selling.mercadolibre.com/devsite/zh_cn/geng-xin-xiang-mu" target="_blank" rel="noopener">官方包裹重量与尺寸校验规则</a>
+      <a class="small" style="margin:0" id="officialFreightLinkTop" href="https://global-selling.mercadolibre.com/devsite/zh_cn/geng-xin-xiang-mu" target="_blank" rel="noopener">官网重量与尺寸规则</a>
     </div>
   </div>
-    <div class="grid weight-grid">
+  <div class="grid weight-grid">
 <label>实重 · g<input id="grams" type="number" min="1" step="any" placeholder="含包装"></label>
 <label>长 · cm<input id="length" type="number" min=".01" step="any"></label>
 <label>宽 · cm<input id="width" type="number" min=".01" step="any"></label>
 <label>高 · cm<input id="height" type="number" min=".01" step="any"></label>
 </div>
-<div class="grid" style="margin-top:13px">
-<label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">美客多中国直邮（自发货 · IDS）官方公式 · ÷5000</option><option value="cainiao6000">墨西哥/阿根廷海外仓 & 菜鸟航空 · ÷6000</option><option value="cl4000">智利海外仓 / 本土官方公式 · ÷4000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数</option></select></label>
-<label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
-<label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
-
-</div>
-<p id="weightResult" class="small" aria-live="polite">根据打包实重、长宽高或平台 billable_weight 计算计费重量，用于买家运费重量档匹配。</p>
+<p id="weightResult" class="small" aria-live="polite" hidden></p>
 <p id="cainiaoTierSummary" class="small" aria-live="polite" hidden></p>
 <div class="weight-tier-box" id="weightTierBox">
   <div class="weight-tier-head">
-    <strong id="weightTierTitle">输入打包实重（g）或长宽高（cm），实时显示三档运费对照（上一档 / 当前档 / 下一档）</strong>
+    <strong id="weightTierTitle">输入打包实重（g）或长宽高（cm），自动匹配官网国际运费档</strong>
     <div class="weight-tier-pills" id="weightTierPills"></div>
   </div>
-  <p class="small" id="weightTierDesc" style="margin:0">填实重或三边后自动按美客多公式（长×宽×高÷5000）比较实重与体积重取大，展示相邻三档运费与减重省钱空间。</p>
+  <p class="small" id="weightTierDesc" style="margin:0">按美客多官网规则（实重与 长×宽×高÷5000 取大）自动匹配低价档与免邮高价档运费。</p>
   <table class="tier-table-mini" id="weightTierTable" hidden>
     <thead><tr><th>重量档位（上限）</th><th>低价档运费 (USD)</th><th>高价档运费 (USD)</th><th>档位说明</th></tr></thead>
     <tbody id="weightTierBody"></tbody>
   </table>
 </div>
-
-
-  
+</div>
 <div class="quick-net-strip" id="quickNetStrip" hidden>
   <div><span>按期望净收益直算前台标价：</span><strong id="quickNetOut">—</strong> <span class="small" id="quickNetLocal" style="margin:0"></span></div>
   <span class="small" id="quickNetDetail" style="margin:0"></span>
 </div>
-
-<p class="small" id="modeNote"></p>
-<div class="inline" style="align-items:center;margin-top:12px"><button type="button" id="useReference">使用参考汇率</button><a class="small" style="margin:0" href="https://www.exchangerate-api.com" target="_blank" rel="noopener">汇率来源 ExchangeRate-API</a></div>
-<details class="rate-settings"><summary>连接汇率 API</summary>
-<div class="grid"><label>ExchangeRate-API 密钥<input id="fxKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="仅用于当前页面会话"></label>
-<div class="inline" style="align-self:end"><button type="button" id="connectRates">连接并自动刷新</button><button type="button" id="disconnectRates" hidden>切回公共汇率</button></div></div>
-<p id="apiStatus" class="small" role="status"></p></details>
-<details class="price-reference">
-  <summary>比较后台参考价</summary>
-  <div class="grid">
-    <label>商品参考标价<input id="opsMarket" type="number" min=".01" step="any" placeholder="选填同一商品的参考价"></label>
-    <label>参考价币种<select id="opsCurrency"><option value="local">站点币种</option><option value="USD">USD · 美元</option></select></label>
+<p class="small" id="modeNote" hidden></p>
+<details id="cardAdvanced" class="sub-block" style="margin-top:12px">
+  <summary style="cursor:pointer;font-weight:700;color:var(--muted)">高级选项（手动锁定净结算额 / 切换按金额目标 / 体积重除数 / 汇率设置）</summary>
+  <div class="grid" style="margin-top:12px">
+    <label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="net" selected>按净收益核算 · 自动倒推前台价</option><option value="gross">按前台标价正向核算</option></select></label>
+    <label id="netTargetModeField">净结算额口径<select id="netTargetMode"><option value="auto" selected>自动计算（随成本、费用与目标利润实时联动）</option><option value="manual">手动固定（锁定下方输入的净结算额）</option></select></label>
+    <label><span id="priceLabel">手动固定净结算额 · USD（选填）</span><input id="price" type="number" min=".01" step="any" placeholder="留空则按利润率自动计算"></label>
+    <label id="goalTypeField">定价目标<select id="goalType"><option value="margin" selected>净利润率 · %（推荐）</option><option value="amount">每件赚多少 · USD</option></select></label>
+    <label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">美客多中国直邮（自发货 · IDS）官方公式 · ÷5000</option><option value="cainiao6000">墨西哥/阿根廷海外仓 & 菜鸟航空 · ÷6000</option><option value="cl4000">智利海外仓 / 本土官方公式 · ÷4000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数</option></select></label>
+    <label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
+    <label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
+    <label>SKU 或报价名称（选填）<input id="sku" type="text" maxlength="80" placeholder="用于保存和区分方案"></label>
   </div>
-  <p class="small">可填卖家后台当前商品适用的建议标价。按活动前标价比较。<a href="https://global-selling.mercadolibre.com/devsite/zh_cn/ding-jie-can-kao" target="_blank" rel="noopener">美客多定价参考</a></p>
+  <div class="inline" style="align-items:center;margin-top:12px"><button type="button" id="useReference">刷新参考汇率</button><a class="small" style="margin:0" href="https://www.exchangerate-api.com" target="_blank" rel="noopener">汇率来源 ExchangeRate-API</a></div>
+  <details class="rate-settings"><summary>连接汇率 API</summary>
+    <div class="grid"><label>ExchangeRate-API 密钥<input id="fxKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="仅用于当前页面会话"></label>
+    <div class="inline" style="align-self:end"><button type="button" id="connectRates">连接并自动刷新</button><button type="button" id="disconnectRates" hidden>切回公共汇率</button></div></div>
+    <p id="apiStatus" class="small" role="status"></p>
+  </details>
+  <details class="price-reference">
+    <summary>比较后台参考价</summary>
+    <div class="grid">
+      <label>商品参考标价<input id="opsMarket" type="number" min=".01" step="any" placeholder="选填同一商品的参考价"></label>
+      <label>参考价币种<select id="opsCurrency"><option value="local">站点币种</option><option value="USD">USD · 美元</option></select></label>
+    </div>
+    <p class="small">可填卖家后台当前商品适用的建议标价。按活动前标价比较。<a href="https://global-selling.mercadolibre.com/devsite/zh_cn/ding-jie-can-kao" target="_blank" rel="noopener">美客多定价参考</a></p>
+  </details>
+  <p id="fxStatus" class="small" aria-live="polite">市场参考汇率每日更新。可直接输入平台结算汇率。</p>
 </details>
-<p id="fxStatus" class="small" aria-live="polite">市场参考汇率每日更新。可直接输入平台结算汇率。</p>
 </section>
 <section class="card" id="fees">
 <div class="head"><h2>平台费用</h2><a class="small" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">查类目扣点</a></div>
@@ -3356,7 +3354,7 @@ function update() {
   const netAvailable = (crossBorder && logistics === 'direct') || mode === 'semi';
   const full = fullyManaged || (netAvailable && $('pricingBasis').value === 'net');
   hide('pricingBasisField',!netAvailable);
-  hide('publishedField',!fullyManaged);
+  hide('publishedField',!fullyManaged); if($('cardAdvanced') && fullyManaged) $('cardAdvanced').open = true;
   hide('catRootFilterField',fullyManaged);
   hide('catPlanField',fullyManaged);
   hide('batchPayerField',fullyManaged);
