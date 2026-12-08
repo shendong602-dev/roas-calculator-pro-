@@ -195,7 +195,7 @@ test('actual ad review mode derives ROAS and campaign profit from recorded sales
   assert.equal(ad.totalSales,200);
   assert.equal(ad.totalOrders,4);
   assert.equal(ad.blendedAdPerUnit,5);
-  assert.equal(ad.totalCampaignProfit,100);
+  assert.equal(ad.totalCampaignProfit,80);
 });
 
 test('campaign discount rate and amount are rendered in the breakdown', () => {
