@@ -3620,7 +3620,7 @@ function computeMultiSiteComparison() {
   for (const site of sites) {
     const rule = rules[site];
     const localRate = fxData?.rates?.[rule.currency] ?? fallbackFxData.rates[rule.currency];
-    const card = weightRateCards[[mode,site,'dongguan-official-dropoff'].join('|')];
+    const card = weightRateCards['dongguan-official-dropoff'];
     const handoff = card && $('weightRateUse').value !== 'manual' ? freightMatch(card,weightInput) : null;
     const firstLegCny = handoff?.row ? Number(handoff.row[1]) : manualFirstLeg;
     const costUsd = fx > 0 && buy != null ? (buy + inbound + firstLegCny) / fx : null;
@@ -3807,7 +3807,7 @@ function runBatchSkuPricing() {
   const defaultGoal=Number($('batchGoalVal')?.value)||0;
   const manualFirstLeg=optNumber('firstLegCny',0)??0;
   const inboundCny=optNumber('inbound',0)??0;
-  const rateCard=weightRateCards[[mode,site,'dongguan-official-dropoff'].join('|')];
+  const rateCard=weightRateCards['dongguan-official-dropoff'];
   const autoRate=!!rateCard&&$('weightRateUse').value!=='manual';
   const globalPlatformShipping=number('bridgeShip')??number('bridgeShipFlat');
   const manualTailUsd=amountToUsd(number('shipping'),$('currency').value,$('site').value);
