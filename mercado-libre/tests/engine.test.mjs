@@ -1335,3 +1335,49 @@ test('official Mercado Libre Global Selling piecewise fixed fee and internationa
   assert.match(html, /const useOfficialFee=\(mode==='standard'\|\|mode==='fti'\)&&\$\('fixedMode'\)\.value==='official'/);
   assert.match(html, /lookupCainiaoAutoFreightByWeight\(site, billWeight\)/);
 });
+
+test('losses stay negative and Product Ads math handles zero-sales burn and auto-pricing targetRoas cleanly', () => {
+  // 1. Pre-ad loss stays negative (never clamped to 0)
+  const lossUnit = engine.computeUnitEconomics({
+    salePrice: 10, costUsd: 8, commissionPct: 15, fixedFeeUsd: 1.5,
+    shippingUsd: 2.5, storageUsd: 0, taxRatePct: 0, withholdingUsd: 0,
+    otherFixedUsd: 0, returnLossUsd: 0, nonAdVarPct: 0
+  });
+  assert.ok(lossUnit.preAdProfit < 0);
+  assert.equal(Number(lossUnit.preAdProfit.toFixed(2)), -3.50);
+  assert.equal(lossUnit.breakEvenRoas, null);
+  assert.equal(lossUnit.breakEvenAcos, null);
+
+  // 2. Post-ad loss stays negative when ROAS < break-even ROAS
+  const okUnit = engine.computeUnitEconomics({
+    salePrice: 20, costUsd: 8, commissionPct: 12.5, fixedFeeUsd: 0,
+    shippingUsd: 3.5, storageUsd: 0, taxRatePct: 0, withholdingUsd: 0,
+    otherFixedUsd: 0, returnLossUsd: 0, nonAdVarPct: 0,
+    usingTargetPrice: true, goalType: 'amount', goalValue: 6
+  });
+  assert.equal(Number(okUnit.preAdProfit.toFixed(2)), 6.00);
+  assert.ok(Math.abs(okUnit.breakEvenRoas - (20 / 6)) < 1e-6);
+  // usingTargetPrice must produce realistic safe targetRoas (~1.3x break-even), never 1000x rounding explosion
+  assert.ok(okUnit.targetRoas > okUnit.breakEvenRoas && okUnit.targetRoas < 10);
+
+  const losingAd = engine.computeAdMetrics(okUnit, {
+    mode: 'budget', adSpend: 100, adRoas: 2.0, adSharePct: 100
+  });
+  assert.equal(Number(losingAd.postAdUnitProfitBlended.toFixed(2)), -4.00);
+  assert.equal(Number(losingAd.totalCampaignProfit.toFixed(2)), -40.00);
+  assert.equal(losingAd.health, 'bad');
+
+  // 3. Actual mode: spent $100 with $0 ad sales -> ROAS 0, totalCampaignProfit -$100
+  const zeroSalesAd = engine.computeAdMetrics(okUnit, {
+    mode: 'actual', adSpend: 100, adSales: 0, adSharePct: 100
+  });
+  assert.equal(zeroSalesAd.roas, 0);
+  assert.equal(zeroSalesAd.totalCampaignProfit, -100);
+  assert.equal(zeroSalesAd.health, 'bad');
+
+  // 4. UI allows negative goal inputs and handles zeroSalesAdBurn without falling back to positive preAdProfit
+  assert.doesNotMatch(html, /id="goal"[^>]*min="0"/);
+  assert.doesNotMatch(html, /id="goalMargin"[^>]*min="0"/);
+  assert.match(html, /const zeroSalesAdBurn = ad\.spend != null && ad\.spend > 0 && ad\.adSales === 0/);
+  assert.match(html, /zeroSalesAdBurn \? '∞ \(0成交\)'/);
+});
