@@ -269,3 +269,69 @@ test('full-managed batch input and export do not imply seller-paid marketplace t
   assert.match(html, /mode==='full'\?'已含净收益':r\.commPct\.toFixed\(1\)/);
   assert.match(html, /平台尾程\/履约/);
 });
+
+test('page script boots cleanly without TDZ/null errors and initializes activation gate', async () => {
+  const mainScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]));
+  const elemMap = new Map();
+  function makeEl(id = '', tag = 'div') {
+    return {
+      id, tagName: tag.toUpperCase(), _val: '',
+      get value() { return this._val; }, set value(v) { this._val = v == null ? '' : String(v); },
+      textContent: '', innerHTML: '', hidden: false, disabled: false, checked: false, open: false,
+      className: '', href: '', title: '', dataset: {}, style: {}, validity: { valid: true },
+      selectedOptions: [{ textContent: '墨西哥' }], options: [],
+      get valueAsNumber() { const n = Number(this._val); return this._val === '' ? NaN : n; },
+      classList: { _s: new Set(), add(...a){a.forEach(x=>this._s.add(x));}, remove(...a){a.forEach(x=>this._s.delete(x));}, toggle(x,f){f?this._s.add(x):this._s.delete(x);}, contains(x){return this._s.has(x);} },
+      addEventListener() {}, removeEventListener() {}, setAttribute(k,v){this[k]=v;}, getAttribute(k){return this[k]??null;},
+      focus(){}, click(){}, append(){}, replaceChildren(){}, after(){}, add(){}, closest(){return makeEl();},
+      querySelector(){return makeEl();}, querySelectorAll(){return [];},
+      getBoundingClientRect(){return {left:0,right:100,top:0,bottom:100};},
+      parentElement: { after(){}, classList:{toggle(){},add(){},remove(){}} }
+    };
+  }
+  for (const id of ids) elemMap.set(id, makeEl(id));
+  for (const [k, v] of Object.entries({
+    site: 'MX', fulfillment: 'direct', pricingBasis: 'net', goalType: 'amount',
+    weightRule: 'mx', catPlan: 'Classic', commissionMode: 'manual', fixedMode: 'official',
+    thresholdBasis: 'sale', globalRateMode: 'apply', bridgeFixedMode: 'official',
+    bridgeFreight: 'cainiao', adInputMode: 'budget', published: 'draft',
+    singleBand: 'unknown', freightMode: 'single', buyerShippingUse: 'manual',
+    buyerShippingCurrency: 'USD', weightRateRule: 'dim', weightRateBoundary: 'inclusive'
+  })) {
+    if (elemMap.has(k)) elemMap.get(k).value = v;
+  }
+  let accessFetchCalled = false;
+  const store = new Map();
+  const sb = {
+    console, Math, Number, String, Boolean, Array, Object, Set, Map, Date, JSON, RegExp, Error, Promise,
+    Intl, URL, Blob, Uint8Array, parseFloat, parseInt, isFinite, isNaN,
+    setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+    matchMedia: () => ({ matches: false }),
+    crypto: { randomUUID: () => 'u', getRandomValues: arr => arr.fill(0xab) },
+    atob: s => Buffer.from(s, 'base64').toString('binary'),
+    Option: function(t, v) { return { textContent: t, value: v }; },
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k,v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
+    location: { origin: 'https://shendong602-dev.github.io', hash: '#calculator', href: 'https://shendong602-dev.github.io/roas-calculator-pro-/mercado-libre/' },
+    navigator: { clipboard: { writeText: async () => {} } },
+    fetch: async (url) => {
+      if (String(url).includes('lotmi-access')) accessFetchCalled = true;
+      return { ok: true, status: 200, text: async () => JSON.stringify({ activated: false, remaining: 3 }), json: async () => ({ activated: false, remaining: 3 }) };
+    },
+    AbortSignal: { timeout: () => ({}) },
+    document: {
+      body: makeEl('body', 'body'),
+      getElementById: id => elemMap.get(id) ?? null,
+      querySelector: sel => { const m = sel.match(/\[data-mode="([^"]+)"\]/); return m ? { textContent: m[1] } : makeEl(); },
+      querySelectorAll: () => [], createElement: t => makeEl('', t), addEventListener() {}
+    },
+    window: { addEventListener() {}, location: { origin: 'https://shendong602-dev.github.io', hash: '#calculator' } }
+  };
+  sb.globalThis = sb; sb.self = sb;
+  vm.createContext(sb);
+  vm.runInContext(mainScript, sb);
+  await new Promise(r => setImmediate(r));
+  assert.equal(accessFetchCalled, true, 'Activation gate must initialize and call lotmi-access on page load');
+  assert.equal(elemMap.get('gateTrialBtn').disabled, false, 'Trial button must enable once remaining trials are returned');
+  assert.equal(elemMap.get('gateRedeemBtn').disabled, false, 'Activation redeem button must remain enabled');
+});

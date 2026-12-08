@@ -1744,8 +1744,8 @@ const asLocal = (n, currency) => Number.isFinite(n) ?
   new Intl.NumberFormat('zh-CN',{style:'currency',currency,currencyDisplay:'code'}).format(n) : '—';
 const ceiling = n => Math.ceil(n * 100 - 1e-9) / 100;
 const cents = n => Math.round(n * 100 + 1e-9) / 100;
-const text = (id,value) => { $(id).textContent = value; };
-const hide = (id,state) => { $(id).hidden = state; };
+const text = (id,value) => { const el = $(id); if (el) el.textContent = value; };
+const hide = (id,state) => { const el = $(id); if (el) el.hidden = state; };
 const number = id => {
   const input = $(id);
   return input.value.trim() && input.validity.valid && Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null;
@@ -2223,7 +2223,6 @@ function editFreightHints() {
   $('weightRateType').disabled=true;
   text('weightRatePasteLabel','粘贴国内物流商报价 · 重量上限 g、国内交运费用 CNY');
   $('weightRateRows').placeholder='每行格式：重量上限克数  国内交运费用人民币\n例如：500  3.5\n1000  5.8\n2000  8.0';
-  text('weightRateLocal','CNY · 人民币');
 }
 function loadFreightEditor(ctx,card) {
   const values = {
@@ -2884,6 +2883,44 @@ function update() {
   text('quoteContext',context);
   $('profit').classList.toggle('negative',profit != null && profit < 0);
   text('margin',profit == null || !sales ? '—' : (profit / sales * 100).toFixed(1) + '%');
+  // Auto reverse-calculate buyer-facing listing price from Net Proceeds!
+  const isNetReverseMode = !fullyManaged && full;
+  // The Net Proceeds control may be rendered as #price in the main calculator or #bridgeNet in the bridge workflow.
+  // Read both values so a visible target is never ignored because the companion field is blank.
+  const readPositiveTarget = id => {
+    const field = $(id);
+    if (!field) return null;
+    const parsed = Number.parseFloat(String(field.value ?? '').trim());
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  };
+  const priceInputVal = readPositiveTarget('price');
+  const bridgeNetInputVal = readPositiveTarget('bridgeNet');
+  const activeNetTarget = isNetReverseMode
+    ? (((mode === 'standard' || mode === 'fti') && logistics === 'direct')
+      ? ((priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null))
+      : ((priceInputVal > 0 ? priceInputVal : null) ?? target))
+    : null;
+  const reverseCommissionPct = rawCommission;
+  const importedPlatformShipping = number('bridgeShip') ?? number('bridgeShipFlat');
+  const manualNetShipping = buyerPaysShipping ? null : inDollars(number('shipping'));
+  const netReverseShipping = importedPlatformShipping != null ? importedPlatformShipping : manualNetShipping;
+  const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&netReverseShipping!=null
+    ? MeliCalcEngine.reverseNetToListingPrice({
+      netProceeds:activeNetTarget,
+      commissionPct:rawCommission,
+      discountPct:number('discount')??0,
+      localRate:local,
+      minUsd:publishedMin??0,
+      useOfficialFee:rawUseTiers&&rule.fee!=null&&rule.threshold!=null,
+      feeThresholdLocal:rule.threshold,
+      feeAmountLocal:rule.fee,
+      manualFixedUsd:number('fixed')??0,
+      usePairedFreight:false,
+      flatFreightUsd:netReverseShipping,
+      miscUsd:number('bridgeMisc')??0
+    }):null;
+  const netReverse = netReverseEstimate;
+  hide('officialFeePanel',true);
   const displayListingForDiscount = listPrice ?? target;
   const displaySaleForDiscount = listPrice != null ? sales : targetSales;
   const displayDiscountPct = fullyManaged ? 0 : (number('discount') ?? 0);
@@ -3010,44 +3047,6 @@ function update() {
   renderQuickNetStrip(bridge, rule, local);
   updateOzonStyleChrome(rule, selectedCategory, commission, profit, target, missing, full, rawCommission);
   runInputValidation({fx, local, buy, inbound, discount, commission, variable, taxRate, retained, full});
-  // Auto reverse-calculate buyer-facing listing price from Net Proceeds!
-  const isNetReverseMode = !fullyManaged && full;
-  // The Net Proceeds control may be rendered as #price in the main calculator or #bridgeNet in the bridge workflow.
-  // Read both values so a visible target is never ignored because the companion field is blank.
-  const readPositiveTarget = id => {
-    const field = $(id);
-    if (!field) return null;
-    const parsed = Number.parseFloat(String(field.value ?? '').trim());
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-  };
-  const priceInputVal = readPositiveTarget('price');
-  const bridgeNetInputVal = readPositiveTarget('bridgeNet');
-  const activeNetTarget = isNetReverseMode
-    ? (((mode === 'standard' || mode === 'fti') && logistics === 'direct')
-      ? ((priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null))
-      : ((priceInputVal > 0 ? priceInputVal : null) ?? target))
-    : null;
-  const reverseCommissionPct = rawCommission;
-  const importedPlatformShipping = number('bridgeShip') ?? number('bridgeShipFlat');
-  const manualNetShipping = buyerPaysShipping ? null : inDollars(number('shipping'));
-  const netReverseShipping = importedPlatformShipping != null ? importedPlatformShipping : manualNetShipping;
-  const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&netReverseShipping!=null
-    ? MeliCalcEngine.reverseNetToListingPrice({
-      netProceeds:activeNetTarget,
-      commissionPct:rawCommission,
-      discountPct:number('discount')??0,
-      localRate:local,
-      minUsd:publishedMin??0,
-      useOfficialFee:rawUseTiers&&rule.fee!=null&&rule.threshold!=null,
-      feeThresholdLocal:rule.threshold,
-      feeAmountLocal:rule.fee,
-      manualFixedUsd:number('fixed')??0,
-      usePairedFreight:false,
-      flatFreightUsd:netReverseShipping,
-      miscUsd:number('bridgeMisc')??0
-    }):null;
-  const netReverse = netReverseEstimate;
-  hide('officialFeePanel',true);
 
   let activeReturnLoss = expectedReturnLoss;
   if (netReverse) {
