@@ -2869,7 +2869,7 @@ function update() {
       : ((priceInputVal > 0 ? priceInputVal : null) ?? target))
     : null;
   const reverseCommissionPct = rawCommission;
-  const importedPlatformShipping = number('bridgeShip');
+  const importedPlatformShipping = number('bridgeShip') ?? number('bridgeShipFlat');
   const manualNetShipping = buyerPaysShipping ? null : inDollars(number('shipping'));
   const netReverseShipping = importedPlatformShipping != null ? importedPlatformShipping : manualNetShipping;
   const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&netReverseShipping!=null
@@ -3587,7 +3587,7 @@ function computeMultiSiteComparison() {
   const shipInput = number('shipping');
   const shipCurrency = $('currency').value;
   const manualShippingUsd = isNet && !fullManaged
-    ? (number('bridgeShip') ?? (buyerPays ? null : amountToUsd(shipInput,shipCurrency,currentSite)))
+    ? (number('bridgeShip') ?? number('bridgeShipFlat') ?? (buyerPays ? null : amountToUsd(shipInput,shipCurrency,currentSite)))
     : (buyerPays ? 0 : amountToUsd(shipInput,shipCurrency,currentSite));
   const weightInput = {
     actualGrams:number('grams'),
@@ -3782,7 +3782,7 @@ function runBatchSkuPricing() {
   const inboundCny=optNumber('inbound',0)??0;
   const rateCard=weightRateCards['dongguan-official-dropoff'];
   const autoRate=!!rateCard&&$('weightRateUse').value!=='manual';
-  const globalPlatformShipping=number('bridgeShip');
+  const globalPlatformShipping=number('bridgeShip')??number('bridgeShipFlat');
   const manualTailUsd=amountToUsd(number('shipping'),$('currency').value,$('site').value);
   const otherFixed=optNumber('other',0)??0;
   const miscUsd=number('bridgeMisc')??0;
