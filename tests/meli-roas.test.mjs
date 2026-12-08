@@ -499,6 +499,7 @@ console.log('ALL 21 TEST SUITES PASSED (MX/BR/CL/CO/AR country tables and offici
 assert.ok(html.includes('id="returnRatePct"'), 'Calculator must expose a return-rate input');
 assert.ok(html.includes('id="returnLossPerReturn"'), 'Calculator must expose an optional per-return unrecoverable loss override');
 assert.ok(html.includes('id="returnLossOut"'), 'Calculator must show expected return loss in the fee breakdown');
+assert.ok(html.includes('returnLossPerReturn * returnRatePct / 100'), 'Return rate must be converted into expected loss per order');
 const returnLossZero = E.computeUnitEconomics({
   salePrice: 100, costUsd: 20, commissionPct: 10, shippingUsd: 5,
   returnLossUsd: 0
@@ -510,4 +511,6 @@ const returnLossTen = E.computeUnitEconomics({
 near(returnLossZero.preAdProfit, 65, 1e-8, 'zero expected return loss');
 near(returnLossTen.preAdProfit, 55, 1e-8, 'expected return loss reduces unit profit');
 near(returnLossTen.totalPreAdCost - returnLossZero.totalPreAdCost, 10, 1e-8, 'return loss included in total cost');
+const returnLossAd = E.computeAdMetrics(returnLossTen, { mode: 'actual', adSpend: 0, adSales: 0, adSharePct: 100 });
+near(returnLossAd.postAdUnitProfitBlended, 55, 1e-8, 'post-ad unit profit retains expected return loss');
 console.log('ALL 22 TEST SUITES PASSED (expected return loss included in pricing and advertising profit).');
