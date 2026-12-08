@@ -2654,10 +2654,15 @@ function update() {
   runInputValidation({fx, local, buy, inbound, discount, commission, variable, taxRate, retained, full});
   // Auto reverse-calculate buyer-facing listing price from Net Proceeds!
   const isNetReverseMode = !fullyManaged && full;
-  const quickNetInputVal = null;
-  const activeNetTarget = quickNetInputVal > 0 ? quickNetInputVal : (isNetReverseMode
-    ? ((mode === 'standard' && logistics === 'direct') ? price : (price ?? target))
-    : null);
+  // The Net Proceeds control may be rendered as #price in the main calculator or #bridgeNet in the bridge workflow.
+  // Read both values so a visible target is never ignored because the companion field is blank.
+  const priceInputVal = number('price');
+  const bridgeNetInputVal = number('bridgeNet');
+  const activeNetTarget = isNetReverseMode
+    ? ((mode === 'standard' && logistics === 'direct')
+      ? ((priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null))
+      : ((priceInputVal > 0 ? priceInputVal : null) ?? target))
+    : null;
   const pkgInfoForNet = packageQuote(site);
   const useOfficialFreightNet = mode === 'standard' && logistics === 'direct' && !pkgInfoForNet.error;
   const requiresOfficialDtcFreight = mode === 'standard' && logistics === 'direct';
@@ -3352,7 +3357,13 @@ $('btnFetchOfficialCat').addEventListener('click', () => {
   }
   requestCategory();
 });
-$('price').addEventListener('input', () => { if ($('pricingBasis').value === 'net' && $('bridgeNet')) $('bridgeNet').value = $('price').value; });
+// Keep the two Net Proceeds controls synchronized in either direction.
+$('price').addEventListener('input', () => {
+  if ($('pricingBasis').value === 'net' && $('bridgeNet')) $('bridgeNet').value = $('price').value;
+});
+$('bridgeNet').addEventListener('input', () => {
+  if ($('pricingBasis').value === 'net' && $('price')) $('price').value = $('bridgeNet').value;
+});
 
 
 let activeWorkTab = 'pricing';
