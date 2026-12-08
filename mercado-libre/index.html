@@ -877,11 +877,11 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <div class="official-fee-item"><span>倒推前台标价</span><strong id="officialFeeListingPrice">—</strong><small id="officialFeeListingPriceMeta">含活动前标价</small></div>
     <div class="official-fee-item"><span>活动折后成交价</span><strong id="officialFeeSalePrice">—</strong><small id="officialFeeSalePriceMeta">标价扣除卖家活动折扣</small></div>
     <div class="official-fee-item"><span>卖家承担活动折扣</span><strong id="officialFeeDiscount">—</strong><small id="officialFeeDiscountMeta">活动前标价 − 折后成交价</small></div>
-    <div class="official-fee-item"><span>目标 Net Proceeds</span><strong id="officialFeeNetProceeds">—</strong><small id="officialFeeNetProceedsMeta">目标卖家净结算额</small></div>
+    <div class="official-fee-item"><span>目标平台到账额</span><strong id="officialFeeNetProceeds">—</strong><small id="officialFeeNetProceedsMeta">目标卖家净结算额</small></div>
     <div class="official-fee-item"><span>佣金金额</span><strong id="officialFeeCommissionAmount">—</strong><small id="officialFeeCommissionAmountMeta">折后成交价 × 佣金率</small></div>
     <div class="official-fee-item"><span>其他平台费用</span><strong id="officialFeeMisc">—</strong><small id="officialFeeMiscMeta">不含已单列佣金和运费</small></div>
     <div class="official-fee-item"><span>平台费用总额</span><strong id="officialFeeTotal">—</strong><small id="officialFeeTotalMeta">佣金 + 运费 + 固定费 + 其他费用</small></div>
-    <div class="official-fee-item"><span>预计到账净额</span><strong id="officialFeeAchievedNet">—</strong><small id="officialFeeAchievedNetMeta">应达到目标 Net Proceeds</small></div>
+    <div class="official-fee-item"><span>预计到账净额</span><strong id="officialFeeAchievedNet">—</strong><small id="officialFeeAchievedNetMeta">应达到目标平台到账额</small></div>
   </div>
   <div class="official-fee-links">
     <a id="officialFreightSourceLink" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">美客多官方运费表 ↗</a>
@@ -2534,7 +2534,7 @@ function update() {
   hide('fixedModeField',!publicSchedule || rule.fee == null);
   hide('fulfillmentField',!crossBorder);
   text('commissionLabel',fti ? 'FTI 实际扣点 %（含减免）' : '类目扣点 %');
-  text('priceLabel',full ? '平台结算到账额（Net Proceeds）· USD' : '当前前台标价 · USD');
+  text('priceLabel',full ? '平台结算到账额 · USD（未扣采购成本）' : '当前前台标价 · USD');
   $('price').placeholder = full && mode === 'standard' && logistics === 'direct'
     ? '输入希望美客多扣除佣金与卖家运费后的净结算金额'
     : '填后显示当前利润';
@@ -2542,9 +2542,9 @@ function update() {
   text('salesLabel',full ? '平台净结算额' : '折后成交价');
   text('shippingLabel',full ? '净结算之外的物流费' : '卖家实付尾程 / 全程运费');
   text('modeNote',full ? (fullyManaged ?
-    '全托管以 global_net_proceeds 核算。官网说明发布后该值只能下调，请先核算成本。' :
+    '全托管按供货结算到账额核算。官网说明发布后该值只能下调，请先核算成本。' :
     (mode === 'standard' && logistics === 'direct'
-      ? '你填写的是目标 Net Proceeds（平台扣除销售佣金、卖家承担运费等费用后的净结算额），不是商品利润。系统按美客多公开菜鸟运费表和适用佣金倒推刊登售价；采购、贴标、头程等成本另行核算。刊登前运费为官方费表估算，实际扣费以已刊登商品和订单结算为准。'
+      ? '你填写的是目标平台结算到账额（平台扣完佣金和平台运费后打给你账户的金额），不是商品利润。系统按美客多公开菜鸟运费表和适用佣金倒推刊登售价；采购、贴标、头程等成本另行核算。刊登前运费为官方费表估算，实际扣费以已刊登商品和订单结算为准。'
       : '按后台净收益核算。平台依据适用费用生成买家售价，已计入的佣金和运费无需重复扣除。')) :
     mode === 'local' ? '本土店模式：适用当地站点本土经典/优质刊登佣金与本地物流/税费规则。' : mode === 'semi' ? '按成交价核算。后台只给净结算额时，可使用净结算模型。' :
       fti ? '工贸一体。填写 FTI 后台已含减免的实际扣点、单件费和物流报价。' :
@@ -2910,7 +2910,7 @@ function update() {
     text('targetLocal', '—');
     hide('targetGuide', false);
     const reverseBlockReason = !(activeNetTarget > 0)
-      ? '请先输入目标 Net Proceeds（平台净结算额）。'
+      ? '请先输入平台结算到账额（USD）。'
       : pkgInfoForNet.error
         ? pkgInfoForNet.error
         : !Number.isFinite(reverseCommissionPct)
