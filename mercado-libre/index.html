@@ -3074,7 +3074,7 @@ function meliApiPricingBasis(snapshot,site,local,expectedItemId){
   const matches=item.site_id===rules[site]?.siteId&&(!expectedItemId||item.id===expectedItemId);
   const active=item.status==='active';
   const effectiveCommissionPct=priceUsd>0&&saleFeeUsd!=null?saleFeeUsd/priceUsd*100:null;
-  const canUseActual=matches&&active&&priceUsd>0&&saleFeeUsd!=null&&shippingFeeUsd!=null&&otherFeeUsd!=null;
+  const canUseActual=matches&&active&&priceUsd>0&&saleFeeUsd!=null&&shippingNetUsd!=null&&otherFeeUsd!=null;
   const canAnchor=canUseActual&&shippingNetUsd!=null&&effectiveCommissionPct!=null&&
     effectiveCommissionPct>=0&&effectiveCommissionPct<100;
   return {matches,active,priceUsd,saleFeeUsd,shippingNetUsd,shippingOptionsUsd,shippingFeeUsd,
