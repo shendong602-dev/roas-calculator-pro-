@@ -2199,7 +2199,7 @@ function readFreightRows(raw, paired) {
 }
 function freightContext() {
   const site = $('site').value;
-  return {site, key:[mode,site,'dongguan-official-dropoff'].join('|')};
+  return {site, key:'dongguan-official-dropoff'};
 }
 function editFreightHints() {
   hide('weightRateDivField',$('weightRateRule').value !== 'dim');
@@ -2226,7 +2226,7 @@ function loadFreightEditor(ctx,card) {
   Object.entries(values).forEach(([id,value])=>{$(id).value=value;});
   $('weightRateCurrency').disabled=true;
   $('weightRateType').disabled=true;
-  text('weightRateScope','运价表按经营模式和目的站点分别保存在此浏览器。费用只代表卖家把货送到东莞官方交货点的国内段成本，不代表美客多跨境尾程运费。');
+  text('weightRateScope','这张运价表由四种经营模式和五个站点共用，因为它只计算卖家把货送到东莞官方交货点的国内段成本；美客多跨境尾程费用另行核算。');
   text('weightRateEditorNote','');
   editFreightHints();
 }
@@ -3597,7 +3597,7 @@ function computeMultiSiteComparison() {
   for (const site of sites) {
     const rule = rules[site];
     const localRate = fxData?.rates?.[rule.currency] ?? fallbackFxData.rates[rule.currency];
-    const card = weightRateCards[[mode,site,'dongguan-official-dropoff'].join('|')];
+    const card = weightRateCards['dongguan-official-dropoff'];
     const handoff = card && $('weightRateUse').value !== 'manual' ? freightMatch(card,weightInput) : null;
     const firstLegCny = handoff?.row ? Number(handoff.row[1]) : manualFirstLeg;
     const costUsd = fx > 0 && buy != null ? (buy + inbound + firstLegCny) / fx : null;
@@ -3777,7 +3777,7 @@ function runBatchSkuPricing() {
   const defaultGoal=Number($('batchGoalVal')?.value)||0;
   const manualFirstLeg=optNumber('firstLegCny',0)??0;
   const inboundCny=optNumber('inbound',0)??0;
-  const rateCard=weightRateCards[[mode,site,'dongguan-official-dropoff'].join('|')];
+  const rateCard=weightRateCards['dongguan-official-dropoff'];
   const autoRate=!!rateCard&&$('weightRateUse').value!=='manual';
   const manualShipRaw=number('shipping');
   const manualShipUsd=batchBuyerPays?0:amountToUsd(manualShipRaw,$('currency').value,$('site').value);
