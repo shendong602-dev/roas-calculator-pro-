@@ -794,7 +794,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     </div>
     <label style="display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12px">
       <input id="useMeliApiActual" type="checkbox" style="width:auto">
-      使用该商品官方 API 的实际售价、佣金、运费和计费重量计算利润与广告
+      使用该商品官方 API 的实际售价、佣金和运费计算利润与广告（计费重量同步后自动采用 API 返回值）
     </label>
     <div class="meli-api-grid" id="meliApiSnapshot" hidden>
       <div class="meli-api-cell"><span>官方商品售价</span><strong id="meliApiPrice">—</strong><small id="meliApiItemMeta">—</small></div>
@@ -1889,7 +1889,7 @@ function packageQuote(site){
   const volWeight=volumeKg==null?null:volumeKg*1000;
   const snapshot= meliApiSnapshot && meliApiSnapshot.item?.site_id===rules[site]?.siteId &&
     meliApiSnapshot.item?.id===$('meliItemId')?.value.trim() ? meliApiSnapshot : null;
-  const useApiWeight=Boolean($('useMeliApiActual')?.checked&&snapshot?.billable_weight&&Number.isFinite(snapshot.billable_weight.value));
+  const useApiWeight=Boolean(snapshot?.billable_weight&&Number.isFinite(snapshot.billable_weight.value));
   let weight=null, weightBasis='';
   if(useApiWeight){
     const unit=snapshot.billable_weight.unit;
