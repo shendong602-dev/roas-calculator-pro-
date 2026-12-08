@@ -397,6 +397,12 @@ console.log('ALL 19 TEST SUITES PASSED (MX/BR/CL/CO/AR country tables and offici
 
 
 // Test 20: Expected return loss must reduce pre-ad and post-ad profit.
+assert.ok(!html.includes('id="meliApiPanel"'), 'Manual calculator must not expose a Mercado Libre account/API connection panel');
+assert.ok(!html.includes('id="meliAdsApiPanel"'), 'Manual calculator must not expose connected Product Ads synchronization');
+assert.ok(!html.includes('MELI_ACCOUNT_ENDPOINT'), 'Manual calculator must not call a connected account backend');
+assert.ok(!html.includes('mercadolibre.com/authorization'), 'Manual calculator must not initiate Mercado Libre OAuth');
+assert.ok(html.includes('id="discount"'), 'Seller-funded activity discount simulation must remain available');
+assert.ok(html.includes('id="adSpend"'), 'Manual advertising spend input must remain available');
 assert.ok(html.includes('id="returnRatePct"'), 'Calculator must expose a return-rate input');
 assert.ok(html.includes('id="returnLossPerReturn"'), 'Calculator must expose an optional per-return unrecoverable loss override');
 assert.ok(html.includes('id="returnLossOut"'), 'Calculator must show expected return loss in the fee breakdown');
