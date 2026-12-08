@@ -1564,3 +1564,10 @@ test('Ads module renders top-tier dynamic Product Ads operator advice covering T
   assert.match(html, /不同转化率（CVR）下的保本最高 CPC 参考/);
   assert.match(html, /广告花费 ' \+ usd\(ad\.spend\) \+ ' 但 0 成交/);
 });
+
+test('Net Proceeds Bridge tab (netRateEstimate) uses official Mercado Libre piecewise fixed fee & IDS freight out of the box', () => {
+  assert.match(html, /const cn=\(standard\|\|mode==='fti'\)&&logistics==='direct';/);
+  assert.match(html, /const misc=optNumber\('bridgeMisc',0\)\?\?0;/);
+  assert.match(html, /const idsAuto=\(cn&&manualFreight==null&&mode!=='semi'&&!\$\('buyerPaysShipping'\)\?\.checked&&local>0\)\?lookupCainiaoAutoFreight\(site\):null;/);
+  assert.match(html, /const rev=MeliCalcEngine\.reverseNetToListingPrice\(\{/);
+});

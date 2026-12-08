@@ -2422,6 +2422,8 @@ function resetProductFields() {
   if ($('netTargetMode')) $('netTargetMode').value = 'auto';
   if ($('goalType')) $('goalType').value = 'margin';
   if ($('fixedMode')) $('fixedMode').value = 'official';
+  if ($('bridgeFixedMode')) $('bridgeFixedMode').value = 'official';
+  if ($('bridgeMisc')) $('bridgeMisc').value = '0';
   if ($('buyerPaysShipping')) $('buyerPaysShipping').checked = false;
   if ($('weightRule')) $('weightRule').value = 'mx';
   if ($('adInputMode')) $('adInputMode').value = 'budget';
@@ -2506,30 +2508,55 @@ function renderAdvice(messages) {
 
 function netRateEstimate(net,{site,local,standard,logistics}){
  const rule=rules[site], label=categoryInfo(), exact=label&&(label.source==='custom'||label.source==='live');
- const pct=exact?label.rate:(number('bridgePercent')??label?.rate), autoFee=$('bridgeFixedMode').value==='official';
- const cn=standard&&logistics==='direct', manualFreight=number('bridgeShipFlat'), manualFee=number('bridgeFlat'), misc=number('bridgeMisc');
+ const plan=$('catPlan')?.value||'Classic';
+ const pct=exact?label.rate:(number('bridgePercent')??label?.rate??number('commission')??defaultCommissionForMode(mode,plan,site));
+ const autoFee=$('bridgeFixedMode').value==='official';
+ const cn=(standard||mode==='fti')&&logistics==='direct';
+ const manualFreight=number('bridgeShipFlat');
+ const manualFee=optNumber('bridgeFlat',0)??0;
+ const misc=optNumber('bridgeMisc',0)??0;
+ const idsAuto=(cn&&manualFreight==null&&mode!=='semi'&&!$('buyerPaysShipping')?.checked&&local>0)?lookupCainiaoAutoFreight(site):null;
+ const semiZeroFreight=(mode==='semi'&&manualFreight==null);
  hide('bridgeFlatWrap',autoFee);hide('bridgeShipFlatWrap',false);
  $('bridgePercent').disabled=Boolean(exact);
- text('bridgePercentLabel',exact?'已套用精确/官网细类扣点 '+label.rate+'%':label?'参考扣点 '+label.rate+'%（可填写店铺实际扣点）':'销售佣金 %');
+ text('bridgePercentLabel',exact?'已套用官网细类/店铺精确扣点 '+label.rate+'%':label?'参考扣点 '+label.rate+'%（可手填覆盖）':'销售佣金 %（留空按当前店铺默认 '+pct+'%）');
  const feeOK=cn&&rule.fee!=null&&rule.threshold!=null&&local>0;
+ const effectiveUseOfficialFee=autoFee&&feeOK;
  const missing=[];
- if(!(net>0))missing.push('目标净收益');
- if(pct==null)missing.push('品类实际扣点');
- if(autoFee&&!feeOK)missing.push('适用的单件费或站点汇率，本站无公开档时选手填');
- if(!autoFee&&manualFee==null)missing.push('单件费用');
- if(manualFreight==null)missing.push('本次平台实际运费 / shipping_cost');
- if(misc==null)missing.push('其他平台加项');
- text('simNote','平台尾程费用只使用本次后台报价或 shipping_cost 明细；不会套用中国直发消费者末端运费表。国内交运费用已包含在贴标与入仓成本中。');
+ if(!(net>0))missing.push('目标净收益（可填成本+利润率或直接输入期望净收益）');
+ if(pct==null)missing.push('销售佣金 %');
+ if(manualFreight==null&&!idsAuto&&!semiZeroFreight&&!$('buyerPaysShipping')?.checked)missing.push('包装重量（自动匹配官网国际运费）或手动运费');
+ text('simNote',idsAuto
+   ? ('已按官网中国直邮重量档自动匹配国际运费（低价档 '+usd(idsAuto.low)+' / 达 '+rule.currency+' '+idsAuto.gate.toLocaleString()+' 高价档 '+usd(idsAuto.high)+'）；如手填上方运费则优先按手填值。')
+   : '留空运费并填写首页包装实重时，自动按美客多官网国际运费表分段倒推；手动填写则优先使用手填运费。国内交运费用已包含在贴标与入仓成本中。');
  if(missing.length)return {message:'还需填写或核实'+missing.join('、')+'。'};
- const retained=1-pct/100, feeGate=autoFee?Math.floor(rule.threshold/local*100+1e-8)+1:null;
- const floor=Math.max(1,cn?(rule.directMin??0)*100:0);
- const starts=[...new Set([floor,feeGate].filter(n=>Number.isSafeInteger(n)&&n>=floor))].sort((a,b)=>a-b);
- for(let j=0;j<starts.length;j++){
-   const at=starts[j],ship=manualFreight,fixed=autoFee?(at<feeGate?rule.fee/local:0):manualFee;
-   const priceCent=Math.max(at,Math.ceil((net+ship+fixed+misc)/retained*100-1e-8));
-   if(!Number.isSafeInteger(priceCent)||priceCent>=(starts[j+1]??Infinity))continue;
-   const estimate=priceCent/100, fee=estimate*pct/100+fixed, achieved=estimate-fee-ship-misc;
-   return {estimate,shipping:ship,fee,additional:misc,message:'按本次平台费用报价，达到目标到账额的最低估价 '+usd(estimate)+'。佣金及单件费 '+usd(fee)+'，平台尾程 '+usd(ship)+'，预计到账 '+usd(achieved)+'。'};
+ const flatShip=manualFreight!=null?manualFreight:(semiZeroFreight||$('buyerPaysShipping')?.checked?0:(idsAuto?idsAuto.low:0));
+ const rev=MeliCalcEngine.reverseNetToListingPrice({
+   netProceeds:net,
+   commissionPct:pct,
+   taxRatePct:optNumber('taxRate',0)??0,
+   withholdingUsd:optNumber('withholding',0)??0,
+   discountPct:optNumber('discount',0)??0,
+   discountMode:'product_discount',
+   localRate:local,
+   minUsd:cn?(rule.directMin??0):0,
+   useOfficialFee:effectiveUseOfficialFee,
+   feeThresholdLocal:rule.threshold,
+   feeAmountLocal:rule.fee,
+   manualFixedUsd:autoFee?0:manualFee,
+   usePairedFreight:Boolean(idsAuto),
+   freightGateLocal:idsAuto?idsAuto.gate:null,
+   lowFreightUsd:idsAuto?idsAuto.low:null,
+   highFreightUsd:idsAuto?idsAuto.high:null,
+   flatFreightUsd:flatShip,
+   miscUsd:misc
+ });
+ if(rev){
+   const estimate=rev.listingPrice, fee=rev.commissionUsd+rev.fixedFeeUsd, ship=rev.shippingUsd, achieved=rev.achievedNet;
+   return {
+     estimate,shipping:ship,fee,additional:misc+(rev.taxUsd||0),
+     message:'按美客多官网规则倒推，达到目标净收益 '+usd(net)+' 的最低前台标价为 '+usd(estimate)+(rev.localListingPrice?'（约 '+asLocal(rev.localListingPrice,rule.currency)+'）':'')+'。其中佣金 '+usd(rev.commissionUsd)+(rev.fixedFeeUsd>0?'、官网低价单件费 '+usd(rev.fixedFeeUsd):'')+'、官网国际运费 '+usd(ship)+'，预计实收净额 '+usd(achieved)+'。'
+   };
  }
  return {message:'这组条件没有有效的建议价，请核对费率和报价。'};
 }
@@ -2554,7 +2581,7 @@ function displayComparisons(){
 $('pinNet').onclick=()=>{if(!lastBridge)return;netSnapshots=[lastBridge,...netSnapshots.filter(s=>!(s.sku===lastBridge.sku&&s.context===lastBridge.context))].slice(0,18);
  saveLocal(compareKey,netSnapshots);displayComparisons();$('compareDetails').open=true;};
 
-const catAlias = {'耳机':'headphones','无线耳机':'headphones','手表':'watches','智能手表':'smartwatches','手机壳':'cases','手机':'cell phones','充电器':'chargers','数据线':'cables','鼠标':'mice','键盘':'keyboards','背包':'backpacks','书包':'backpacks','短袖':'t-shirts','T恤':'t-shirts','瑜伽':'yoga','水壶':'bottles','保温杯':'thermos','墨镜':'sunglasses','太阳镜':'sunglasses','灯':'lights','宠物':'pets','玩具':'toys','美容':'beauty','厨房':'kitchen','工具':'tools','女装':'clothing','相机':'cameras','婴儿':'babies','蓝牙':'bluetooth','化妆':'makeup','鞋':'shoes','汽车':'vehicle','项链':'necklaces','风扇':'fans','音箱':'speakers','平板':'tablets','电脑':'computer'};
+const catAlias = {'枕套':'pillowcase','枕头':'pillow','被套':'duvet','被子':'comforter','床单':'sheet','四件套':'bedding','床垫':'mattress','床':'bed','毯子':'blanket','毛毯':'blanket','窗帘':'curtain','浴帘':'shower curtain','地毯':'rug','地垫':'mat','浴垫':'bath mat','毛巾':'towel','浴巾':'towel','收纳':'organizer','衣架':'hanger','镜子':'mirror','花洒':'shower','水龙头':'faucet','洗手盆':'sink','耳机':'headphones','无线耳机':'headphones','蓝牙耳机':'headphones','手表':'watches','智能手表':'smartwatches','手机壳':'cases','手机膜':'screen protector','钢化膜':'screen protector','手机':'cell phones','充电器':'chargers','充电宝':'power bank','数据线':'cables','支架':'holder','鼠标':'mice','键盘':'keyboards','笔记本':'laptop','显示器':'monitor','路由器':'router','打印机':'printer','摄像头':'webcam','平板':'tablets','电脑':'computer','硬盘':'hard drive','内存':'memory','手柄':'controller','游戏手柄':'controller','游戏机':'console','音箱':'speakers','麦克风':'microphone','投影仪':'projector','电视':'television','无人机':'drone','监控':'security camera','相机':'cameras','三脚架':'tripod','吸尘器':'vacuum','空气炸锅':'air fryer','咖啡机':'coffee','搅拌机':'blender','风扇':'fans','加湿器':'humidifier','吹风机':'hair dryer','剃须刀':'shaver','卷发棒':'curler','按摩仪':'massager','熨斗':'iron','背包':'backpacks','双肩包':'backpacks','书包':'backpacks','手提包':'handbag','钱包':'wallet','行李箱':'luggage','短袖':'t-shirts','T恤':'t-shirts','衬衫':'shirt','连衣裙':'dress','外套':'jacket','卫衣':'hoodie','毛衣':'sweater','裤子':'pants','牛仔裤':'jeans','内衣':'underwear','泳衣':'swimwear','袜子':'socks','女装':'clothing','男装':'clothing','运动鞋':'sneakers','凉鞋':'sandals','靴子':'boots','鞋':'shoes','墨镜':'sunglasses','太阳镜':'sunglasses','帽子':'hats','腰带':'belts','项链':'necklaces','手链':'bracelets','戒指':'rings','耳环':'earrings','耳饰':'earrings','化妆':'makeup','口红':'lipstick','香水':'perfume','护肤':'skin care','美甲':'nail','假发':'wig','面膜':'mask','美容':'beauty','瑜伽':'yoga','哑铃':'dumbbell','健身':'fitness','露营':'camping','帐篷':'tent','骑行':'cycling','自行车':'bicycle','头盔':'helmet','钓鱼':'fishing','鱼竿':'fishing','水壶':'bottles','保温杯':'thermos','杯子':'cup','锅':'cookware','厨房':'kitchen','灯':'lights','台灯':'lamp','工具':'tools','电钻':'drill','宠物':'pets','狗':'dog','猫':'cat','牵引绳':'leash','玩具':'toys','积木':'blocks','手办':'action figure','毛绒':'plush','遥控':'remote control','婴儿':'babies','婴儿车':'stroller','汽车':'vehicle','摩托车':'motorcycle','蓝牙':'bluetooth','吉他':'guitar'};
 let catalogue=[], catBusy='', fetchedFor='';
 const catLibrary = readSaved('meli-category-rates-v1',{});
 const officialCatCache = new Map();
@@ -2583,7 +2610,7 @@ const catTermZhPairs = [
   ['Makeup','彩妆'],['Lipsticks','口红'],['Perfumes','香水'],['Fragrances','香氛'],['Skin Care','面部护肤'],['Hair Care','护发美发'],
   ['Personal Care','个人护理'],['Oral Care','口腔护理'],['Shavers','剃须刀'],['Hair Dryers','吹风机'],['Massagers','按摩仪'],
   ['Kitchen','厨房用品'],['Cookware','锅具炊具'],['Tableware','餐具'],['Thermos','保温杯'],['Bottles','水壶水杯'],
-  ['Bedding','床上用品'],['Curtains','窗帘'],['Rugs','地毯'],['Lighting','照明灯具'],['Lamps','台灯灯具'],['LED','LED灯'],
+  ['Pillowcases','枕套'],['Pillowcase','枕套'],['Pillow Covers','枕套'],['Pillow Protectors','枕头保护套'],['Duvet Covers','被套'],['Comforters','被子'],['Bed Sheets','床单'],['Bedding','床上用品'],['Curtains','窗帘'],['Rugs','地毯'],['Lighting','照明灯具'],['Lamps','台灯灯具'],['LED','LED灯'],
   ['Furniture','家具'],['Chairs','椅子'],['Tables','桌子'],['Storage','收纳整理'],['Garden','园艺工具'],['Decor','家居装饰'],
   ['Vacuum Cleaners','吸尘器'],['Coffee Makers','咖啡机'],['Blenders','搅拌机'],['Air Fryers','空气炸锅'],['Fans','风扇'],
   ['Air Conditioners','空调'],['Humidifiers','加湿器'],['Heaters','取暖器'],['Irons','熨斗'],['Microwaves','微波炉'],
@@ -2606,7 +2633,7 @@ const catTermZhPairs = [
 ];
 const catWordZhMap = {
   bath:'浴室',bathroom:'浴室',bed:'床具',beds:'床具',bedroom:'卧室',mattress:'床垫',mattresses:'床垫',
-  pillow:'枕头',pillows:'枕头',headboard:'床头板',headboards:'床头板',box:'箱体',spring:'弹簧',base:'底座',bases:'底座',
+  pillow:'枕头',pillows:'枕头',pillowcase:'枕套',pillowcases:'枕套',duvet:'被套',duvets:'被套',comforter:'被子',comforters:'被子',quilt:'被子',quilts:'被子',cushion:'靠垫',cushions:'靠垫',hanger:'衣架',hangers:'衣架',tent:'帐篷',tents:'帐篷',wig:'假发',wigs:'假发',curler:'卷发器',leash:'牵引绳',headboard:'床头板',headboards:'床头板',box:'箱体',spring:'弹簧',base:'底座',bases:'底座',
   cabinet:'柜子',cabinets:'柜子',medicine:'药柜',mirror:'镜子',mirrors:'镜子',mat:'垫子',mats:'垫子',
   organizer:'收纳盒',organizers:'收纳架',sink:'洗手盆',sinks:'洗手盆',countertop:'台面',countertops:'台面',
   screen:'隔断/屏风',screens:'隔断/屏风',stall:'淋浴房',stalls:'淋浴房',beach:'沙滩',massage:'按摩',
@@ -2696,15 +2723,34 @@ function translateCategoryPathZh(path) {
 }
 function fillCategoryChoices(selected) {
   populateRootFilter();
-  const input=$('catQuery').value.trim(), q=(catAlias[input]??input).toLowerCase(), rawQ=input.toLowerCase();
+  const input=$('catQuery').value.trim(), rawQ=input.toLowerCase();
+  const extraEnTerms = [];
+  if (input) {
+    if (catAlias[input]) extraEnTerms.push(catAlias[input].toLowerCase());
+    if (/[一-鿿]/.test(input)) {
+      for (const [cnKey, enVal] of Object.entries(catAlias)) {
+        if (input.includes(cnKey) || cnKey.includes(input)) extraEnTerms.push(enVal.toLowerCase());
+      }
+      for (const [enWord, cnVal] of Object.entries(catWordZhMap)) {
+        if (cnVal.includes(input) || input.includes(cnVal)) extraEnTerms.push(enWord);
+      }
+    }
+  }
+  const q = (extraEnTerms[0] ?? input).toLowerCase();
+  const searchTerms = [...new Set([q, ...extraEnTerms].filter(Boolean))];
   const rootFilter = $('catRootFilter')?.value || '';
   const pick=$('catPick'), value=selected??pick.value;
   let pool = rootFilter ? catalogue.filter(r => r[2].startsWith(rootFilter + ' › ') || r[2] === rootFilter) : catalogue;
-  const rows=(q || rootFilter)?pool.filter(r => {
-    if (!q) return true;
+  const rows=(rawQ || rootFilter)?pool.filter(r => {
+    if (!rawQ) return true;
+    const idLow = r[0].toLowerCase(), pathLow = r[2].toLowerCase();
     const zhLabel = translateCategoryPathZh(r[2]).toLowerCase();
-    return r[0].toLowerCase()===q || r[2].toLowerCase().includes(q) || zhLabel.includes(rawQ);
-  }).sort((a,b)=>Number(b[2].toLowerCase().endsWith(' › '+q))-Number(a[2].toLowerCase().endsWith(' › '+q))).slice(0,80):[];
+    return idLow === rawQ || zhLabel.includes(rawQ) || searchTerms.some(t => pathLow.includes(t));
+  }).sort((a,b)=>{
+    const aExact = Number(translateCategoryPathZh(a[2]).toLowerCase().includes(rawQ) || a[2].toLowerCase().endsWith(' › '+q));
+    const bExact = Number(translateCategoryPathZh(b[2]).toLowerCase().includes(rawQ) || b[2].toLowerCase().endsWith(' › '+q));
+    return bExact - aExact;
+  }).slice(0,80):[];
   const remembered=catalogue.find(row=>row[0]===value);
   if(remembered && !rows.includes(remembered))rows.unshift(remembered);
   pick.replaceChildren(new Option(q?(rows.length?'选择对应官方细类（中文/英文）':'未找到，请换关键词或 CBT 编号'):'先选大类或搜关键词（默认按当前店铺佣金）',''));
