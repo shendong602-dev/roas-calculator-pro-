@@ -2760,7 +2760,7 @@ function update() {
     hide('quickNetStrip', false);
     text('quickNetOut', usd(netReverse.listingPrice));
     text('quickNetLocal', netReverse.localListingPrice ? '约 ' + asLocal(netReverse.localListingPrice, rule.currency) : '');
-    text('quickNetDetail', '目标净收益 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : ''));
+    text('quickNetDetail', '目标净收益 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd || 0) > 0 ? ' ＋ 其他平台费 ' + usd(netReverse.miscUsd) : ''));
     hide('bridgeSummary', false);
     text('bridgeHighlight', usd(netReverse.listingPrice));
     text('bridgeSummaryNote', '按净收益 ' + usd(netReverse.netProceeds) + ' 自动倒推前台价（' + (netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '') + '）');
@@ -2814,11 +2814,13 @@ function update() {
     hide('targetGuide', false);
     const reverseBlockReason = !(price > 0)
       ? '请先输入目标 Net Proceeds（平台净结算额）。'
-      : pkgInfoForNet.error
-        ? pkgInfoForNet.error
-        : !Number.isFinite(rawCommission)
-          ? '请先获取或填写有效的商品类目佣金率。'
-          : '当前条件无法倒推出有效售价，请检查站点费用参数。';
+      : useApiReverse
+        ? '已选择 API 实际费用锚定，但倒推未得到有效售价。请核对 sale_fee、Net Proceeds shipping_cost、币种和目标净收益。'
+        : pkgInfoForNet.error
+          ? pkgInfoForNet.error
+          : !Number.isFinite(reverseCommissionPct)
+            ? (apiPricing?.canAnchor ? '已取得商品 API 实际费用，可勾选“API 实际费用锚定倒推”，或填写类目佣金率。' : '请先获取或填写有效的商品类目佣金率。')
+            : '当前条件无法倒推出有效售价，请检查站点费用参数。';
     text('targetGuide', reverseBlockReason);
     text('mainShipping', '—');
     text('sales', '—');
