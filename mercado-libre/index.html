@@ -3827,6 +3827,31 @@ function update() {
         '每件由卖家让利 ' + usd(discLoss) + '，折后成交价 ' + usd(displaySaleForDiscount) + '。大促期间建议关注折后利润是否仍能覆盖站内广告花费。', adviceProfit < 0 || adviceMarginPct < 12);
     }
   }
+  // 盈亏平衡 ROAS 自动核算与投放运营建议
+  if (adviceProfit != null && adviceSalePrice > 0) {
+    const sharePctAdv = Number.isFinite(number('adSharePct')) && number('adSharePct') > 0 && number('adSharePct') <= 100 ? number('adSharePct') : 100;
+    const maxCpaAdv = Math.max(0, adviceProfit);
+    if (adviceProfit <= 0) {
+      advice('ROAS 投放建议：当前不可投放广告',
+        '广告前单件已亏损 ' + usd(Math.abs(adviceProfit)) + '，无法计算正向保本 ROAS。此时开广告只会按单放大亏损，请先提价、降低折扣或压低采购/物流成本。', true);
+    } else {
+      const beRoasPure = adviceSalePrice / adviceProfit;
+      const beAcosPure = (adviceProfit / adviceSalePrice) * 100;
+      const beRoasMix = beRoasPure * (sharePctAdv / 100);
+      const safeTargetRoas = beRoasPure * (beRoasPure > 3.5 ? 1.25 : 1.3);
+      const mixHint = sharePctAdv < 100 ? '；按广告占比 ' + sharePctAdv + '% 计，全店综合保本 ROAS 为 ' + beRoasMix.toFixed(2) + '×' : '';
+      if (beRoasPure > 6) {
+        advice('ROAS 投放建议：高保本门槛（纯广告保本 ' + beRoasPure.toFixed(2) + '×），慎投广',
+          '保本 ACOS 上限仅 ' + beAcosPure.toFixed(1) + '%，单单最高可承受广告费 ' + usd(maxCpaAdv) + mixHint + '。新品期较难稳定跑赢 ' + beRoasPure.toFixed(2) + '×，建议先优化定价或控本，将毛利率拉至 20% 以上（保本 ROAS ≤ 5×）再放量。', true);
+      } else if (beRoasPure > 3.5) {
+        advice('ROAS 投放建议：保本 ' + beRoasPure.toFixed(2) + '× · 建议控词稳投（目标 ≥ ' + safeTargetRoas.toFixed(2) + '×）',
+          '保本 ACOS 上限 ' + beAcosPure.toFixed(1) + '%，单单最高可承受广告费 ' + usd(maxCpaAdv) + mixHint + '。建议优先投精准高转化词并控制单次出价，将实际 ROAS 稳定在 ' + safeTargetRoas.toFixed(2) + '× 以上以留出净利。', false);
+      } else {
+        advice('ROAS 投放建议：保本仅 ' + beRoasPure.toFixed(2) + '× · 广告空间充裕，适合放量抢位',
+          '保本 ACOS 上限高达 ' + beAcosPure.toFixed(1) + '%，单单最高可承受广告费 ' + usd(maxCpaAdv) + mixHint + '。盈利目标可盯 ' + safeTargetRoas.toFixed(2) + '× 以上，具备较强的广告冲排名与拓词空间。', false);
+      }
+    }
+  }
   renderAdvice(messages);
   const bridge=updateNetBridge({mode,logistics,full,fullyManaged,site,rule,local,cost,extra,intl,variable,goal,marginMode,shipping,target});
   orderDiagnostics({bridge,mode,rule,standard,publicSchedule,full,local,factor,marginMode,goal,target,targetSales,profitAt,uncertainFreight});

@@ -1253,3 +1253,14 @@ test('switching Classic <-> Premium and selecting root category immediately upda
   assert.match(html, /function onPlanOrSiteCommissionChange\(\) \{[\s\S]*?syncDefaultCommissionForPlan\(true\)/);
   assert.match(html, /\$\('catRootFilter'\)\.addEventListener\('change',[\s\S]*?syncDefaultCommissionForPlan\(true\)/);
 });
+
+test('break-even ROAS advice is generated automatically with accurate pure/blended thresholds and max CPA', () => {
+  assert.match(html, /ROAS 投放建议：当前不可投放广告/);
+  assert.match(html, /ROAS 投放建议：高保本门槛/);
+  assert.match(html, /ROAS 投放建议：保本 ' \+ beRoasPure\.toFixed\(2\)/);
+  assert.match(html, /ROAS 投放建议：保本仅 ' \+ beRoasPure\.toFixed\(2\)/);
+  const u = engine.computeUnitEconomics({ salePrice: 20, costUsd: 8, commissionPct: 16, fixedFeeUsd: 0, shippingUsd: 0 });
+  assert.equal(Number(u.breakEvenRoas.toFixed(2)), 2.27);
+  assert.equal(Number(u.breakEvenAcos.toFixed(1)), 44.0);
+  assert.equal(Number(u.maxCpa.toFixed(2)), 8.80);
+});
