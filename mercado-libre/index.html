@@ -485,6 +485,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label id="goalTypeField">定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
 <label id="goalAmountField">目标单件利润 · USD<input id="goal" type="number" min="0" step="any" value="0"></label>
 <label id="goalMarginField" hidden>目标净利润率 %<input id="goalMargin" type="number" min="0" max="99.99" step="any" value="15"></label>
+<label id="returnRateField">退货率 · %（选填，退货按商品全损计）<input id="returnRatePct" type="number" min="0" max="100" step="any" value="" placeholder="选填，如 5（留空按 0%）"></label>
 
 <label id="publishedField" hidden>全托管商品状态<select id="published"><option value="draft">准备刊登</option><option value="live">已刊登，请校验净收益</option></select></label>
 <label class="full-width">SKU 或报价名称（选填）<input id="sku" type="text" maxlength="80" placeholder="用于保存和区分方案"></label>
@@ -772,7 +773,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <details class="card" id="settings"><summary>商品其他费用</summary><div class="grid">
 <label id="intlField">另计国际段 · USD<input id="intl" type="number" min="0" step="any" value="0"></label>
 <label>其他固定费用 · USD<input id="other" type="number" min="0" step="any" value="0"></label>
-<label>预计退货率 · %<input id="returnRatePct" type="number" min="0" max="100" step="any" value="0" placeholder="例如 5"></label>
 <label>每笔退货不可回收损失 · USD<input id="returnLossPerReturn" type="number" min="0" step="any" placeholder="留空自动按商品成本 + 卖家运费估算"></label>
 
 <label>全局费用<select id="globalRateMode"><option value="apply">应用当前浏览器设定</option><option value="skip">仅算此商品的费用</option></select></label><label>商品专属费率 %<input id="variable" type="number" min="0" max="99.99" step="any" value="0"></label>
@@ -892,7 +892,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div><dt id="costOutLabel">商品、贴标与入仓</dt><dd id="costOut">—</dd></div>
 <div><dt>税费（站点税率 + 代扣）</dt><dd id="taxOut">—</dd></div>
 <div><dt>其他固定与比例费用</dt><dd id="extraOut">—</dd></div>
-<div><dt>退货预期损失（按退货率计提）</dt><dd id="returnLossOut">—</dd></div>
+<div><dt>退货货损（退货商品全损分摊）</dt><dd id="returnLossOut">—</dd></div>
 <div><dt>广告前单件毛利</dt><dd id="preAdProfitOut">—</dd></div>
 <div><dt>单件广告分摊（综合）</dt><dd id="adUnitOut">—</dd></div>
 <div><dt>广告后单件净利润</dt><dd id="postAdProfitOut">—</dd></div>
@@ -3609,7 +3609,7 @@ function update() {
   text('discountRateOut',displayDiscountPct.toFixed(2).replace(/\.?0+$/,'') + '%');
   text('discountAmount',displayListingForDiscount != null && displaySaleForDiscount != null
     ? usd(Math.max(0,displayListingForDiscount-displaySaleForDiscount)) : '—');
-  text('fixedOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.fixedFeeUsd : actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
+  text('fixedOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.fixedFeeUsd : actualFixed)); text('returnLossOut', expectedReturnLoss == null ? '—' : (returnRatePct > 0 ? usd(expectedReturnLoss) + '（退货率 ' + returnRatePct + '% · 货品全损）' : '$0.00'));
   const activeSaleForHero = isNetReverseMode && netReverse ? netReverse.salePrice : (sales ?? targetSales);
   const activeCommPctForHero = fullyManaged ? 0 : (isNetReverseMode ? reverseCommissionPct : commission);
   const activeCommUsdForHero = fullyManaged ? 0 : (isNetReverseMode && netReverse
@@ -3863,7 +3863,7 @@ function update() {
         returnLossOverride ?? (cost != null ? cost + netReverse.shippingUsd + (storage ?? 0) : null);
       activeReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
         (netReturnLossPerReturn == null ? null : netReturnLossPerReturn * returnRatePct / 100);
-      text('returnLossOut', usd(activeReturnLoss));
+      text('returnLossOut', activeReturnLoss == null ? '—' : (returnRatePct > 0 ? usd(activeReturnLoss) + '（退货率 ' + returnRatePct + '% · 货品全损）' : '$0.00'));
       text('salesLabel', revDiscUsd > 0.005 ? '活动后折后成交价' : '前台成交价');
       text('sales',usd(netReverse.salePrice));
       text('discountRateOut',revDiscPct.toFixed(2).replace(/\.?0+$/,'')+'%');
