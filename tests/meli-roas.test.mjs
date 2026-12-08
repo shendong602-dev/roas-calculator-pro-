@@ -367,11 +367,52 @@ near(br550Quote.high, 11.73, 1e-6, 'Displayed BR 550g pill high rate');
 // A synced active listing must use the official API billable_weight instead of a local estimate.
 packageInputs.useMeliApiActual = true;
 packageInputs.meliItemId = 'MLB1234567890';
-packageContext.meliApiSnapshot = {
-  item: { id: 'MLB1234567890', site_id: 'MLB' },
-  billable_weight: { value: 650, unit: 'g' }
+const apiPackageContext = {
+  officialFreightData: freightContext.data,
+  rules: { BR: { siteId: 'MLB' } },
+  meliApiSnapshot: {
+    item: { id: 'MLB1234567890', site_id: 'MLB' },
+    billable_weight: { value: 650, unit: 'g' }
+  },
+  number: id => packageInputs[id] == null ? null : packageInputs[id],
+  $: id => id === 'weightRule' ? { value: packageInputs.weightRule } :
+    id === 'useMeliApiActual' ? { checked: packageInputs.useMeliApiActual } :
+    id === 'meliItemId' ? { value: packageInputs.meliItemId } : null,
+  usd: value => '
+assert.equal(brApiQuote.weight, 650);
+assert.equal(brApiQuote.weightBasis, '美客多官方 API 实际计费重');
+assert.equal(brApiQuote.upper, 650);
+
+// Invalid actual weight, undersized edges, and insufficient package volume must not be silently priced.
+packageInputs.useMeliApiActual = false;
+packageInputs.grams = 40;
+assert.ok(packageContext.packageQuote('BR').error.includes('50 g'));
+packageInputs.grams = 500;
+packageInputs.length = 2;
+assert.ok(packageContext.packageQuote('BR').error.includes('3 cm'));
+packageInputs.length = 3;
+packageInputs.width = 3;
+packageInputs.height = 3;
+assert.ok(packageContext.packageQuote('BR').error.includes('0.02'));
+console.log('ALL 18 TEST SUITES PASSED (including exact BR freight tier, official volume validation, and API billable weight).');
+
+// Test 19: Official Mercado Libre API integration, activity discount and Product Ads wiring.
+const meliApiCode = fs.readFileSync(new URL('../supabase/functions/meli-account/index.ts', import.meta.url), 'utf8');
+assert.ok(meliApiCode.includes('/marketplace/items/'), 'Backend must fetch official item detail');
+assert.ok(meliApiCode.includes('/shipping_options/cost'), 'Backend must fetch official item shipping cost');
+assert.ok(meliApiCode.includes('net_proceeds_after_promotion'), 'Backend must use the Net Proceeds Price Discount flow');
+assert.ok(meliApiCode.includes('filters[item_ids]'), 'Backend must search Product Ads by item ID');
+assert.ok(meliApiCode.includes('AES-GCM'), 'Mercado Libre access and refresh tokens must be encrypted at rest');
+assert.ok(meliApiCode.includes('oauth_state_invalid_or_expired'), 'OAuth callback must validate one-time state');
+assert.ok(html.includes('id="meliApiPanel"'), 'Calculator must expose the official item API panel');
+assert.ok(html.includes('id="applyMeliPromotionBtn"'), 'Calculator must expose the explicit activity promotion action');
+assert.ok(html.includes('id="meliSyncAdsBtn"'), 'Calculator must expose Product Ads API synchronization');
+assert.ok(html.includes('活动折扣（卖家承担）'), 'Calculator must label the seller-funded promotion discount');
+console.log('ALL 19 TEST SUITES PASSED (including OAuth/API, promotion, ads and actual-fee integration coverage).');
+ + Number(value).toFixed(2)
 };
-const brApiQuote = packageContext.packageQuote('BR');
+vm.runInNewContext(packageCode + '\\nthis.packageQuote = packageQuote;', apiPackageContext);
+const brApiQuote = apiPackageContext.packageQuote('BR');
 assert.equal(brApiQuote.weight, 650);
 assert.equal(brApiQuote.weightBasis, '美客多官方 API 实际计费重');
 assert.equal(brApiQuote.upper, 650);
