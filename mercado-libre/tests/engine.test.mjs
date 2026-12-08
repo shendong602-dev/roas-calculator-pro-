@@ -190,7 +190,7 @@ test('multi-site and batch tools no longer use consumer Cainiao last-mile rate t
 });
 
 test('batch calculator accepts a real 0% commission and validates partial dimensions', () => {
-  assert.match(html, /commissionRaw === '' \? defaultCommissionForMode\(mode\) : Number\(commissionRaw\)/);
+  assert.match(html, /commissionRaw === '' \? \(commInfo\?\.rate\?\?defaultCommissionForMode\(mode\)\) : Number\(commissionRaw\)/);
   assert.match(html, /parts\[6\] !== undefined && parts\[6\] !== '' \? Number\(parts\[6\]\) : defaultComm/);
   assert.match(html, /长、宽、高必须全部填写，或全部留空/);
 });
