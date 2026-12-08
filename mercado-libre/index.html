@@ -472,12 +472,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <a class="small" style="margin:0" id="officialFreightLinkTop" href="https://global-selling.mercadolibre.com/devsite/zh_cn/geng-xin-xiang-mu" target="_blank" rel="noopener">官方包裹重量与尺寸校验规则 ↗</a>
     </div>
   </div>
-  <div class="quick-spec-row" id="quickSpecRow">
-    <input id="quickSpecInput" type="text" data-transient placeholder="快捷粘贴规格自动拆填，如：25*18*6cm 320g 或 0.45kg 20x15x8">
-    <button type="button" id="quickSpecBtn">识别填入</button>
-    <p class="quick-spec-msg" id="quickSpecMsg" hidden></p>
-  </div>
-  <div class="grid weight-grid">
+    <div class="grid weight-grid">
 <label>实重 · g<input id="grams" type="number" min="1" step="any" placeholder="含包装"></label>
 <label>长 · cm<input id="length" type="number" min=".01" step="any"></label>
 <label>宽 · cm<input id="width" type="number" min=".01" step="any"></label>
@@ -4125,31 +4120,6 @@ $('discountPills')?.addEventListener('click', e => {
   remember();
 });
 
-// Wire quick spec paste parser
-function applyQuickSpec() {
-  const input = $('quickSpecInput');
-  const msg = $('quickSpecMsg');
-  if (!input) return;
-  const parsed = MeliCalcEngine.parseQuickSpec(input.value);
-  if (!parsed) {
-    if (msg) { msg.hidden = false; msg.textContent = '未识别到有效重量或长宽高，请按如 "25*18*6cm 320g" 格式输入。'; }
-    return;
-  }
-  const filled = [];
-  if (parsed.grams != null) { $('grams').value = String(parsed.grams); filled.push('实重 ' + parsed.grams + 'g'); }
-  if (parsed.length != null) {
-    $('length').value = String(parsed.length);
-    $('width').value = String(parsed.width);
-    $('height').value = String(parsed.height);
-    filled.push('尺寸 ' + parsed.length + '×' + parsed.width + '×' + parsed.height + 'cm');
-  }
-  if (msg) { msg.hidden = false; msg.textContent = '已自动填入：' + filled.join('，'); }
-  update();
-  remember();
-}
-$('quickSpecBtn')?.addEventListener('click', applyQuickSpec);
-$('quickSpecInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyQuickSpec(); } });
-$('quickSpecInput')?.addEventListener('paste', () => setTimeout(applyQuickSpec, 30));
 
 // Wire multi-site & batch SKU controls
 $('multiSiteRefreshBtn')?.addEventListener('click', renderMultiSiteComparison);
