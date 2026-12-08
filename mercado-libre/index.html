@@ -3813,8 +3813,8 @@ function computeMultiSiteComparison() {
           const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+rev.shippingUsd))*returnRatePct/100):0;
           const unit=MeliCalcEngine.computeUnitEconomics({
             salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,shippingUsd:rev.shippingUsd,
-            storageUsd:0,taxRatePct:0,withholdingUsd:0,
-            otherFixedUsd:otherFixed+(rev.miscUsd||0),returnLossUsd:returnLoss,nonAdVarPct:0
+            storageUsd:0,taxRatePct,withholdingUsd,
+            otherFixedUsd:otherFixed+(rev.miscUsd||0),returnLossUsd:returnLoss,nonAdVarPct
           });
           netProfit=unit.preAdProfit;netMarginPct=unit.preAdMargin*100;beRoas=unit.breakEvenRoas;
         }
@@ -3825,8 +3825,8 @@ function computeMultiSiteComparison() {
       const feeStart=fixedFeeChangeCent(lowCeil,factor,'sale');
       const returnLossEst=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
       const solved=solveFreightBands({
-        required:costUsd+otherFixed+returnLossEst+(goalType==='margin'?0:goalVal),
-        retained:1-commPct/100-(goalType==='margin'?goalVal/100:0),
+        required:costUsd+otherFixed+returnLossEst+withholdingUsd+(goalType==='margin'?0:goalVal),
+        retained:1-commPct/100-taxRatePct/100-nonAdVarPct/100-(goalType==='margin'?goalVal/100:0),
         factor,minimum:rule.directMin??0,feeStart,shipStart:null,fee:fixedUsd,
         freightAt:()=>shippingUsd
       });
@@ -3835,7 +3835,7 @@ function computeMultiSiteComparison() {
         const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
         const unit=MeliCalcEngine.computeUnitEconomics({
           salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,shippingUsd,
-          storageUsd:0,taxRatePct:0,withholdingUsd:0,otherFixedUsd,returnLossUsd:returnLoss,nonAdVarPct:0
+          storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd,returnLossUsd:returnLoss,nonAdVarPct
         });
         netProfit=unit.preAdProfit;netMarginPct=unit.preAdMargin*100;beRoas=unit.breakEvenRoas;
       }
@@ -4028,8 +4028,8 @@ function runBatchSkuPricing() {
       const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+platformShippingUsd))*returnRatePct/100):0;
       const unit=MeliCalcEngine.computeUnitEconomics({
         salePrice:rev.salePrice,costUsd,commissionPct:commPct,fixedFeeUsd:rev.fixedFeeUsd,
-        shippingUsd:platformShippingUsd,storageUsd:0,taxRatePct:0,withholdingUsd:0,
-        otherFixedUsd:otherFixed+miscUsd,returnLossUsd:returnLoss,nonAdVarPct:0
+        shippingUsd:platformShippingUsd,storageUsd:0,taxRatePct,withholdingUsd,
+        otherFixedUsd:otherFixed+miscUsd,returnLossUsd:returnLoss,nonAdVarPct
       });
       out.push({
         sku,billWeight,firstLegCny,shippingUsd:platformShippingUsd,commPct,
@@ -4047,8 +4047,8 @@ function runBatchSkuPricing() {
     const feeStart=fixedFeeChangeCent(lowCeil,factor,'sale');
     const returnLossEstimate=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
     const solved=solveFreightBands({
-      required:costUsd+otherFixed+returnLossEstimate+(goalMode==='margin'?0:goalVal),
-      retained:1-commPct/100-(goalMode==='margin'?goalVal/100:0),
+      required:costUsd+otherFixed+returnLossEstimate+withholdingUsd+(goalMode==='margin'?0:goalVal),
+      retained:1-commPct/100-taxRatePct/100-nonAdVarPct/100-(goalMode==='margin'?goalVal/100:0),
       factor,minimum:rule.directMin??0,feeStart,shipStart:null,fee:fixedUsd,
       freightAt:()=>shippingUsd
     });
@@ -4059,7 +4059,7 @@ function runBatchSkuPricing() {
     const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
     const unit=MeliCalcEngine.computeUnitEconomics({
       salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,shippingUsd,
-      storageUsd:0,taxRatePct:0,withholdingUsd:0,otherFixedUsd:otherFixed,returnLossUsd:returnLoss,nonAdVarPct:0
+      storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd:otherFixed,returnLossUsd:returnLoss,nonAdVarPct
     });
     const statusNote=(handoff?.note||'未配置自动重量档，国内段费用采用手填值')+' · 送东莞 ¥'+firstLegCny.toFixed(2);
     out.push({
