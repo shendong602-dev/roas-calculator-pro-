@@ -854,6 +854,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <p class="hero-formula-line">折后成交价 − 采购入仓 − 平台佣金 − 低价单件费 − 物流仓储 − 税费与变动费</p>
 <details class="hero-breakdown" id="breakdown" open><summary>▾ 单件费用明细（含跨境运费、税费与广告分摊）</summary><dl>
 <div><dt id="salesLabel">折后成交价</dt><dd id="sales">—</dd></div>
+<div id="discountRateLine"><dt>卖家活动折扣率</dt><dd id="discountRateOut">—</dd></div>
 <div id="discountAmountLine"><dt>活动折扣金额（卖家承担）</dt><dd id="discountAmount">—</dd></div>
 <div><dt id="targetLocalLabel">建议价折合当地币</dt><dd id="targetLocal">—</dd></div>
 <div id="commissionLine"><dt>类目佣金</dt><dd id="commissionOut">—</dd></div>
@@ -1409,23 +1410,39 @@ const MeliCalcEngine = (function () {
       const fixed = feeAtCent(start);
       const saleCent = Math.max(start, Math.ceil(((net + ship + fixed + miscUsd) / retained) * 100 - 1e-8));
       if (Number.isSafeInteger(saleCent) && saleCent < end) {
-        const salePrice = saleCent / 100;
-        const listingPrice = ceil2(salePrice / factor);
+        // Find the minimum listing cent whose rounded checkout amount reaches
+        // the required sale cent. ceil2(salePrice / factor) overprices some
+        // discount combinations by one cent.
+        let listingCent = Math.max(1, Math.ceil((saleCent - 0.5 - 1e-9) / factor));
+        let actualSaleCent = Math.round(listingCent * factor + 1e-9);
+        while (actualSaleCent < saleCent) {
+          listingCent += 1;
+          actualSaleCent = Math.round(listingCent * factor + 1e-9);
+        }
+        const listingPrice = listingCent / 100;
+        // A rounded checkout price can cross a fee/freight boundary. Never
+        // return a quote calculated with the previous segment's charges.
+        if (actualSaleCent < start || actualSaleCent >= end) continue;
+        const actualFixed = feeAtCent(actualSaleCent);
+        const actualShip = shipAtCent(actualSaleCent);
+        if (actualFixed == null || actualShip == null) continue;
+        const salePrice = actualSaleCent / 100;
         const commissionUsd = salePrice * commPct / 100;
-        const achievedNet = salePrice - commissionUsd - fixed - ship - miscUsd;
+        const achievedNet = salePrice - commissionUsd - actualFixed - actualShip - miscUsd;
+        if (achievedNet + 1e-9 < net) continue;
         return {
           netProceeds: net,
           salePrice,
           listingPrice,
           commissionUsd,
-          fixedFeeUsd: fixed,
-          shippingUsd: ship,
+          fixedFeeUsd: actualFixed,
+          shippingUsd: actualShip,
           miscUsd,
           achievedNet,
           localSalePrice: localRate > 0 ? salePrice * localRate : null,
           localListingPrice: localRate > 0 ? listingPrice * localRate : null,
-          hitHighFreight: usePairedFreight ? saleCent >= shipGateLowCent : false,
-          hitLowFixedFee: useOfficialFee ? saleCent < feeGateCent : fixed > 0
+          hitHighFreight: usePairedFreight ? actualSaleCent >= shipGateLowCent : false,
+          hitLowFixedFee: useOfficialFee ? actualSaleCent < feeGateCent : actualFixed > 0
         };
       }
     }
@@ -1846,10 +1863,25 @@ const route = () => Object.fromEntries(['site','fulfillment','pricingBasis'].map
 const profileKey = (selected,selection) => [selected,selection.site,selection.fulfillment,selection.pricingBasis].join('|');
 function capture() {
   return Object.fromEntries(fields.map(field=>[field.id,
-    field.dataset.freightOriginal ?? ((field.id in autoRate && field.value === autoRate[field.id]) ? '' : field.value)]));
+    field.type === 'checkbox' || field.type === 'radio'
+      ? Boolean(field.checked)
+      : field.dataset.freightOriginal ?? ((field.id in autoRate && field.value === autoRate[field.id]) ? '' : field.value)]));
 }
 function restore(data) {
-  for (const field of fields) if (typeof data[field.id] === 'string') { if(field.id==='catPick')fillCategoryChoices(data.catPick); field.value=data[field.id]; }
+  for (const field of fields) {
+    if (!Object.hasOwn(data, field.id)) continue;
+    if (field.type === 'checkbox' || field.type === 'radio') {
+      // Older drafts stored checkbox.value ("on"), not its checked state.
+      field.checked = typeof data[field.id] === 'boolean'
+        ? data[field.id]
+        : data[field.id] === 'true' ? true
+        : data[field.id] === 'false' ? false
+        : Boolean(field.defaultChecked);
+    } else if (typeof data[field.id] === 'string') {
+      if(field.id==='catPick') fillCategoryChoices(data.catPick);
+      field.value=data[field.id];
+    }
+  }
 }
 function chooseMode(next) {
   mode = next;
@@ -2697,7 +2729,14 @@ function update() {
   text('quoteContext',context);
   $('profit').classList.toggle('negative',profit != null && profit < 0);
   text('margin',profit == null || !sales ? '—' : (profit / sales * 100).toFixed(1) + '%');
-  text('sales',usd(sales)); text('discountAmount',listPrice!=null&&sales!=null?usd(Math.max(0,listPrice-sales)):'—'); text('fixedOut',usd(actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
+  const displayListingForDiscount = listPrice ?? target;
+  const displaySaleForDiscount = listPrice != null ? sales : targetSales;
+  const displayDiscountPct = fullyManaged ? 0 : (number('discount') ?? 0);
+  text('sales',usd(sales ?? targetSales));
+  text('discountRateOut',displayDiscountPct.toFixed(2).replace(/\.?0+$/,'') + '%');
+  text('discountAmount',displayListingForDiscount != null && displaySaleForDiscount != null
+    ? usd(Math.max(0,displayListingForDiscount-displaySaleForDiscount)) : '—');
+  text('fixedOut',usd(actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
   text('commissionOut',usd(sales == null || commission == null ? null : sales * commission / 100));
   text('mainShippingLabel', buyerPaysShipping ? '买家支付给美客多的运费' : '卖家承担物流');
   text('buyerShippingLabel', '买家支付给美客多的运费（单独显示，不作为卖家收入）'); text('shippingOutLabel', buyerPaysShipping ? '卖家承担尾程运费' : '卖家承担物流'); text('shippingOut', buyerPaysShipping ? '$0.00（买家支付配送费，卖家不承担）' : usd(shipping)); text('costOutLabel', buyerPaysShipping ? '采购、头程与贴标入仓' : '商品、贴标与入仓'); text('costOut',usd(cost));
@@ -3809,9 +3848,23 @@ function runBatchSkuPricing() {
   const localRate = fxData?.rates?.[rule.currency] ?? fallbackFxData.rates[rule.currency];
   const goalMode = $('batchGoalMode')?.value || 'margin';
   const defaultGoal = parseFloat($('batchGoalVal')?.value) || 0;
-  const discountPct = parseFloat($('batchDiscount')?.value) || 0;
+  const discountRaw = String($('batchDiscount')?.value ?? '').trim();
+  const discountPct = discountRaw === '' ? 0 : Number(discountRaw);
+  if (!Number.isFinite(discountPct) || discountPct < 0 || discountPct >= 100) {
+    text('batchStatus','默认活动折扣必须在 0% 到 99.99% 之间。');
+    if (exportBtn) exportBtn.disabled = true;
+    lastBatchRows = [];
+    return [];
+  }
   const factor = 1 - discountPct / 100;
-  const defaultComm = parseFloat($('batchCommission')?.value) || defaultCommissionForMode(mode);
+  const commissionRaw = String($('batchCommission')?.value ?? '').trim();
+  const defaultComm = commissionRaw === '' ? defaultCommissionForMode(mode) : Number(commissionRaw);
+  if (!Number.isFinite(defaultComm) || defaultComm < 0 || defaultComm >= 100) {
+    text('batchStatus','默认佣金必须在 0% 到 99.99% 之间。');
+    if (exportBtn) exportBtn.disabled = true;
+    lastBatchRows = [];
+    return [];
+  }
   const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const out = [];
 
@@ -3823,15 +3876,30 @@ function runBatchSkuPricing() {
     const costCny = parseFloat(parts[1]);
     const grams = parseFloat(parts[2]);
     const l = parseFloat(parts[3]), w = parseFloat(parts[4]), h = parseFloat(parts[5]);
-    const commPct = parts[6] && Number.isFinite(parseFloat(parts[6])) ? parseFloat(parts[6]) : defaultComm;
-    const goalVal = parts[7] && Number.isFinite(parseFloat(parts[7])) ? parseFloat(parts[7]) : defaultGoal;
+    const commPct = parts[6] !== undefined && parts[6] !== '' ? Number(parts[6]) : defaultComm;
+    const goalVal = parts[7] !== undefined && parts[7] !== '' ? Number(parts[7]) : defaultGoal;
+    if (!Number.isFinite(commPct) || commPct < 0 || commPct >= 100) {
+      out.push({ sku, error: '佣金须在 0% 到 99.99% 之间' });
+      continue;
+    }
+    if (!Number.isFinite(goalVal) || goalVal < 0) {
+      out.push({ sku, error: '目标值无效' });
+      continue;
+    }
 
     const batchBuyerPays = $('batchPayer')?.value === 'buyer_platform';
     if (!Number.isFinite(costCny) || costCny < 0 || (!batchBuyerPays && (!Number.isFinite(grams) || grams < 50))) {
       out.push({ sku, error: !Number.isFinite(costCny) ? '成本无效' : '实重须 ≥ 50g' });
       continue;
     }
-    const dims = [l, w, h].every(n => Number.isFinite(n) && n > 0) ? [l, w, h] : null;
+    const dimValues = [l, w, h];
+    const hasAnyDim = dimValues.some(n => Number.isFinite(n) && n > 0);
+    const hasAllDims = dimValues.every(n => Number.isFinite(n) && n > 0);
+    if (hasAnyDim && !hasAllDims) {
+      out.push({ sku, error: '长、宽、高必须全部填写，或全部留空' });
+      continue;
+    }
+    const dims = hasAllDims ? [l, w, h] : null;
     const tier = batchBuyerPays
       ? { weight: Number.isFinite(grams) ? grams : 0, low: 0, high: 0, prev: null }
       : MeliCalcEngine.resolveWeightTier(card.rows, grams, dims, null);
@@ -4051,6 +4119,7 @@ document.querySelectorAll('.quick-tools a[href^="#"], .rail nav a[href^="#"]').f
 $('quickEstToggle').addEventListener('change', () => {
   const on = $('quickEstToggle').checked;
   globalPreferences = {...globalPreferences, autoFreight: on, autoFixed: on};
+  saveLocal(prefKey, globalPreferences);
   if (on) applyGlobalDefaultsToForm(true);
   else {
     if ($('cnMode').value === 'official') $('cnMode').value = 'account';
