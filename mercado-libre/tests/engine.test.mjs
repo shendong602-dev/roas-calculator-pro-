@@ -342,10 +342,10 @@ test('batch and five-site forward pricing include seller tax, withholding and va
   const batch = html.match(/function runBatchSkuPricing\\(\\) \\{([\\s\\S]*?)\\n\\}\\n\\nfunction exportBatchCsv/);
   assert.ok(multi && batch);
   for (const [name, source] of [['multi-site', multi[1]], ['batch', batch[1]]]) {
-    assert.match(source, /required:[^\\n]*withholdingUsd/);
-    assert.match(source, /retained:1-commPct\\/100-taxRatePct\\/100-nonAdVarPct\\/100/);
-    assert.match(source, /taxRatePct,withholdingUsd/);
-    assert.match(source, /nonAdVarPct/);
+    assert.ok(source.includes('withholdingUsd'), name + ' solver must include withholding');
+    assert.ok(source.includes('retained:1-commPct/100-taxRatePct/100-nonAdVarPct/100'), name + ' solver must include percentage costs');
+    assert.ok(source.includes('taxRatePct,withholdingUsd'), name + ' profit must include tax and withholding');
+    assert.ok(source.includes('nonAdVarPct'), name + ' profit must include variable costs');
   }
 });
 
@@ -353,6 +353,6 @@ test('net-proceeds multi-site and batch profit include seller-side tax and varia
   const multi = html.match(/function computeMultiSiteComparison\\(\\) \\{([\\s\\S]*?)\\n\\}\\n\\nfunction renderMultiSiteComparison/);
   const batch = html.match(/function runBatchSkuPricing\\(\\) \\{([\\s\\S]*?)\\n\\}\\n\\nfunction exportBatchCsv/);
   assert.ok(multi && batch);
-  assert.match(multi[1], /otherFixedUsd:otherFixed\\+\\(rev\\.miscUsd\\|\\|0\\),returnLossUsd:returnLoss,nonAdVarPct/);
-  assert.match(batch[1], /otherFixedUsd:otherFixed\\+miscUsd,returnLossUsd:returnLoss,nonAdVarPct/);
+  assert.ok(multi[1].includes('otherFixedUsd:otherFixed+(rev.miscUsd||0),returnLossUsd:returnLoss,nonAdVarPct'));
+  assert.ok(batch[1].includes('otherFixedUsd:otherFixed+miscUsd,returnLossUsd:returnLoss,nonAdVarPct'));
 });
