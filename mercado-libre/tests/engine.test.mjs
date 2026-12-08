@@ -279,6 +279,11 @@ test('page script boots cleanly without TDZ/null errors and initializes activati
   }
   let accessFetchCalled = false;
   const store = new Map();
+  // Simulate a stale/corrupted browser-side buyer freight table from an older release.
+  store.set('meli-buyer-shipping-rate-cards-v1', JSON.stringify({
+    MX: { name: 'broken', currency: 'MXN', rule: 'dim', divisor: 0, boundary: 'inclusive', rows: 'not-an-array' },
+    US: { name: 'foreign site', currency: 'USD', rule: 'gross', divisor: 0, boundary: 'inclusive', rows: [[500, 3.5]] }
+  }));
   const sb = {
     console, Math, Number, String, Boolean, Array, Object, Set, Map, Date, JSON, RegExp, Error, Promise,
     Intl, URL, Blob, Uint8Array, parseFloat, parseInt, isFinite, isNaN,
