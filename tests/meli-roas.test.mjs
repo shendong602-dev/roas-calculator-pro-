@@ -341,14 +341,13 @@ const packageStart = html.indexOf('function packageQuote(site){');
 const packageEnd = html.indexOf(String.fromCharCode(10) + 'function netRateEstimate', packageStart);
 assert.ok(packageStart >= 0 && packageEnd > packageStart, 'Production packageQuote must be extractable');
 const packageCode = html.slice(packageStart, packageEnd);
-let packageInputs = { grams: 500, length: 10, width: 10, height: 10, weightRule: 'mx', divisor: null, bill: null, useMeliApiActual: false, meliItemId: '' };
+let packageInputs = { grams: 500, length: 10, width: 10, height: 10, weightRule: 'mx', divisor: null, bill: null };
 const makePackageContext = snapshot => ({
   officialFreightData: freightContext.data,
   rules: { BR: { siteId: 'MLB' } },
   meliApiSnapshot: snapshot,
   number: id => packageInputs[id] == null ? null : packageInputs[id],
   $: id => id === 'weightRule' ? { value: packageInputs.weightRule } :
-    id === 'useMeliApiActual' ? { checked: packageInputs.useMeliApiActual } :
     id === 'meliItemId' ? { value: packageInputs.meliItemId } : null,
   usd: value => '$' + Number(value).toFixed(2)
 });
