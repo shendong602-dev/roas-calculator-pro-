@@ -3594,6 +3594,11 @@ function computeMultiSiteComparison() {
   const returnRatePct = optNumber('returnRatePct',0) ?? 0;
   const returnLossOverride = $('returnLossPerReturn')?.value?.trim() ? number('returnLossPerReturn') : null;
   const otherFixed = optNumber('other',0) ?? 0;
+  const taxRatePct = optNumber('taxRate',0) ?? 0;
+  const withholdingUsd = optNumber('withholding',0) ?? 0;
+  const skuVarRate = optNumber('variable',0) ?? 0;
+  const multiGlobalRates = globalRates();
+  const nonAdVarPct = skuVarRate + ($('globalRateMode').value === 'apply' ? multiGlobalRates.settlement + multiGlobalRates.returns : 0);
   const plan = $('catPlan')?.value || 'Classic';
   const rootCat = $('catRootFilter')?.value || '';
   const catId = $('catPick')?.value || '';
@@ -3615,7 +3620,7 @@ function computeMultiSiteComparison() {
   for (const site of sites) {
     const rule = rules[site];
     const localRate = fxData?.rates?.[rule.currency] ?? fallbackFxData.rates[rule.currency];
-    const card = weightRateCards['dongguan-official-dropoff'];
+    const card = weightRateCards[[mode,site,'dongguan-official-dropoff'].join('|')];
     const handoff = card && $('weightRateUse').value !== 'manual' ? freightMatch(card,weightInput) : null;
     const firstLegCny = handoff?.row ? Number(handoff.row[1]) : manualFirstLeg;
     const costUsd = fx > 0 && buy != null ? (buy + inbound + firstLegCny) / fx : null;
@@ -3644,8 +3649,14 @@ function computeMultiSiteComparison() {
       if (netTarget > 0 && costUsd != null) {
         listingPrice=netTarget;salePrice=netTarget;
         const returnLoss=returnRatePct>0?((returnLossOverride??costUsd)*returnRatePct/100):0;
-        netProfit=netTarget-costUsd-otherFixed-returnLoss;
-        netMarginPct=netTarget>0?netProfit/netTarget*100:null;
+        const unit=MeliCalcEngine.computeUnitEconomics({
+          salePrice:netTarget,costUsd,commissionPct:0,fixedFeeUsd:0,shippingUsd:0,
+          storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd:otherFixed,
+          returnLossUsd:returnLoss,nonAdVarPct
+        });
+        netProfit=unit.preAdProfit;
+        netMarginPct=unit.preAdMargin*100;
+        beRoas=unit.breakEvenRoas;
       }
     } else if (isNet && netTarget > 0) {
       const rev=MeliCalcEngine.reverseNetToListingPrice({
@@ -3796,11 +3807,16 @@ function runBatchSkuPricing() {
   const defaultGoal=Number($('batchGoalVal')?.value)||0;
   const manualFirstLeg=optNumber('firstLegCny',0)??0;
   const inboundCny=optNumber('inbound',0)??0;
-  const rateCard=weightRateCards['dongguan-official-dropoff'];
+  const rateCard=weightRateCards[[mode,site,'dongguan-official-dropoff'].join('|')];
   const autoRate=!!rateCard&&$('weightRateUse').value!=='manual';
   const globalPlatformShipping=number('bridgeShip')??number('bridgeShipFlat');
   const manualTailUsd=amountToUsd(number('shipping'),$('currency').value,$('site').value);
   const otherFixed=optNumber('other',0)??0;
+  const taxRatePct=optNumber('taxRate',0)??0;
+  const withholdingUsd=optNumber('withholding',0)??0;
+  const skuVarRate=optNumber('variable',0)??0;
+  const batchGlobalRates=globalRates();
+  const nonAdVarPct=skuVarRate+($('globalRateMode').value==='apply'?batchGlobalRates.settlement+batchGlobalRates.returns:0);
   const miscUsd=number('bridgeMisc')??0;
   const returnRatePct=optNumber('returnRatePct',0)??0;
   const returnLossOverride=$('returnLossPerReturn')?.value?.trim()?number('returnLossPerReturn'):null;
@@ -3838,12 +3854,17 @@ function runBatchSkuPricing() {
     if(costUsd==null){out.push({sku,billWeight,firstLegCny,error:'人民币汇率无效'});continue;}
     if(fullManaged){
       const returnLoss=returnRatePct>0?((returnLossOverride??costUsd)*returnRatePct/100):0;
-      const profitUsd=netProceeds-costUsd-otherFixed-returnLoss;
+      const unit=MeliCalcEngine.computeUnitEconomics({
+        salePrice:netProceeds,costUsd,commissionPct:0,fixedFeeUsd:0,shippingUsd:0,
+        storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd:otherFixed,
+        returnLossUsd:returnLoss,nonAdVarPct
+      });
+      const profitUsd=unit.preAdProfit;
       out.push({
         sku,billWeight,firstLegCny,shippingUsd:0,commPct:0,
         listingPrice:netProceeds,localPrice:null,currency:rule.currency,
-        profitUsd,profitCny:profitUsd*fx,marginPct:profitUsd/netProceeds*100,beRoas:null,
-        statusNote:'全托管 global_net_proceeds · 平台管理买家售价、佣金和跨境配送',
+        profitUsd,profitCny:profitUsd*fx,marginPct:unit.preAdMargin*100,beRoas:unit.breakEvenRoas,
+        statusNote:'全托管 global_net_proceeds · 不重复扣平台佣金/尾程；已计卖家税费、其他费与退货损失',
         error:null
       });
       continue;
@@ -3911,7 +3932,7 @@ function runBatchSkuPricing() {
     const tr=document.createElement('tr');if(r.error)tr.className='is-err';
     const cells=r.error
       ? [r.sku,r.billWeight?Math.round(r.billWeight):'—',r.firstLegCny!=null?'¥'+Number(r.firstLegCny).toFixed(2):'—','—',r.commPct!=null?r.commPct+'%':'—','—','—','—','—','—',r.error]
-      : [r.sku,Number(r.billWeight.toFixed(1)),'¥'+r.firstLegCny.toFixed(2),usd(r.shippingUsd),r.commPct.toFixed(1)+'%',fullManaged?'净收益 '+usd(r.listingPrice):usd(r.listingPrice),fullManaged?'—':asLocal(r.localPrice,r.currency),usd(r.profitUsd)+' / ¥'+r.profitCny.toFixed(1),r.marginPct.toFixed(1)+'%',r.beRoas!=null?r.beRoas.toFixed(2)+'×':'—',r.statusNote];
+      : [r.sku,Number(r.billWeight.toFixed(1)),'¥'+r.firstLegCny.toFixed(2),usd(r.shippingUsd),fullManaged?'已包含在净收益':r.commPct.toFixed(1)+'%',fullManaged?'净收益 '+usd(r.listingPrice):usd(r.listingPrice),fullManaged?'—':asLocal(r.localPrice,r.currency),usd(r.profitUsd)+' / ¥'+r.profitCny.toFixed(1),r.marginPct.toFixed(1)+'%',r.beRoas!=null?r.beRoas.toFixed(2)+'×':'—',r.statusNote];
     cells.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(!r.error&&index===7)td.className=r.profitUsd>=0?'batch-pos':'batch-neg';tr.append(td);});
     return tr;
   }));
