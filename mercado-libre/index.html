@@ -26,7 +26,7 @@
 <style>
 :root{color-scheme:light;--paper:#f5f6f8;--ink:#17233b;--navy:#17243b;--panel:#202e48;--muted:#526176;--line:#dce2eb;--gold:#ffd96d;--white:#fff;--rail:220px}
 *{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-[hidden]{display:none!important}a{color:#254774;text-underline-offset:3px}button,input,select,summary,a{-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}input[type=number]{-moz-appearance:textfield}a{color:#254774;text-underline-offset:3px}button,input,select,summary,a{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid #477fcb;outline-offset:3px}button,input,select{font:inherit}
 .rail{position:fixed;inset:0 auto 0 0;width:var(--rail);padding:28px 18px;display:flex;flex-direction:column;gap:34px;background:var(--navy);color:white}
 .brand{display:flex;align-items:center;gap:10px;color:white;text-decoration:none;font-size:18px;font-weight:760;letter-spacing:-.02em;white-space:nowrap}
@@ -442,7 +442,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <span id="globalActiveText">全局自动计算参数已就绪：填入成本与重量即可自动出价。</span>
   <div class="inline">
     <button type="button" id="applyGlobalNow">套用全局默认值</button>
-    <a href="#preferences" data-view style="font-weight:700;align-self:center">设置全局参数 →</a>
+    <a href="#preferences" data-view style="font-weight:700;align-self:center">设置全局参数</a>
   </div>
 </div>
 <div class="validation-banner" id="validationBanner" role="alert" hidden><strong>输入校验提示（请修正后再采用测算结果）：</strong><ul id="validationList"></ul></div>
@@ -492,7 +492,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <div class="sub-block-title">
     <span>最终包装重量与尺寸（计算计费重量，并匹配买家运费档位）</span>
     <div class="inline">
-      <a class="small" style="margin:0" id="officialFreightLinkTop" href="https://global-selling.mercadolibre.com/devsite/zh_cn/geng-xin-xiang-mu" target="_blank" rel="noopener">官方包裹重量与尺寸校验规则 ↗</a>
+      <a class="small" style="margin:0" id="officialFreightLinkTop" href="https://global-selling.mercadolibre.com/devsite/zh_cn/geng-xin-xiang-mu" target="_blank" rel="noopener">官方包裹重量与尺寸校验规则</a>
     </div>
   </div>
     <div class="grid weight-grid">
@@ -559,7 +559,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div class="sub-block" id="siteTaxBlock">
   <div class="sub-block-title">
     <span>站点税费接入（IVA / 进口税 / 代扣税费）</span>
-    <a class="small" style="margin:0" href="https://global-selling.mercadolibre.com/devsite/en_us/seller-campaign/taxes-withholdings-and-reconciliation" target="_blank" rel="noopener">官网税费与对账规则 ↗</a>
+    <a class="small" style="margin:0" href="https://global-selling.mercadolibre.com/devsite/en_us/seller-campaign/taxes-withholdings-and-reconciliation" target="_blank" rel="noopener">官网税费与对账规则</a>
   </div>
   <div class="grid">
     <label>代扣税费 · USD<input id="withholding" type="number" min="0" step="any" value="0"></label>
@@ -572,16 +572,16 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   </div>
   <div class="official-bar" id="officialPortalBar">
     <span>美客多官网直达：</span>
-    <a id="portalFeeLink" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">查类目佣金 ↗</a>
-    <a id="portalPricingLink" href="https://global-selling.mercadolibre.com/landing/pricing" target="_blank" rel="noopener">查固定费与仓储 ↗</a>
-    <a id="portalShipLink" href="https://global-selling.mercadolibre.com/help/41817" target="_blank" rel="noopener">查本站运费表 ↗</a>
-    <a href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">官方收益计算器 ↗</a>
-    <a href="https://global-selling.mercadolibre.com/devsite/en_us/seller-campaign/taxes-withholdings-and-reconciliation" target="_blank" rel="noopener">官网税费说明 ↗</a>
+    <a id="portalFeeLink" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">查类目佣金</a>
+    <a id="portalPricingLink" href="https://global-selling.mercadolibre.com/landing/pricing" target="_blank" rel="noopener">查固定费与仓储</a>
+    <a id="portalShipLink" href="https://global-selling.mercadolibre.com/help/41817" target="_blank" rel="noopener">查本站运费表</a>
+    <a href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">官方收益计算器</a>
+    <a href="https://global-selling.mercadolibre.com/devsite/en_us/seller-campaign/taxes-withholdings-and-reconciliation" target="_blank" rel="noopener">官网税费说明</a>
   </div>
 </div>
 
 </section>
-<section class="card" id="categoryCard"><div class="head"><h2>2. 官网品类佣金与站点税费接入</h2><div class="inline"><button type="button" id="btnFetchOfficialCat" style="padding:5px 10px;font-size:12.5px">拉取官网实时佣金</button><a class="small" id="officialCatLinkDynamic" style="margin:0;align-self:center" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">打开本站官网佣金页 ↗</a></div></div>
+<section class="card" id="categoryCard"><div class="head"><h2>2. 官网品类佣金与站点税费接入</h2><div class="inline"><button type="button" id="btnFetchOfficialCat" style="padding:5px 10px;font-size:12.5px">拉取官网实时佣金</button><a class="small" id="officialCatLinkDynamic" style="margin:0;align-self:center" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">打开本站官网佣金页</a></div></div>
 <div class="grid">
   <label>输入商品标题 / 关键词<input id="catQuery" type="search" placeholder="如 耳机、wireless headphones、audifonos、CBT3518"></label>
   
@@ -724,7 +724,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <p class="small" id="weightPasteNote">请从最低档起逐行粘贴连续的重量档，可用空格、逗号或制表符分列。每档填写整件包裹运费。</p>
 <button type="button" id="weightRateSave">保存并启用这条线路</button>
 <p class="small" id="weightRateEditorNote" role="status"></p></div>
-<p class="small weight-card-sources"><a id="weightCardSource" href="https://global-selling.mercadolibre.com/devsite/zh_cn/diao-du-xin-xi" target="_blank" rel="noopener">官方交货网点 / Cainiao 派送偏好 ↗</a> · 运费金额以你实际使用的物流商报价表为准</p>
+<p class="small weight-card-sources"><a id="weightCardSource" href="https://global-selling.mercadolibre.com/devsite/zh_cn/diao-du-xin-xi" target="_blank" rel="noopener">官方交货网点 / Cainiao 派送偏好</a> · 运费金额以你实际使用的物流商报价表为准</p>
 </div>
 <div class="grid" style="margin-top:13px">
 <label id="shippingField"><span id="shippingLabel">卖家实际承担运费 · shipping_cost / senders.cost</span><input id="shipping" type="number" min="0" step="any" placeholder="卖家无承担时填 0；有分担填卖家实际承担额"></label>
@@ -879,7 +879,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <button id="copyQuote" type="button" disabled>复制报价</button><button id="saveQuote" type="button" disabled>保存方案</button></div>
 <p id="actionNote" class="status action-note" role="status"></p>
 <p class="hero-formula-line">折后成交价 − 采购入仓 − 平台佣金 − 低价单件费 − 物流仓储 − 税费与变动费</p>
-<details class="hero-breakdown" id="breakdown" open><summary>▾ 单件费用明细（含跨境运费、税费与广告分摊）</summary><dl>
+<details class="hero-breakdown" id="breakdown" open><summary>单件费用明细（含跨境运费、税费与广告分摊）</summary><dl>
 <div><dt id="salesLabel">折后成交价</dt><dd id="sales">—</dd></div>
 <div id="discountRateLine"><dt>卖家活动折扣率</dt><dd id="discountRateOut">—</dd></div>
 <div id="discountAmountLine"><dt>活动折扣金额（卖家承担）</dt><dd id="discountAmount">—</dd></div>
@@ -917,8 +917,8 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <div class="official-fee-item"><span>预计到账净额</span><strong id="officialFeeAchievedNet">—</strong><small id="officialFeeAchievedNetMeta">应达到目标平台到账额</small></div>
   </div>
   <div class="official-fee-links">
-    <a id="officialFreightSourceLink" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">美客多官方运费表 ↗</a>
-    <a id="officialCommissionSourceLink" href="https://global-selling.mercadolibre.com/landing/selling-fee" target="_blank" rel="noopener">美客多官方佣金页 ↗</a>
+    <a id="officialFreightSourceLink" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">美客多官方运费表</a>
+    <a id="officialCommissionSourceLink" href="https://global-selling.mercadolibre.com/landing/selling-fee" target="_blank" rel="noopener">美客多官方佣金页</a>
   </div>
   <p class="official-fee-note" id="officialFeeNote">商品费用按各站公开费表、类目佣金及包装重量尺寸规则核算。</p>
 </div>
@@ -2337,7 +2337,7 @@ function displayComparisons(){
  for(const [i,s] of netSnapshots.entries()){
   const row=document.createElement('article');row.className='scenario';
   const h=document.createElement('strong'),p=document.createElement('p'),b=document.createElement('button');
-  h.textContent=(s.sku?s.sku+' · ':'')+s.context;p.textContent='净收益 '+usd(s.net)+' → 前台估价 '+usd(s.estimate)+(s.converted?' · '+s.converted:'')+' · '+s.time;
+  h.textContent=(s.sku?s.sku+' · ':'')+s.context;p.textContent='净收益 '+usd(s.net)+' · 前台估价 '+usd(s.estimate)+(s.converted?' · '+s.converted:'')+' · '+s.time;
   b.type='button';b.textContent='移除';b.onclick=()=>{netSnapshots.splice(i,1);saveLocal(compareKey,netSnapshots);displayComparisons();};
   row.append(h,p,b);box.append(row);
  }
