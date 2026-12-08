@@ -856,6 +856,8 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div class="tier-alert-pill" id="tierAlertPill" hidden></div>
 <p id="status" class="status"></p>
 <div class="metrics">
+<div class="metric"><span id="heroBuyerPriceLabel">买家下单价（前台成交价）</span><strong id="heroBuyerPrice">—</strong></div>
+<div class="metric"><span id="heroBuyerLocalLabel">买家下单当地币</span><strong id="heroBuyerLocal">—</strong></div>
 <div class="metric">当前单件净利润<strong id="profit">—</strong></div>
 <div class="metric">当前净利润率<strong id="margin">—</strong></div>
 <div class="metric" ><span id="breakEvenLabel">保本标价</span><strong id="breakEven">—</strong></div>
@@ -4219,6 +4221,15 @@ function update() {
     $('copyQuote').disabled = true;
     $('saveQuote').disabled = true;
   }
+
+  const buyerCheckoutUsd = (isNetReverseMode && netReverse)
+    ? netReverse.salePrice
+    : (full ? null : (sales ?? targetSales));
+  const buyerCheckoutLocal = buyerCheckoutUsd != null && local > 0 ? buyerCheckoutUsd * local : null;
+  text('heroBuyerPriceLabel', full ? '前台售价（全托管由平台定价）' : (displayDiscountPct > 0 ? '买家下单价（折后成交价）' : '买家下单价（前台售价）'));
+  text('heroBuyerPrice', full ? '平台定价' : (buyerCheckoutUsd != null ? usd(buyerCheckoutUsd) : '—'));
+  text('heroBuyerLocalLabel', full ? '买家下单当地币' : ('买家下单价（' + rule.currency + '）'));
+  text('heroBuyerLocal', full ? '平台定价' : (buyerCheckoutLocal != null ? asLocal(buyerCheckoutLocal, rule.currency) : '—'));
 
   updateRoasPanel({
     site,rule,fx,local,full,
