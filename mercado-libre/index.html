@@ -852,7 +852,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <section class="card hero" aria-live="polite">
 <div class="head"><h2>测算结果</h2><span class="hero-status-pill" id="heroStatusPill">待填商品成本</span></div>
 <div class="hero-ref-pill" id="heroRefPill">参考估算 · 墨西哥站 (MXN)</div>
-<p id="targetLabel">建议活动前标价</p><div id="target" class="headline">—</div>
+<p id="targetLabel">商品前台售价（自动按官网规则计算）</p><div id="target" class="headline">—</div><p id="targetLocalHero" class="small" style="margin:-4px 0 8px;color:#bfe6c9;font-weight:600" hidden></p>
 <div class="tier-alert-pill" id="tierAlertPill" hidden></div>
 <p id="status" class="status"></p>
 <div class="metrics">
@@ -3602,7 +3602,7 @@ function update() {
       : full
         ? '输入固定卖家净结算额（USD），清空可恢复自动联动'
         : '填后显示当前利润';
-  text('targetLabel',full ? (fullyManaged ? '建议供货净收益 global_net_proceeds' : '建议卖家净结算额') : '建议活动前标价');
+  text('targetLabel',full ? (fullyManaged ? '建议供货净收益 global_net_proceeds' : '商品前台售价（自动按官网规则计算）') : '商品前台售价（建议标价）');
   text('salesLabel',full ? (fullyManaged ? 'global_net_proceeds（平台净收益）' : '平台净结算额') : '折后成交价');
   text('shippingLabel',full ? '净结算之外的物流费' : '卖家实付尾程 / 全程运费');
   text('modeNote',full ? (fullyManaged ?
@@ -4178,8 +4178,8 @@ function update() {
       text('shippingOut',usd(netReverse.shippingUsd)+freightSourceNote);
       if (useAutoNetMode) {
         text('targetLabel', revDiscUsd > 0.005
-          ? ('活动后商品售价（日常原价 ' + usd(netReverse.listingPrice) + ' · ' + revDiscPct + '% 折扣 · 实收净结算 ' + usd(netReverse.achievedNet) + '）')
-          : ('建议前台售价（自动随成本与目标利润联动）'));
+          ? ('商品前台售价（折后成交价 · 日常原价 ' + usd(netReverse.listingPrice) + ' · ' + revDiscPct + '% 折扣）')
+          : ('商品前台售价（自动随成本、官网费用与目标利润计算）'));
         text('target', usd(revDiscUsd > 0.005 ? netReverse.salePrice : netReverse.listingPrice));
         text('targetLocalLabel', revDiscUsd > 0.005 ? '活动后售价折合当地币' : '建议前台价折合当地币');
         const autoLocalVal = revDiscUsd > 0.005 ? netReverse.localSalePrice : netReverse.localListingPrice;
@@ -4192,7 +4192,7 @@ function update() {
           text('heroSalePrice', usd(netReverse.achievedNet));
         }
       } else {
-        text('targetLabel', revDiscUsd > 0.005 ? ('活动后商品售价（日常原价 ' + usd(netReverse.listingPrice) + ' · ' + revDiscPct + '% 折扣 · 实收净结算 ' + usd(netReverse.achievedNet) + '）') : ('倒推前台售价（已锁定到账额 ' + usd(netReverse.netProceeds) + '）'));
+        text('targetLabel', revDiscUsd > 0.005 ? ('商品前台售价（折后成交价 · 日常原价 ' + usd(netReverse.listingPrice) + ' · ' + revDiscPct + '% 折扣）') : ('商品前台售价（按目标净收益 ' + usd(netReverse.netProceeds) + ' 倒推）'));
         text('target', usd(revDiscUsd > 0.005 ? netReverse.salePrice : netReverse.listingPrice));
         text('targetLocalLabel', revDiscUsd > 0.005 ? '折后售价折合当地币' : '倒推前台价折合当地币');
         const targetLocalVal = revDiscUsd > 0.005 ? netReverse.localSalePrice : netReverse.localListingPrice;
@@ -4298,6 +4298,18 @@ function update() {
     $('saveQuote').disabled = true;
   }
 
+  const heroFrontUsd = (isNetReverseMode && netReverse) ? netReverse.salePrice : (fullyManaged ? null : (targetSales ?? target));
+  const heroFrontLocal = heroFrontUsd != null && local > 0 ? heroFrontUsd * local : null;
+  if ($('targetLocalHero')) {
+    if (!fullyManaged && heroFrontLocal != null) {
+      const discPrefix = (!isNetReverseMode && displayDiscountPct > 0 && targetSales != null) ? ('折后前台成交价 ' + usd(targetSales) + ' · ') : '';
+      text('targetLocalHero', discPrefix + '折合当地币：' + asLocal(heroFrontLocal, rule.currency));
+      hide('targetLocalHero', false);
+    } else {
+      text('targetLocalHero', '');
+      hide('targetLocalHero', true);
+    }
+  }
   updateRoasPanel({
     site,rule,fx,local,full,
     salePrice:(isNetReverseMode&&netReverse)?netReverse.salePrice:
