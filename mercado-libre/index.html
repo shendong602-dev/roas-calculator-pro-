@@ -770,7 +770,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <thead>
         <tr>
           <th>站点</th>
-          <th>菜鸟运费（低/高）</th>
+          <th>东莞送仓 / 平台尾程</th>
           <th>佣金率</th>
           <th>建议前台价（USD / 当地币）</th>
           <th>预计单件净利</th>
@@ -1937,6 +1937,7 @@ function switchProfile(next,selection) {
   chooseMode(next);
   activeRoute = route();
   if (!$('commission').value) $('commission').value = String(defaultCommissionForMode(next));
+  if ((next === 'fti' || next === 'semi') && !previous.pricingBasis) $('pricingBasis').value = 'net';
   renderGlobalActiveBar();
   text('actionNote','');
   applyRates();
@@ -2284,6 +2285,15 @@ function freightMatch(card, input=null) {
   const note=(weightInfo.basis==='volumetric'?'实重与体积重取大，体积重 '+Number(weightInfo.volumetricGrams.toFixed(1))+' g':'按'+(weightInfo.basis==='platform'?'平台计费重':'打包实重')+'计费')+
     '，计费重 '+Number(weightInfo.weight.toFixed(1))+' g，命中 ≤ '+upper.toLocaleString()+' g 档。';
   return {...weightInfo,...band,upper,note};
+}
+function amountToUsd(amount,currency,site) {
+  if (!(Number.isFinite(amount) && amount >= 0)) return null;
+  if (currency === 'USD') return amount;
+  const usdToCny = number('fx') ?? fxData?.rates?.CNY ?? fallbackFxData.rates.CNY;
+  if (currency === 'CNY') return usdToCny > 0 ? amount / usdToCny : null;
+  const localCode = rules[site]?.currency;
+  const localRate = fxData?.rates?.[localCode] ?? fallbackFxData.rates[localCode];
+  return localRate > 0 ? amount / localRate : null;
 }
 function setFreightQuote(id,value) {
   const input=$(id);
@@ -3474,7 +3484,7 @@ $('form').addEventListener('input',event=>{
 });
 document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click',()=>{
   const next = button.dataset.mode;
-  if (next !== mode) switchProfile(next,{site:$('site').value,fulfillment:'direct',pricingBasis:'gross'});
+  if (next !== mode) switchProfile(next,{site:$('site').value,fulfillment:'direct',pricingBasis:(next==='fti'||next==='semi')?'net':'gross'});
 }));
 $('publicFees').addEventListener('click',()=>{
   $('fixedMode').value = 'official';
@@ -3662,116 +3672,115 @@ function renderTierAlertPill({site, rule, local, full, isNetReverseMode, pkgInfo
 
 function computeMultiSiteComparison() {
   const sites = ['MX', 'BR', 'CL', 'CO', 'AR'];
-  const buyerPays = mode === 'semi' || mode === 'full';
-  const fx = number('fx') ?? fxData?.rates?.CNY ?? 7.0;
+  const fullManaged = mode === 'full';
+  const buyerPays = mode === 'semi' || fullManaged || $('buyerPaysShipping').checked;
+  const fx = number('fx') ?? fxData?.rates?.CNY ?? fallbackFxData.rates.CNY;
   const buy = number('cost');
-  const inbound = optNumber('inbound', 0) ?? 0;
-  const firstLeg = buyerPays ? (optNumber('firstLegCny', 0) ?? 0) : 0;
-  const costUsd = fx > 0 && buy != null ? (buy + inbound + firstLeg) / fx : null;
-  const discountPct = optNumber('discount', 0) ?? 0;
+  const inbound = optNumber('inbound',0) ?? 0;
+  const manualFirstLeg = optNumber('firstLegCny',0) ?? 0;
+  const discountPct = fullManaged ? 0 : (optNumber('discount',0) ?? 0);
   const factor = 1 - discountPct / 100;
   const goalType = $('goalType')?.value || 'amount';
-  const goalVal = optNumber(goalType === 'margin' ? 'goalMargin' : 'goal', 0) ?? 0;
-  const isNet = $('pricingBasis')?.value === 'net';
+  const goalVal = optNumber(goalType === 'margin' ? 'goalMargin' : 'goal',0) ?? 0;
+  const isNet = fullManaged || $('pricingBasis')?.value === 'net';
   const netTarget = isNet ? (number('price') ?? number('bridgeNet')) : null;
-  const returnRatePct = optNumber('returnRatePct', 0) ?? 0;
+  const returnRatePct = optNumber('returnRatePct',0) ?? 0;
   const returnLossOverride = $('returnLossPerReturn')?.value?.trim() ? number('returnLossPerReturn') : null;
-  const otherFixed = optNumber('other', 0) ?? 0;
+  const otherFixed = optNumber('other',0) ?? 0;
   const plan = $('catPlan')?.value || 'Classic';
   const rootCat = $('catRootFilter')?.value || '';
+  const catId = $('catPick')?.value || '';
+  const currentSite = $('site').value;
   const manualComm = number('commission');
   const ftiDisc = number('ftiDiscountPct') ?? 0;
+  const shipInput = number('shipping');
+  const shipCurrency = $('currency').value;
+  const manualShippingUsd = buyerPays ? 0 : amountToUsd(shipInput,shipCurrency,currentSite);
+  const weightInput = {
+    actualGrams:number('grams'),
+    dimensionsCm:['length','width','height'].map(number),
+    platformBillableGrams:number('bill')
+  };
   const results = [];
 
-  for (const s of sites) {
-    const rule = rules[s];
+  for (const site of sites) {
+    const rule = rules[site];
     const localRate = fxData?.rates?.[rule.currency] ?? fallbackFxData.rates[rule.currency];
-    const pkg = packageQuote(s);
-    const commInfo = MeliCalcEngine.resolveCategoryCommission({
-      mode, site: s, fulfillment: 'direct', plan, rootCategory: rootCat,
-      catId: '', customRate: manualComm, liveRate: null, ftiDiscountPct: ftiDisc
+    const card = weightRateCards[[mode,site,'dongguan-official-dropoff'].join('|')];
+    const handoff = card && $('weightRateUse').value !== 'manual' ? freightMatch(card,weightInput) : null;
+    const firstLegCny = handoff?.row ? Number(handoff.row[1]) : manualFirstLeg;
+    const costUsd = fx > 0 && buy != null ? (buy + inbound + firstLegCny) / fx : null;
+    const key=[mode,site,'direct',catId,plan].join('|');
+    const wildcard=[mode,site,'*',catId||rootCat,plan].join('|');
+    const customRate=Number.isFinite(catLibrary[key])?catLibrary[key]:Number.isFinite(catLibrary[wildcard])?catLibrary[wildcard]:null;
+    const liveRate=officialCatCache.get(key)?.rate ?? null;
+    const commInfo = fullManaged ? null : MeliCalcEngine.resolveCategoryCommission({
+      mode,site,fulfillment:'direct',plan,rootCategory:rootCat,catId,
+      customRate:customRate ?? (site===currentSite ? manualComm : null),
+      liveRate,ftiDiscountPct:ftiDisc
     });
-    const commPct = commInfo?.rate ?? defaultCommissionForMode(mode);
-    if (!buyerPays && pkg.error) {
-      results.push({ site: s, rule, localRate, commPct, error: pkg.error });
+    const commPct = fullManaged ? 0 : (commInfo?.rate ?? (site===currentSite && manualComm!=null ? manualComm : defaultCommissionForMode(mode)));
+    const firstLegError = card && $('weightRateUse').value !== 'manual' && handoff && !handoff.row ? handoff.note : null;
+    if (firstLegError) {
+      results.push({site,rule,localRate,commPct,firstLegCny,error:firstLegError});
       continue;
     }
-    let listingPrice = null, salePrice = null, shippingUsd = null, fixedFeeUsd = 0, netProfit = null, netMarginPct = null, beRoas = null;
-    if (isNet && netTarget > 0) {
-      const rev = MeliCalcEngine.reverseNetToListingPrice({
-        netProceeds: netTarget,
-        commissionPct: commPct,
-        discountPct,
-        localRate,
-        minUsd: rule.directMin ?? 0,
-        useOfficialFee: rule.fee != null && rule.threshold != null,
-        feeThresholdLocal: rule.threshold,
-        feeAmountLocal: rule.fee,
-        manualFixedUsd: 0,
-        usePairedFreight: !buyerPays,
-        freightGateLocal: buyerPays ? null : pkg.card.gate,
-        lowFreightUsd: buyerPays ? 0 : pkg.low,
-        highFreightUsd: buyerPays ? 0 : pkg.high,
-        flatFreightUsd: buyerPays ? 0 : pkg.high,
-        miscUsd: number('bridgeMisc') ?? 0
+    const shippingUsd = manualShippingUsd ?? 0;
+    let listingPrice=null,salePrice=null,fixedFeeUsd=0,netProfit=null,netMarginPct=null,beRoas=null;
+    if (fullManaged) {
+      if (netTarget > 0 && costUsd != null) {
+        listingPrice=netTarget;salePrice=netTarget;
+        const returnLoss=returnRatePct>0?((returnLossOverride??costUsd)*returnRatePct/100):0;
+        netProfit=netTarget-costUsd-otherFixed-returnLoss;
+        netMarginPct=netTarget>0?netProfit/netTarget*100:null;
+      }
+    } else if (isNet && netTarget > 0) {
+      const rev=MeliCalcEngine.reverseNetToListingPrice({
+        netProceeds:netTarget,commissionPct:commPct,discountPct,localRate,
+        minUsd:rule.directMin??0,useOfficialFee:rule.fee!=null&&rule.threshold!=null,
+        feeThresholdLocal:rule.threshold,feeAmountLocal:rule.fee,manualFixedUsd:0,
+        usePairedFreight:false,flatFreightUsd:shippingUsd,miscUsd:number('bridgeMisc')??0
       });
-      if (rev) {
-        listingPrice = rev.listingPrice;
-        salePrice = rev.salePrice;
-        shippingUsd = rev.shippingUsd;
-        fixedFeeUsd = rev.fixedFeeUsd;
-        if (costUsd != null) {
-          const retLoss = returnRatePct > 0 ? ((returnLossOverride ?? (costUsd + shippingUsd)) * returnRatePct / 100) : 0;
-          const unit = MeliCalcEngine.computeUnitEconomics({
-            salePrice, costUsd, commissionPct: commPct, fixedFeeUsd, shippingUsd,
-            storageUsd: 0, taxRatePct: 0, withholdingUsd: 0,
-            otherFixedUsd: otherFixed + (rev.miscUsd || 0), returnLossUsd: retLoss, nonAdVarPct: 0
+      if(rev){
+        listingPrice=rev.listingPrice;salePrice=rev.salePrice;fixedFeeUsd=rev.fixedFeeUsd;
+        if(costUsd!=null){
+          const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+rev.shippingUsd))*returnRatePct/100):0;
+          const unit=MeliCalcEngine.computeUnitEconomics({
+            salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,shippingUsd:rev.shippingUsd,
+            storageUsd:0,taxRatePct:0,withholdingUsd:0,
+            otherFixedUsd:otherFixed+(rev.miscUsd||0),returnLossUsd:returnLoss,nonAdVarPct:0
           });
-          netProfit = unit.preAdProfit;
-          netMarginPct = unit.preAdMargin * 100;
-          beRoas = unit.breakEvenRoas;
+          netProfit=unit.preAdProfit;netMarginPct=unit.preAdMargin*100;beRoas=unit.breakEvenRoas;
         }
       }
-    } else if (costUsd != null) {
-      const fixedUsd = rule.fee != null && localRate > 0 ? rule.fee / localRate : 0;
-      const lowCeil = rule.threshold != null && localRate > 0 ? Math.floor(rule.threshold / localRate * 100 + 1e-9) / 100 : null;
-      const feeStart = fixedFeeChangeCent(lowCeil, factor, 'sale');
-      const shipStart = buyerPays ? null : firstFreightCent(pkg.card.gate, localRate, 1);
-      const freightAt = lc => buyerPays ? 0 : (shipStart == null || lc == null ? pkg.high : (lc >= shipStart ? pkg.high : pkg.low));
-      const retained = 1 - commPct / 100;
-      const retLossEst = returnRatePct > 0 ? ((returnLossOverride ?? (costUsd + (buyerPays ? 0 : pkg.high))) * returnRatePct / 100) : 0;
-      const solved = solveFreightBands({
-        required: costUsd + otherFixed + retLossEst + (goalType === 'margin' ? 0 : goalVal),
-        retained: retained - (goalType === 'margin' ? goalVal / 100 : 0),
-        factor,
-        minimum: rule.directMin ?? 0,
-        feeStart,
-        shipStart,
-        fee: fixedUsd,
-        freightAt
+    } else if (costUsd != null && manualShippingUsd != null) {
+      const fixedUsd=rule.fee!=null&&localRate>0?rule.fee/localRate:0;
+      const lowCeil=rule.threshold!=null&&localRate>0?Math.floor(rule.threshold/localRate*100+1e-9)/100:null;
+      const feeStart=fixedFeeChangeCent(lowCeil,factor,'sale');
+      const returnLossEst=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
+      const solved=solveFreightBands({
+        required:costUsd+otherFixed+returnLossEst+(goalType==='margin'?0:goalVal),
+        retained:1-commPct/100-(goalType==='margin'?goalVal/100:0),
+        factor,minimum:rule.directMin??0,feeStart,shipStart:null,fee:fixedUsd,
+        freightAt:()=>shippingUsd
       });
-      if (solved != null) {
-        listingPrice = solved;
-        salePrice = cents(solved * factor);
-        const lc = Math.round(solved * 100);
-        shippingUsd = freightAt(lc);
-        fixedFeeUsd = feeStart != null && lc < feeStart ? fixedUsd : 0;
-        const retLoss = returnRatePct > 0 ? ((returnLossOverride ?? (costUsd + shippingUsd)) * returnRatePct / 100) : 0;
-        const unit = MeliCalcEngine.computeUnitEconomics({
-          salePrice, costUsd, commissionPct: commPct, fixedFeeUsd, shippingUsd,
-          storageUsd: 0, taxRatePct: 0, withholdingUsd: 0,
-          otherFixedUsd: otherFixed, returnLossUsd: retLoss, nonAdVarPct: 0
+      if(solved!=null){
+        listingPrice=solved;salePrice=cents(solved*factor);fixedFeeUsd=feeStart!=null&&Math.round(solved*100)<feeStart?fixedUsd:0;
+        const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
+        const unit=MeliCalcEngine.computeUnitEconomics({
+          salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,shippingUsd,
+          storageUsd:0,taxRatePct:0,withholdingUsd:0,otherFixedUsd,returnLossUsd:returnLoss,nonAdVarPct:0
         });
-        netProfit = unit.preAdProfit;
-        netMarginPct = unit.preAdMargin * 100;
-        beRoas = unit.breakEvenRoas;
+        netProfit=unit.preAdProfit;netMarginPct=unit.preAdMargin*100;beRoas=unit.breakEvenRoas;
       }
     }
     results.push({
-      site: s, rule, localRate, commPct, pkg, listingPrice, salePrice,
-      localPrice: listingPrice != null && localRate > 0 ? listingPrice * localRate : null,
-      shippingUsd, fixedFeeUsd, netProfit, netProfitCny: netProfit != null && fx > 0 ? netProfit * fx : null,
-      netMarginPct, beRoas, error: listingPrice == null ? (costUsd == null && !(isNet && netTarget > 0) ? '待填成本或净收益' : '无法求解') : null
+      site,rule,localRate,commPct,firstLegCny,firstLegSource:handoff?.row?'重量档自动匹配':'手动/默认输入',
+      handoffWeight:handoff?.weight??weightInput.actualGrams,listingPrice,salePrice,
+      localPrice:!fullManaged&&listingPrice!=null&&localRate>0?listingPrice*localRate:null,
+      shippingUsd:fullManaged?0:shippingUsd,fixedFeeUsd,netProfit,
+      netProfitCny:netProfit!=null&&fx>0?netProfit*fx:null,netMarginPct,beRoas,
+      error:listingPrice==null?(costUsd==null&&!(isNet&&netTarget>0)?'待填成本或净收益':'无法求解'):null
     });
   }
   return results;
@@ -3795,11 +3804,11 @@ function renderMultiSiteComparison() {
     const siteCell = document.createElement('td');
     siteCell.innerHTML = '<strong>' + r.rule.name + ' (' + r.site + ')</strong>' + (isBest ? '<span class="best-site-badge">★ 最优</span>' : '');
     const freightCell = document.createElement('td');
-    freightCell.textContent = (mode === 'semi' || mode === 'full') ? '买家/平台承担 ($0)' : (r.pkg && !r.pkg.error ? usd(r.pkg.low) + ' / ' + usd(r.pkg.high) : '—');
+    freightCell.textContent = '东莞送仓 ¥' + Number(r.firstLegCny||0).toFixed(2) + (r.shippingUsd>0 ? ' · 平台尾程 '+usd(r.shippingUsd) : '');
     const commCell = document.createElement('td');
     commCell.textContent = Number.isFinite(r.commPct) ? r.commPct.toFixed(1) + '%' : '—';
     const priceCell = document.createElement('td');
-    priceCell.textContent = r.error ? r.error : (usd(r.listingPrice) + ' · ' + asLocal(r.localPrice, r.rule.currency));
+    priceCell.textContent = r.error ? r.error : (mode==='full' ? usd(r.listingPrice)+' · global_net_proceeds' : usd(r.listingPrice) + ' · ' + asLocal(r.localPrice, r.rule.currency));
     const profitCell = document.createElement('td');
     if (r.netProfit != null) {
       profitCell.className = r.netProfit >= 0 ? 'batch-pos' : 'batch-neg';
