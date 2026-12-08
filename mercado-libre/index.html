@@ -1817,7 +1817,7 @@ let lastAutoCommission = '';
 function defaultCommissionForMode(m = mode, plan = $('catPlan')?.value || 'Classic', site = $('site')?.value || 'MX') {
   if (m === 'full') return 0;
   const isPremium = plan === 'Premium';
-  if (site === 'BR' && m === 'standard') return isPremium ? 16.5 : 12.5;
+  if (site === 'BR' && (m === 'standard' || m === 'fti')) return isPremium ? 16.5 : 12.5;
   let base = m === 'fti'
     ? globalPreferences.ftiCommission
     : m === 'semi'
@@ -3302,7 +3302,7 @@ function update() {
   const publishedMin = standard ? (logistics === 'direct' ? rule.directMin :
     logistics === 'warehouse' ? rule.warehouseMin : undefined) : undefined;
   const storage = 0;
-  const publicSchedule = standard && (logistics === 'direct' || (logistics === 'warehouse' && rule.warehouseMin));
+  const publicSchedule = (standard || fti) && (logistics === 'direct' || (logistics === 'warehouse' && rule.warehouseMin));
   const useTiers = !full && publicSchedule && $('fixedMode').value === 'official';
   const marginMode = $('goalType').value === 'margin';
   const isNetAutoMode = !fullyManaged && full && ($('netTargetMode')?.value || 'auto') === 'auto';
@@ -3328,7 +3328,7 @@ function update() {
   hide('fixedModeField',!publicSchedule || rule.fee == null);
   hide('fulfillmentField',!crossBorder);
   text('commissionLabel',fti ? 'FTI 实际扣点 %（含减免）' : '类目扣点 %');
-  text('priceLabel',full ? (fullyManaged ? '当前/目标供货净收益 global_net_proceeds · USD' : (isNetAutoMode ? '手动固定净结算额 · USD（当前自动联动，手填即锁定）' : '已锁定卖家净结算额 · USD')) : '当前前台标价 · USD');
+  text('priceLabel',full ? (fullyManaged ? '当前/目标供货净收益 global_net_proceeds · USD' : (isNetAutoMode ? '手动固定净结算额 · USD（选填）' : '已锁定卖家净结算额 · USD')) : '当前前台标价 · USD');
   $('price').placeholder = fullyManaged
     ? ($('published').value === 'live' ? '输入已刊登商品当前 global_net_proceeds（USD）' : '输入计划设置的 global_net_proceeds（USD）')
     : isNetAutoMode
@@ -3867,7 +3867,7 @@ function update() {
     publishedNetIncrease ?
       (listPrice == null ? '请输入已刊登的净收益额以比较。' :
         '目标净收益高于已刊登金额。按全托管官网规则，发布后只能下调。') :
-    full ? '利润率按卖家净结算额计算。' :
+    isNetReverseMode ? ('利润率按前台折后成交价计算' + (useAutoNetMode && $(marginMode ? 'goalMargin' : 'goal')?.value.trim() === '' ? '（当前未填目标利润，暂按 0% 保本试算）' : '') + (effectiveAdRatePct > 0 ? ' · 已计入广告费率 ' + effectiveAdRatePct.toFixed(1) + '% 倒推售价' : '') + '。') : full ? '利润率按卖家净结算额计算。' :
     (listPrice != null && listPrice < minimum ? '当前标价低于适用最低价 ' + usd(minimum) + '。' :
       publishedMin ? '公开最低刊登价 ' + usd(publishedMin) + '。' : '') +
     '请用建议售价重新核对官方运费，跨档时更新后再算。');
@@ -3953,7 +3953,7 @@ function update() {
       // engine exactly once; never subtract shipping again from net proceeds.
       const netProfitEst = netProfitUnit?.preAdProfit ?? null;
       const netMarginOnListing = netProfitEst != null && netReverse.salePrice > 0 ? (netProfitEst / netReverse.salePrice * 100).toFixed(1) + '%' : '—';
-      text('targetGuide', (revDiscUsd > 0.005 ? '活动前标价 ' + usd(netReverse.listingPrice) + ' · 卖家承担活动优惠 ' + usd(revDiscUsd) + '（' + revDiscPct + '%）· 折后成交价 ' + usd(netReverse.salePrice) + ' · ' : '') + (revDiscUsd > 0.005 ? '实收净结算 ' + usd(netReverse.achievedNet) : '平台到账额 ' + usd(netReverse.netProceeds)) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 平台尾程物流费 ' + usd(netReverse.shippingUsd) + freightSourceNote + (netReverse.taxUsd > 0.005 ? ' · 税费 ' + usd(netReverse.taxUsd) : '') + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
+      text('targetGuide', (revDiscUsd > 0.005 ? '活动前标价 ' + usd(netReverse.listingPrice) + ' · 卖家承担活动优惠 ' + usd(revDiscUsd) + '（' + revDiscPct + '%）· 折后成交价 ' + usd(netReverse.salePrice) + ' · ' : '') + (revDiscUsd > 0.005 ? '实收净结算 ' + usd(netReverse.achievedNet) : '平台到账额 ' + usd(netReverse.netProceeds)) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 平台尾程物流费 ' + usd(netReverse.shippingUsd) + freightSourceNote + (netReverse.taxUsd > 0.005 ? ' · 税费 ' + usd(netReverse.taxUsd) : '') + (netReverse.adCostUsd > 0.005 ? ' · 预留广告费 ' + usd(netReverse.adCostUsd) : '') + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
       if (netProfitEst != null) {
         text('profit', usd(netProfitEst));
         $('profit').classList.toggle('negative', netProfitEst < 0);
@@ -4264,8 +4264,9 @@ function updateRoasPanel(ctx) {
   const postMarginPct = postUnit != null && unit.salePrice > 0 ? (postUnit / unit.salePrice) * 100 : null;
   text('outPostAdUnit', postUnit != null ? usd(postUnit) : usd(unit.preAdProfit));
   text('outPostAdMarginSub', postMarginPct != null ? (useStaticGlobalAd ? '按全局静态广告费率估算 · 净利率 ' : '综合净利率 ') + postMarginPct.toFixed(1) + '%' : '广告前毛利率 ' + (unit.preAdMargin * 100).toFixed(1) + '%');
-  text('heroAdProfit', postUnit != null ? usd(postUnit) : '—');
-  $('heroAdProfit').classList.toggle('negative', postUnit != null && postUnit < 0);
+  const hasActiveAdInput = (number('adSpend') != null && number('adSpend') > 0) || useStaticGlobalAd;
+  text('heroAdProfit', hasActiveAdInput && postUnit != null ? usd(postUnit) : '未填广告预算');
+  $('heroAdProfit').classList.toggle('negative', hasActiveAdInput && postUnit != null && postUnit < 0);
   text('adUnitOut', effectiveAdPerUnit != null ? usd(effectiveAdPerUnit) + (useStaticGlobalAd ? '（全局估算）' : '') : '—');
   text('postAdProfitOut', postUnit != null ? usd(postUnit) : usd(unit.preAdProfit));
   if (ctx.fx && postUnit != null) text('profitCny', '¥' + (postUnit * ctx.fx).toFixed(2));
