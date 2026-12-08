@@ -2656,8 +2656,14 @@ function update() {
   const isNetReverseMode = !fullyManaged && full;
   // The Net Proceeds control may be rendered as #price in the main calculator or #bridgeNet in the bridge workflow.
   // Read both values so a visible target is never ignored because the companion field is blank.
-  const priceInputVal = number('price');
-  const bridgeNetInputVal = number('bridgeNet');
+  const readPositiveTarget = id => {
+    const field = $(id);
+    if (!field) return null;
+    const parsed = Number.parseFloat(String(field.value ?? '').trim());
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  };
+  const priceInputVal = readPositiveTarget('price');
+  const bridgeNetInputVal = readPositiveTarget('bridgeNet');
   const activeNetTarget = isNetReverseMode
     ? ((mode === 'standard' && logistics === 'direct')
       ? ((priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null))
@@ -3360,9 +3366,13 @@ $('btnFetchOfficialCat').addEventListener('click', () => {
 // Keep the two Net Proceeds controls synchronized in either direction.
 $('price').addEventListener('input', () => {
   if ($('pricingBasis').value === 'net' && $('bridgeNet')) $('bridgeNet').value = $('price').value;
+  update();
+  remember();
 });
 $('bridgeNet').addEventListener('input', () => {
   if ($('pricingBasis').value === 'net' && $('price')) $('price').value = $('bridgeNet').value;
+  update();
+  remember();
 });
 
 
