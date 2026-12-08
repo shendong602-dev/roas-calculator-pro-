@@ -387,3 +387,22 @@ test('saved exact store commission takes precedence over official and category r
   assert.equal(live.rate, 17.5);
   assert.equal(live.source, 'live');
 });
+
+
+test('buyer shipping saved cards are validated and malformed browser storage cannot break startup', () => {
+  const block = html.match(/function normalizeBuyerShippingCards\(saved\) \{([\\s\\S]*?)\\n\}/);
+  assert.ok(block, 'buyer shipping card normalizer must exist');
+  const rules = Object.fromEntries(['MX','BR','CL','CO','AR'].map(site => [site,{name:site,currency:'USD'}]));
+  const sandbox = {rules,Object};
+  vm.runInNewContext(`this.normalize = function(saved) { ${block[1]}\\n}`, sandbox);
+  const good = {MX:{name:'MX table',currency:'MXN',rule:'dim',divisor:5000,boundary:'inclusive',rows:[[500,30],[1000,45]]}};
+  const result = sandbox.normalize(good);
+  assert.equal(result.MX.rows.length,2);
+  assert.equal(result.MX.currency,'MXN');
+  assert.deepEqual(Object.keys(sandbox.normalize({MX:{rows:'broken'},US:good.MX})),[]);
+  assert.deepEqual(Object.keys(sandbox.normalize({MX:{name:'bad',currency:'MXN',rule:'dim',divisor:0,boundary:'inclusive',rows:[[500,30]]}})),[]);
+});
+
+test('empty buyer shipping rate tables return a clear validation error', () => {
+  assert.match(html, /if\(!source\)throw new Error\('请至少填写一档重量和对应运费。'\)/);
+});
