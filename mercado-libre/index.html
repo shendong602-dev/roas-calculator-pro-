@@ -436,7 +436,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <a href="#ads">ROAS / 利润模拟</a><a href="#categoryCard">选品类查佣金</a><a href="#packageQuoteCard">填重量算运费</a><a href="#netBridge">净收益倒推</a><a href="#multiSiteCard">五站比价 & 批量测品</a><a href="#formulaGuide">公式与规则</a>
 <a href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">打开美客多官方收益计算器</a>
 </div>
-<div class="tabs" role="group" aria-label="店铺模式"><button type="button" data-mode="standard" aria-pressed="true">普通跨境店</button><button type="button" data-mode="fti" aria-pressed="false">FTI 跨境VIP店</button><button type="button" data-mode="semi" aria-pressed="false">半托管</button><button type="button" data-mode="full" aria-pressed="false">全托管</button></div>
+<div class="tabs" role="group" aria-label="店铺模式"><button type="button" data-mode="standard" aria-pressed="true">跨境自运营</button><button type="button" data-mode="fti" aria-pressed="false">工贸一体（FTI）</button><button type="button" data-mode="semi" aria-pressed="false">半托管</button><button type="button" data-mode="full" aria-pressed="false">全托管</button></div>
 <div class="site-banner" id="siteRuleBanner" aria-live="polite"></div>
 <div class="global-active-bar" id="globalActiveBar" hidden>
   <span id="globalActiveText">全局自动计算参数已就绪：填入成本与重量即可自动出价。</span>
@@ -589,7 +589,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div class="predict-pills" id="predictResults" hidden></div>
 <div class="fti-bar" id="ftiBar" hidden>
   <label>FTI 协议佣金减免 %<input id="ftiDiscountPct" type="number" min="0" max="50" step="any" value="0" placeholder="如 2 表示直降 2%"></label>
-  <p class="small" style="margin:0">FTI 跨境 VIP 店可在对应品类基准扣点上自动扣减协议减免点数，减免后最低为 0%。</p>
+  <p class="small" style="margin:0">工贸一体（FTI）可在对应品类基准扣点上自动扣减协议减免点数，减免后最低为 0%。</p>
 </div>
 <p id="catStatus" class="small helper" aria-live="polite"></p>
 <details class="price-reference"><summary>保存此品类的后台扣点</summary><div class="grid"><label>当前店铺实际佣金 %<input id="catOverride" type="number" min="0" max="99.99" step="any" placeholder="后台核实后填写"></label><div class="inline" style="align-items:end"><button id="catSave" type="button">记住扣点</button><button id="catForget" type="button">移除已存扣点</button></div></div><p class="small">按店铺模式、站点、履约、细类和刊登类型保存；下次选择该品类自动套用。</p></details><details class="price-reference"><summary>批量导入店铺类目扣点</summary><p class="small">从你的后台费率表复制多行。每行填写 CBT 细类编号、Classic 或 Premium、百分比。保存至当前店铺模式、站点及履约方式。</p>
@@ -965,8 +965,8 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <div class="head"><h2>自动计算默认值（设置后填成本与重量即可直接出数）</h2></div>
     <div class="grid prefs-grid">
       <label>初始目标利润率 %<input id="prefMargin" type="number" min="0" max="99.99" step="any" value="15" required><span class="small">作为利润率模式的默认值，可按商品调整。</span></label>
-      <label>普通跨境默认佣金 %<input id="prefDefaultCommission" type="number" min="0" max="99.99" step="any" value="16" required><span class="small">普通跨境店未选品类时自动带入（巴西公开 12.5%/16.5%）。</span></label>
-      <label>FTI VIP 默认佣金 %<input id="prefFtiCommission" type="number" min="0" max="99.99" step="any" value="13" required><span class="small">FTI 跨境VIP店折后默认扣点（全托管自动锁定 0%）。</span></label>
+      <label>跨境自运营默认佣金 %<input id="prefDefaultCommission" type="number" min="0" max="99.99" step="any" value="16" required><span class="small">跨境自运营未选品类时自动带入（巴西公开 12.5%/16.5%）。</span></label>
+      <label>工贸一体（FTI）默认佣金 %<input id="prefFtiCommission" type="number" min="0" max="99.99" step="any" value="13" required><span class="small">工贸一体（FTI）折后默认扣点（全托管自动锁定 0%）。</span></label>
       <label>半托管默认佣金 %<input id="prefSemiCommission" type="number" min="0" max="99.99" step="any" value="12" required><span class="small">半托管按成交价口径默认扣点（净结算模式自动按净额算）。</span></label>
       <label>本土店默认佣金 %<input id="prefLocalCommission" type="number" min="0" max="99.99" step="any" value="14" required><span class="small">本土店未选品类时默认参考扣点。</span></label>
       <label>默认贴标与入仓 · 人民币<input id="prefDefaultInbound" type="number" min="0" step="any" value="0" required><span class="small">新建或清空测算时自动带入的单件国内打包贴标费。</span></label>
@@ -1499,7 +1499,7 @@ const MeliCalcEngine = (function () {
   }
 
   function parseCommissionBulk(rawText, defaultMode, defaultSite, defaultFulfillment) {
-    const modeMap = { '普通': 'standard', '普通跨境': 'standard', '普通跨境店': 'standard', 'standard': 'standard', 'fti': 'fti', 'vip': 'fti', '半托管': 'semi', 'semi': 'semi', '全托管': 'full', 'full': 'full' };
+    const modeMap = { '普通': 'standard', '普通跨境': 'standard', '普通跨境店': 'standard', '跨境自运营': 'standard', '自运营': 'standard', '工贸一体': 'fti', '工贸一体（fti）': 'fti', 'standard': 'standard', 'fti': 'fti', 'vip': 'fti', '半托管': 'semi', 'semi': 'semi', '全托管': 'full', 'full': 'full' };
     const siteSet = new Set(['MX', 'BR', 'CL', 'CO', 'AR']);
     const lines = String(rawText || '').trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const results = [];
