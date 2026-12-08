@@ -450,7 +450,7 @@ near(apiBasis.shippingFeeUsd, 8, 1e-8, 'Prefer seller-side Net Proceeds shipping
 
 const apiFallbackOnly = { ...apiItem, shipping_cost_net_proceeds: null };
 const fallbackBasis = apiBasisContext.meliApiPricingBasis(apiFallbackOnly, 'BR', 5, 'MLB1234567890');
-assert.equal(fallbackBasis.canUseActual, true, 'Shipping-options fallback may be displayed in actual-fee review');
+assert.equal(fallbackBasis.canUseActual, false, 'Shipping-options fallback must not be used as seller-side actual profit cost');
 assert.equal(fallbackBasis.canAnchor, false, 'Shipping-options fallback must not masquerade as Net Proceeds shipping_cost');
 near(fallbackBasis.shippingFeeUsd, 8.5, 1e-8, 'Fallback shipping options cost');
 const wrongItemBasis = apiBasisContext.meliApiPricingBasis(apiItem, 'BR', 5, 'MLB9999999999');
@@ -495,7 +495,7 @@ assert.ok(html.includes('id="officialFeeShippingLabel"'), 'Freight provenance mu
 console.log('ALL 21 TEST SUITES PASSED (MX/BR/CL/CO/AR country tables and official volumetric weight).');
 
 
-// Test 22: Expected return loss must reduce pre-ad, post-ad, and reverse-target profit.
+// Test 22: Expected return loss must reduce pre-ad and post-ad profit.
 assert.ok(html.includes('id="returnRatePct"'), 'Calculator must expose a return-rate input');
 assert.ok(html.includes('id="returnLossPerReturn"'), 'Calculator must expose an optional per-return unrecoverable loss override');
 assert.ok(html.includes('id="returnLossOut"'), 'Calculator must show expected return loss in the fee breakdown');
