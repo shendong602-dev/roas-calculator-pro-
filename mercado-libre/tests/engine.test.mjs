@@ -335,3 +335,24 @@ test('page script boots cleanly without TDZ/null errors and initializes activati
   assert.equal(elemMap.get('gateTrialBtn').disabled, false, 'Trial button must enable once remaining trials are returned');
   assert.equal(elemMap.get('gateRedeemBtn').disabled, false, 'Activation redeem button must remain enabled');
 });
+
+
+test('batch and five-site forward pricing include seller tax, withholding and variable cost rates', () => {
+  const multi = html.match(/function computeMultiSiteComparison\\(\\) \\{([\\s\\S]*?)\\n\\}\\n\\nfunction renderMultiSiteComparison/);
+  const batch = html.match(/function runBatchSkuPricing\\(\\) \\{([\\s\\S]*?)\\n\\}\\n\\nfunction exportBatchCsv/);
+  assert.ok(multi && batch);
+  for (const [name, source] of [['multi-site', multi[1]], ['batch', batch[1]]]) {
+    assert.match(source, /required:[^\\n]*withholdingUsd/);
+    assert.match(source, /retained:1-commPct\\/100-taxRatePct\\/100-nonAdVarPct\\/100/);
+    assert.match(source, /taxRatePct,withholdingUsd/);
+    assert.match(source, /nonAdVarPct/);
+  }
+});
+
+test('net-proceeds multi-site and batch profit include seller-side tax and variable costs not already in platform settlement', () => {
+  const multi = html.match(/function computeMultiSiteComparison\\(\\) \\{([\\s\\S]*?)\\n\\}\\n\\nfunction renderMultiSiteComparison/);
+  const batch = html.match(/function runBatchSkuPricing\\(\\) \\{([\\s\\S]*?)\\n\\}\\n\\nfunction exportBatchCsv/);
+  assert.ok(multi && batch);
+  assert.match(multi[1], /otherFixedUsd:otherFixed\\+\\(rev\\.miscUsd\\|\\|0\\),returnLossUsd:returnLoss,nonAdVarPct/);
+  assert.match(batch[1], /otherFixedUsd:otherFixed\\+miscUsd,returnLossUsd:returnLoss,nonAdVarPct/);
+});
