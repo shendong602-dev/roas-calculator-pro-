@@ -2710,29 +2710,49 @@ function update() {
   const pkgInfoForNet = packageQuote(site);
   const useOfficialFreightNet = mode === 'standard' && logistics === 'direct' && !pkgInfoForNet.error;
   const requiresOfficialDtcFreight = mode === 'standard' && logistics === 'direct';
-  const netReverse = activeNetTarget > 0 && rawCommission != null &&
-    (!requiresOfficialDtcFreight || useOfficialFreightNet) ? MeliCalcEngine.reverseNetToListingPrice({
-    netProceeds: activeNetTarget,
-    commissionPct: rawCommission,
-    discountPct: number('discount') ?? 0,
-    localRate: local,
-    minUsd: publishedMin ?? 0,
-    useOfficialFee: rawUseTiers && rule.fee != null && rule.threshold != null,
-    feeThresholdLocal: rule.threshold,
-    feeAmountLocal: rule.fee,
-    manualFixedUsd: number('fixed') ?? 0,
-    usePairedFreight: useOfficialFreightNet || (paired && lowFreight != null && highFreight != null),
-    freightGateLocal: useOfficialFreightNet ? pkgInfoForNet.card.gate : gate,
-    lowFreightUsd: useOfficialFreightNet ? pkgInfoForNet.low : lowFreight,
-    highFreightUsd: useOfficialFreightNet ? pkgInfoForNet.high : highFreight,
-    flatFreightUsd: flatFreight ?? (useOfficialFreightNet ? pkgInfoForNet.high : 0),
-    miscUsd: number('bridgeMisc') ?? 0
-  }) : null;
+  const apiPricing = meliApiPricingBasis(
+    meliApiSnapshot,site,local,$('meliItemId')?.value.trim().toUpperCase()
+  );
+  const useApiReverse = mode==='standard'&&logistics==='direct'&&$('pricingBasis').value==='net'&&
+    Boolean($('useMeliApiReverse')?.checked&&apiPricing?.canAnchor);
+  const reverseCommissionPct = useApiReverse ? apiPricing.effectiveCommissionPct : rawCommission;
+  const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&
+    (!requiresOfficialDtcFreight||useOfficialFreightNet) ? MeliCalcEngine.reverseNetToListingPrice({
+      netProceeds:activeNetTarget,
+      commissionPct:rawCommission,
+      discountPct:number('discount')??0,
+      localRate:local,
+      minUsd:publishedMin??0,
+      useOfficialFee:rawUseTiers&&rule.fee!=null&&rule.threshold!=null,
+      feeThresholdLocal:rule.threshold,
+      feeAmountLocal:rule.fee,
+      manualFixedUsd:number('fixed')??0,
+      usePairedFreight:useOfficialFreightNet||(paired&&lowFreight!=null&&highFreight!=null),
+      freightGateLocal:useOfficialFreightNet?pkgInfoForNet.card.gate:gate,
+      lowFreightUsd:useOfficialFreightNet?pkgInfoForNet.low:lowFreight,
+      highFreightUsd:useOfficialFreightNet?pkgInfoForNet.high:highFreight,
+      flatFreightUsd:flatFreight??(useOfficialFreightNet?pkgInfoForNet.high:0),
+      miscUsd:number('bridgeMisc')??0
+    }):null;
+  const netReverseApi = activeNetTarget>0&&useApiReverse ? MeliCalcEngine.reverseNetToListingPrice({
+    netProceeds:activeNetTarget,
+    commissionPct:apiPricing.effectiveCommissionPct,
+    discountPct:number('discount')??0,
+    localRate:local,
+    minUsd:publishedMin??0,
+    useOfficialFee:false,
+    manualFixedUsd:0,
+    usePairedFreight:false,
+    flatFreightUsd:apiPricing.shippingNetUsd,
+    miscUsd:(number('bridgeMisc')??0)+(apiPricing.otherFeeUsd??0)
+  }):null;
+  const netReverse = useApiReverse ? netReverseApi : netReverseEstimate;
 
   renderOfficialFeePanel({
-    site, rule, info: pkgInfoForNet, netReverse,
-    commissionPct: rawCommission, category: selectedCategory,
-    publicCommission, useOfficialFreight: useOfficialFreightNet, local
+    site,rule,info:pkgInfoForNet,netReverse,netReverseEstimate,
+    commissionPct:reverseCommissionPct,category:selectedCategory,
+    publicCommission,useOfficialFreight:useOfficialFreightNet&&!useApiReverse,
+    local,apiPricing,useApiReverse
   });
 
   if (netReverse) {
@@ -2752,7 +2772,7 @@ function update() {
       hide('targetGuide', false);
       const netProfitEst = cost != null && extra != null ? (netReverse.netProceeds * (1 - (variable ?? 0) / 100 - taxRate / 100) - cost - extra - (shipping ?? 0)) : null;
       const netMarginOnListing = netProfitEst != null && netReverse.salePrice > 0 ? (netProfitEst / netReverse.salePrice * 100).toFixed(1) + '%' : '—';
-      text('targetGuide', '卖家净收益 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : ''));
+      text('targetGuide', (useApiReverse?'按已刊登商品 API 实际费用校准 · ':'')+'卖家净收益 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
       if (netProfitEst != null) {
         text('profit', usd(netProfitEst));
         $('profit').classList.toggle('negative', netProfitEst < 0);
@@ -2813,28 +2833,27 @@ function update() {
     $('saveQuote').disabled = true;
   }
 
-  const apiItemMatches=Boolean(meliApiSnapshot?.item?.id===$('meliItemId')?.value.trim()&&meliApiSnapshot.item.site_id===rule.siteId);
-  const apiPriceUsd=apiItemMatches?meliApiAmountToUsd(meliApiSnapshot.item.price,meliApiSnapshot.item.currency_id,site,local):null;
-  const apiSaleFeeUsd=apiItemMatches?meliApiAmountToUsd(meliApiSnapshot.sale_fee,meliApiSnapshot.net_currency,site,local):null;
-  const apiShippingUsd=apiItemMatches?meliApiAmountToUsd(meliApiSnapshot.shipping_fee,meliApiSnapshot.shipping_currency,site,local):null;
-  const apiOtherFeeUsd=apiItemMatches?meliApiAmountToUsd(meliApiSnapshot.other_fee_total||0,meliApiSnapshot.net_currency,site,local):null;
-  const useActualApi=Boolean($('useMeliApiActual')?.checked&&apiItemMatches&&apiPriceUsd>0&&apiSaleFeeUsd!=null&&apiShippingUsd!=null&&apiOtherFeeUsd!=null);
+  const useActualApi=Boolean($('useMeliApiActual')?.checked&&apiPricing?.canUseActual);
   updateRoasPanel({
-    site, rule, fx, local, full, useActualApi,
-    salePrice: useActualApi ? apiPriceUsd : ((isNetReverseMode && netReverse) ? netReverse.salePrice : (isNetReverseMode && mode === 'standard' && logistics === 'direct' ? null : (sales ?? targetSales))),
-    usingTargetPrice: useActualApi || ((isNetReverseMode && netReverse) ? true : (sales == null && targetSales != null)),
-    costUsd: cost,
-    commissionPct: useActualApi ? apiSaleFeeUsd / apiPriceUsd * 100 : ((isNetReverseMode && netReverse) ? rawCommission : (full ? 0 : (commission ?? 0))),
-    fixedFeeUsd: useActualApi ? apiOtherFeeUsd : ((isNetReverseMode && netReverse) ? netReverse.fixedFeeUsd : (full ? 0 : (actualFixed ?? (target != null ? feeAtPrice(target, targetSales) : 0) ?? 0))),
-    shippingUsd: useActualApi ? apiShippingUsd : ((isNetReverseMode && netReverse) ? netReverse.shippingUsd : (shipping ?? (target != null ? freightAt(Math.round(target * 100)) : null))),
-    storageUsd: useActualApi ? 0 : (storage ?? 0),
-    taxRatePct: useActualApi ? 0 : taxRate,
-    withholdingUsd: useActualApi ? 0 : (withholding ?? 0),
-    otherFixedUsd: other ?? 0,
-    nonAdVarPct: useActualApi ? 0 : (variableNonAd ?? 0),
-    goalType: $('goalType').value,
-    goalValue: goal,
-    baseProfit: profit
+    site,rule,fx,local,full,useActualApi,
+    salePrice:useActualApi?apiPricing.priceUsd:((isNetReverseMode&&netReverse)?netReverse.salePrice:
+      (isNetReverseMode&&mode==='standard'&&logistics==='direct'?null:(sales??targetSales))),
+    usingTargetPrice:useActualApi||((isNetReverseMode&&netReverse)?true:(sales==null&&targetSales!=null)),
+    costUsd:cost,
+    commissionPct:useActualApi?apiPricing.effectiveCommissionPct:
+      ((isNetReverseMode&&netReverse)?reverseCommissionPct:(full?0:(commission??0))),
+    fixedFeeUsd:useActualApi?apiPricing.otherFeeUsd:
+      ((isNetReverseMode&&netReverse)?netReverse.fixedFeeUsd:(full?0:(actualFixed??(target!=null?feeAtPrice(target,targetSales):0)??0))),
+    shippingUsd:useActualApi?apiPricing.shippingFeeUsd:
+      ((isNetReverseMode&&netReverse)?netReverse.shippingUsd:(shipping??(target!=null?freightAt(Math.round(target*100)):null))),
+    storageUsd:useActualApi?0:(storage??0),
+    taxRatePct:useActualApi?0:taxRate,
+    withholdingUsd:useActualApi?0:(withholding??0),
+    otherFixedUsd:other??0,
+    nonAdVarPct:useActualApi?0:(variableNonAd??0),
+    goalType:$('goalType').value,
+    goalValue:goal,
+    baseProfit:profit
   });
 }
 
