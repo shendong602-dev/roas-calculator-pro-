@@ -764,7 +764,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <h2>五站同步比价（MX / BR / CL / CO / AR）</h2>
     <button type="button" id="multiSiteRefreshBtn">刷新五站测算</button>
   </div>
-  <p class="small" id="multiSiteHint">自动读取当前单品的采购成本、包装实重/尺寸、活动折扣、退货率与利润目标，按五国菜鸟公开费表与实时汇率并行核算。</p>
+  <p class="small" id="multiSiteHint">自动读取当前单品的采购成本、包装实重/尺寸、活动折扣、退货率与利润目标，按五站点佣金及各模式已配置的东莞交货点重量档并行核算。</p>
   <div class="multi-site-wrap">
     <table class="multi-site-table">
       <thead>
@@ -3726,6 +3726,10 @@ function computeMultiSiteComparison() {
       results.push({site,rule,localRate,commPct,firstLegCny,error:firstLegError});
       continue;
     }
+    if(!buyerPays && manualShippingUsd==null){
+      results.push({site,rule,localRate,commPct,firstLegCny,error:'卖家承担尾程时，请填写平台实际尾程运费。'});
+      continue;
+    }
     const shippingUsd = manualShippingUsd ?? 0;
     let listingPrice=null,salePrice=null,fixedFeeUsd=0,netProfit=null,netMarginPct=null,beRoas=null;
     if (fullManaged) {
@@ -3805,7 +3809,7 @@ function renderMultiSiteComparison() {
     const siteCell = document.createElement('td');
     siteCell.innerHTML = '<strong>' + r.rule.name + ' (' + r.site + ')</strong>' + (isBest ? '<span class="best-site-badge">★ 最优</span>' : '');
     const freightCell = document.createElement('td');
-    freightCell.textContent = '东莞送仓 ¥' + Number(r.firstLegCny||0).toFixed(2) + (r.shippingUsd>0 ? ' · 平台尾程 '+usd(r.shippingUsd) : '');
+    freightCell.textContent = (r.firstLegSource==='重量档自动匹配'?'送仓自动 ':'送仓手填 ') + '¥' + Number(r.firstLegCny||0).toFixed(2) + (r.shippingUsd>0 ? ' · 平台尾程 '+usd(r.shippingUsd) : '');
     const commCell = document.createElement('td');
     commCell.textContent = Number.isFinite(r.commPct) ? r.commPct.toFixed(1) + '%' : '—';
     const priceCell = document.createElement('td');
@@ -3856,7 +3860,7 @@ function runBatchSkuPricing() {
   const fx=number('fx')??fxData?.rates?.CNY??fallbackFxData.rates.CNY;
   const localRate=fxData?.rates?.[rule.currency]??fallbackFxData.rates[rule.currency];
   const fullManaged=mode==='full';
-  const batchBuyerPays=$('batchPayer')?.value==='buyer_platform';
+  const batchBuyerPays=fullManaged||$('batchPayer')?.value==='buyer_platform';
   const plan=$('batchPlan')?.value||'Classic';
   const rootCat=$('catRootFilter')?.value||'';
   const catId=$('catPick')?.value||'';
