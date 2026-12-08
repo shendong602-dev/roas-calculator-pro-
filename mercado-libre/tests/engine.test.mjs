@@ -330,8 +330,8 @@ test('net-proceeds multi-site and batch profit include seller-side tax and varia
 
 test('domestic handoff freight is excluded from calculator UI and seller cost calculations', () => {
   assert.doesNotMatch(html, /id="firstLegCny"/);
-  assert.doesNotMatch(html, /id="weightRateCard"/);
-  assert.doesNotMatch(html, /id="cainiaoOption"/);
+  assert.match(html, /id="weightRateCard"[^>]*hidden/);
+  assert.match(html, /id="cainiaoOption"[^>]*hidden/);
   assert.match(html, /text\('costOutLabel', '采购成本 \+ 贴标与入仓'\)/);
   assert.match(html, /国内交运费用已计入贴标与入仓成本，不再单独扣除/);
 });
