@@ -1745,7 +1745,7 @@ const optNumber = (id, fallback = 0) => {
 let mode = 'standard';
 const fxCacheKey = 'meli-calculator-reference-rates-v1';
 const autoRate = {fx:'',local:''};
-const fallbackFxData = {"result": "success", "base_code": "USD", "time_last_update_unix": 1796342552, "time_next_update_unix": 1796428952, "rates": {"CNY": 6.6735, "MXN": 19.6817, "BRL": 5.6164, "CLP": 1021.5159, "COP": 3469.7725, "ARS": 1617.5855, "UYU": 40.8629}, "_fallback": true};
+const fallbackFxData = {"result": "success", "base_code": "USD", "time_last_update_unix": 1796342552, "time_next_update_unix": 1796428952, "rates": {"CNY": 6.6735, "MXN": 19.6817, "BRL": 5.6164, "CLP": 1021.5159, "COP": 3469.7725, "ARS": 1617.5855}, "_fallback": true};
 let fxData = fallbackFxData;
 let fxRequest;
 let fxKey = '';
@@ -1861,7 +1861,7 @@ async function refreshRates(force = false, reconnect = false) {
             fxData = {
               result: 'success', base_code: 'USD',
               time_last_update_unix: nowSec, time_next_update_unix: nowSec + 43200,
-              rates: { CNY: u.cny, MXN: u.mxn, BRL: u.brl, CLP: u.clp, COP: u.cop, ARS: u.ars, UYU: u.uyu }
+              rates: { CNY: u.cny, MXN: u.mxn, BRL: u.brl, CLP: u.clp, COP: u.cop, ARS: u.ars }
             };
             rateSource = 'public';
             try { localStorage.setItem(fxCacheKey, JSON.stringify(fxData)); } catch {}
