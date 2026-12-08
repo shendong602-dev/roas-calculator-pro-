@@ -502,7 +502,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>高 · cm<input id="height" type="number" min=".01" step="any"></label>
 </div>
 <div class="grid" style="margin-top:13px">
-<label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">跨境直邮 CBT 官方公式 · ÷5000</option><option value="cainiao6000">墨西哥/阿根廷海外仓 & 菜鸟航空 · ÷6000</option><option value="cl4000">智利海外仓 / 本土官方公式 · ÷4000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数</option></select></label>
+<label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">美客多中国自发货官方公式 · ÷5000</option><option value="cainiao6000">墨西哥/阿根廷海外仓 & 菜鸟航空 · ÷6000</option><option value="cl4000">智利海外仓 / 本土官方公式 · ÷4000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数</option></select></label>
 <label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
 <label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
 
@@ -3112,7 +3112,7 @@ function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
   text('weightResult', '当前计费重 ' + Number(info.weight.toFixed(1)) + ' g（' + info.weightBasis + '）' +
     (info.actualGrams > 0 ? ' · 实重 ' + Number(info.actualGrams.toFixed(1)) + ' g' : '') +
     (info.volGrams > 0 ? ' · 体积重 ' + Number(info.volGrams.toFixed(1)) + ' g' : '') + warnSuffix);
-  text('weightTierDesc', '以下为 ' + rule.name + '站美客多中国直邮参考运费档位（按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 查表，仅作买家运费与重量跳档参考，不扣卖家利润）。' + warnSuffix);
+  text('weightTierDesc', '以下为 ' + rule.name + '站美客多中国自发货参考运费档位（按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 查表，仅作买家运费与重量跳档参考，不扣卖家利润）。' + warnSuffix);
 
   const rows = [];
   if (info.prev) {
