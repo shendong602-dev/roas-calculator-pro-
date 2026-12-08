@@ -1936,8 +1936,10 @@ function migrateBuyerShippingPreference() {
   let migrated = false;
   try { migrated = localStorage.getItem(buyerShippingPreferenceMigrationKey) === '1'; } catch {}
   if (migrated) return;
-  if ((mode === 'standard' || mode === 'fti') && $('logistics').value === 'direct') {
-    $('buyerPaysShipping').checked = true;
+  const logisticsInput = $('logistics');
+  const buyerShippingInput = $('buyerPaysShipping');
+  if ((mode === 'standard' || mode === 'fti') && logisticsInput?.value === 'direct' && buyerShippingInput) {
+    buyerShippingInput.checked = true;
   }
   try { localStorage.setItem(buyerShippingPreferenceMigrationKey, '1'); } catch {}
 }
