@@ -277,8 +277,9 @@ test('buyer shipping (receiver.cost) and seller shipping (senders.cost) are stri
   assert.match(html, /卖家实付尾程运费（计入成本）/);
 });
 
-test('direct shipping reverse pricing prioritizes actual platform shipping_cost then buyer-paid fallback', () => {
-  assert.match(html, /const netReverseFreightResolution = MeliCalcEngine\.resolvePlatformTailFreight\(/);
+test('direct shipping reverse pricing uses official IDS weight-tier table by default and prioritizes platform shipping_cost', () => {
+  assert.match(html, /const useOfficialIdsFreight = !fullyManaged && !buyerPaysShipping && !paired && importedPlatformShipping == null && quote == null && cainiaoAuto != null && local > 0 && logistics === 'direct'/);
+  assert.match(html, /const netReverseFreightResolution = useOfficialIdsFreight/);
   assert.match(html, /platformShippingUsd: importedPlatformShipping/);
   assert.match(html, /manualShippingUsd: inDollars\(number\('shipping'\)\)/);
   assert.match(html, /buyerPaidShippingUsd: buyerShippingUsd/);
@@ -324,36 +325,36 @@ test('actual ad spend is deducted once from campaign contribution profit', () =>
   assert.ok(Math.abs(ad.totalCampaignProfit-(ad.totalOrders*60-30))<1e-9);
 });
 
-test('legacy direct-shipping drafts migrate once to buyer-paid freight without overwriting later choices', () => {
-  const migration = html.match(/const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v3';([\s\S]*?)\nfunction chooseMode/);
-  assert.ok(migration, 'one-time freight preference migration must exist');
+test('legacy direct-shipping drafts migrate once to official IDS seller-included freight without overwriting later choices', () => {
+  const migration = html.match(/const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v4';([\s\S]*?)\nfunction chooseMode/);
+  assert.ok(migration, 'one-time official IDS freight preference migration must exist');
   const storage = new Map();
-  const box = {checked:false};
+  const box = {checked:true};
   const sandbox = {
     mode:'standard',
     localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
     $(id){return id==='fulfillment'?{value:'direct'}:box;}
   };
-  vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-buyer-shipping-default-migrated-v3';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
+  vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-official-ids-freight-default-v4';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
   sandbox.runMigration();
-  assert.equal(box.checked,true);
-  assert.equal(storage.get('meli-buyer-shipping-default-migrated-v3'),'1');
-  box.checked=false;
+  assert.equal(box.checked,false);
+  assert.equal(storage.get('meli-official-ids-freight-default-v4'),'1');
+  box.checked=true;
   sandbox.runMigration();
-  assert.equal(box.checked,false,'after migration a seller may deliberately switch to seller-paid freight');
+  assert.equal(box.checked,true,'after migration a seller may deliberately switch to buyer-paid ($0 seller shipping)');
 });
 
-test('startup applies buyer-paid default after restoring legacy saved drafts', () => {
+test('startup applies official IDS freight default after restoring legacy saved drafts', () => {
   const restoreAt = html.indexOf('restore(lastDraft.values)');
   const migrationAt = html.indexOf('migrateBuyerShippingPreference();');
   const firstUpdateAt = html.indexOf('update();', migrationAt);
   assert.ok(restoreAt >= 0 && migrationAt > restoreAt && firstUpdateAt > migrationAt,
     'migration must run after restoring the saved draft and before the first calculation');
-  assert.match(html, /const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v3'/);
+  assert.match(html, /const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v4'/);
 });
 
-test('net proceeds reverse uses buyer-paid freight as fallback and does not treat buyer-paid as zero freight', () => {
-  assert.match(html, /const netReverseFreightResolution = MeliCalcEngine\.resolvePlatformTailFreight\(/);
+test('net proceeds reverse uses official IDS piecewise freight or platform shipping_cost and never double-counts buyer freight', () => {
+  assert.match(html, /const netReverseFreightResolution = useOfficialIdsFreight/);
   assert.match(html, /const netReverseShipping = netReverseFreightResolution\.amount/);
   assert.match(html, /const buyerPaysShipping = mode === 'semi' \|\| mode === 'full' \|\| \$\('buyerPaysShipping'\)\.checked/);
   assert.doesNotMatch(html, /const manualNetShipping = buyerPaysShipping \? 0/);
@@ -621,13 +622,13 @@ test('buyer shipping estimator uses site×mode×fulfillment scoped cards, volume
   assert.match(html, /setBuyerShippingQuote\(match\.amount,card\.currency\)/);
 });
 
-test('five-site comparison separates seller shipping from buyer shipping and never silently substitutes Cainiao table', () => {
+test('five-site comparison applies official IDS weight-tier international shipping by default while preserving buyer-paid override', () => {
   const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
   assert.ok(multi);
   assert.match(multi[1], /const buyerShippingUsdForSite = site =>/);
   assert.match(multi[1], /getBuyerShippingCard\(site, mode/);
-  assert.match(multi[1], /const shippingForSite = site => MeliCalcEngine\.resolvePlatformTailFreight/);
-  assert.doesNotMatch(multi[1], /lookupCainiaoAutoFreight/);
+  assert.match(multi[1], /const siteIds = lookupCainiaoAutoFreight\(site\)/);
+  assert.match(multi[1], /MeliCalcEngine\.resolvePlatformTailFreight/);
 });
 
 test('official category fee lookup accepts zero-percent rates and retries failed lookups', () => {
@@ -1263,4 +1264,74 @@ test('break-even ROAS advice is generated automatically with accurate pure/blend
   assert.equal(Number(u.breakEvenRoas.toFixed(2)), 2.27);
   assert.equal(Number(u.breakEvenAcos.toFixed(1)), 44.0);
   assert.equal(Number(u.maxCpa.toFixed(2)), 8.80);
+});
+
+test('official Mercado Libre Global Selling piecewise fixed fee and international shipping math across all 5 sites', () => {
+  // Brazil 75g: buy 10 CNY + inbound 5 CNY = 15 CNY / 6.6797 = $2.2456, Classic 12.5%, goal $3.00, BRL 5.6928
+  // Below BRL 79 ($13.88): fixed fee BRL 9.6 ($1.6863) + low international shipping $2.15
+  // (2.24561 + 3.00 + 1.68634 + 2.15) / 0.875 = $10.38 / $10.39
+  const brLow = engine.solveAutoNetPricing({
+    costUsd: 15 / 6.6797,
+    otherFixedUsd: 0,
+    withholdingUsd: 0,
+    commissionPct: 12.5,
+    taxRatePct: 0,
+    discountPct: 0,
+    nonAdVarPct: 0,
+    adRatePct: 0,
+    returnRatePct: 0,
+    goalMode: 'amount',
+    goalValue: 3.0,
+    localRate: 5.6928,
+    minUsd: 3,
+    useOfficialFee: true,
+    feeThresholdLocal: 79,
+    feeAmountLocal: 9.6,
+    manualFixedUsd: 0,
+    usePairedFreight: true,
+    freightGateLocal: 79,
+    lowFreightUsd: 2.15,
+    highFreightUsd: 6.31,
+    flatFreightUsd: 2.15,
+    miscUsd: 0
+  });
+  assert.ok(brLow);
+  assert.equal(brLow.shippingUsd, 2.15);
+  assert.ok(Math.abs(brLow.fixedFeeUsd - 9.6 / 5.6928) < 0.01);
+  assert.ok(Math.abs(brLow.listingPrice - 10.39) <= 0.02, `expected ~$10.39, got ${brLow.listingPrice}`);
+
+  // Brazil 75g crossing BRL 79 ($13.88): goal $10.00 -> fixed fee $0, high international shipping $6.31
+  const brHigh = engine.solveAutoNetPricing({
+    costUsd: 15 / 6.6797,
+    otherFixedUsd: 0,
+    withholdingUsd: 0,
+    commissionPct: 12.5,
+    taxRatePct: 0,
+    discountPct: 0,
+    nonAdVarPct: 0,
+    adRatePct: 0,
+    returnRatePct: 0,
+    goalMode: 'amount',
+    goalValue: 10.0,
+    localRate: 5.6928,
+    minUsd: 3,
+    useOfficialFee: true,
+    feeThresholdLocal: 79,
+    feeAmountLocal: 9.6,
+    manualFixedUsd: 0,
+    usePairedFreight: true,
+    freightGateLocal: 79,
+    lowFreightUsd: 2.15,
+    highFreightUsd: 6.31,
+    flatFreightUsd: 2.15,
+    miscUsd: 0
+  });
+  assert.ok(brHigh);
+  assert.equal(brHigh.fixedFeeUsd, 0);
+  assert.equal(brHigh.shippingUsd, 6.31);
+  assert.ok(brHigh.listingPrice * 5.6928 >= 79);
+
+  // Batch SKU also enables official fixed fee for FTI and official IDS weight-tier shipping
+  assert.match(html, /const useOfficialFee=\(mode==='standard'\|\|mode==='fti'\)&&\$\('fixedMode'\)\.value==='official'/);
+  assert.match(html, /lookupCainiaoAutoFreightByWeight\(site, billWeight\)/);
 });
