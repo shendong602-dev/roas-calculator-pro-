@@ -197,16 +197,16 @@ test('net-proceeds result displays the seller discount amount and actual platfor
   assert.match(html, /卖家承担活动折扣\(/);
 });
 
-test('Dongguan domestic handoff rate cards are scoped to each operating model and site', () => {
-  assert.match(html, /key:\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)/);
+test('Dongguan domestic handoff rate card is shared by all four models and five sites', () => {
+  assert.match(html, /return \{site, key:'dongguan-official-dropoff'\}/);
   assert.match(html, /weightRateCards\[ctx\.key\]/);
-  assert.match(html, /运价表按经营模式和目的站点分别保存在此浏览器/);
+  assert.match(html, /这张运价表由四种经营模式和五个站点共用/);
   assert.match(html, /const firstLegCny = optNumber\('firstLegCny', 0\)/);
   const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
   const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
   assert.ok(multi && batch);
-  assert.match(multi[1], /weightRateCards\[\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)\]/);
-  assert.match(batch[1], /weightRateCards\[\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)\]/);
+  assert.match(multi[1], /weightRateCards\['dongguan-official-dropoff'\]/);
+  assert.match(batch[1], /weightRateCards\['dongguan-official-dropoff'\]/);
 });
 
 test('official public category lookup covers standard, FTI and semi-managed models', () => {
@@ -251,12 +251,12 @@ test('full-managed economics use global_net_proceeds without re-deducting market
   assert.equal(unit.breakEvenRoas, 100 / 55);
 });
 
-test('Dongguan handoff rate cards are scoped consistently by operating model and site', () => {
+test('main, batch and multi-site calculations use the same Dongguan handoff rate card', () => {
+  assert.match(html, /weightRateCards\[freightContext\(\)\.key\]/);
   assert.match(html, /weightRateCards\[ctx\.key\]/);
-  assert.match(html, /weightRateCards\[\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)\]/);
   const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
   const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
   assert.ok(multi && batch);
-  assert.match(multi[1], /weightRateCards\[\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)\]/);
-  assert.match(batch[1], /weightRateCards\[\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)\]/);
+  assert.match(multi[1], /weightRateCards\['dongguan-official-dropoff'\]/);
+  assert.match(batch[1], /weightRateCards\['dongguan-official-dropoff'\]/);
 });
