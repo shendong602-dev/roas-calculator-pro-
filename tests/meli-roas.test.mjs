@@ -164,7 +164,7 @@ assert.equal(adLoss.health, 'bad');
 
 console.log('ALL 8 TEST SUITES PASSED (100% deterministic formulas verified).');
 
-// Test 9: Weight-only & Volumetric Freight Tier Resolver
+// Test 9: Official package volume formula and inclusive freight-tier boundaries.
 const sampleRows = [[50, 2.05, 4.8], [100, 2.16, 5.1], [250, 3.6, 7.95], [300, 3.85, 8.35], [null, 212.95, 212.95]];
 const tGramsOnly = E.resolveWeightTier(sampleRows, 220, [null, null, null], null);
 assert.equal(tGramsOnly.basis, 'actual_only');
@@ -173,17 +173,18 @@ near(tGramsOnly.low, 3.6, 1e-6, 'Grams-only low tier');
 near(tGramsOnly.high, 7.95, 1e-6, 'Grams-only high tier');
 assert.equal(tGramsOnly.next[0], 300);
 
-// Volumetric overrides actual when L*W*H/6 > actual (20*15*10/6 = 500g > 220g)
+// Official package formula: L*W*H / 5000 = kg, converted to grams.
+// 20*15*10 / 5000 kg = 0.6 kg = 600 g, greater than the 220 g actual weight.
 const tVol = E.resolveWeightTier(sampleRows, 220, [20, 15, 10], null);
 assert.equal(tVol.basis, 'volumetric');
-near(tVol.weight, 500, 1e-6, 'Volumetric weight');
+near(tVol.weight, 600, 1e-6, 'Official volumetric weight');
 assert.equal(tVol.upper, null);
 
-// Boundary edge conservative pricing (weight == 250g takes max of 250g & 300g tier)
+// Inclusive boundary: exactly 250 g belongs to the <=250 g row, not the next row.
 const tEdge = E.resolveWeightTier(sampleRows, 250, [10, 10, 10], null);
 assert.equal(tEdge.atEdge, true);
-near(tEdge.low, 3.85, 1e-6, 'Edge conservative low freight');
-near(tEdge.high, 8.35, 1e-6, 'Edge conservative high freight');
+near(tEdge.low, 3.6, 1e-6, 'Exact-boundary low freight uses current row');
+near(tEdge.high, 7.95, 1e-6, 'Exact-boundary high freight uses current row');
 
 // Test 10: Site official tax reference presets & country slugs
 for (const code of ['MX', 'BR', 'CL', 'CO', 'AR', 'UY']) {
@@ -318,3 +319,86 @@ assert.ok(html.includes('requiresOfficialDtcFreight'), 'Direct-ship net reverse 
 const feeProxy = fs.readFileSync(new URL('../supabase/functions/meli-category-fees/index.ts', import.meta.url), 'utf8');
 assert.ok(feeProxy.includes('new Set(["MLM", "MLB", "MLC", "MCO", "MLA"])'), 'Category-fee proxy must accept Brazil MLB');
 console.log('ALL 17 TEST SUITES PASSED (including official fee provenance, DTC freight guardrails and Brazil category lookup).');
+
+
+// Test 18: China-direct freight row, inclusive boundaries, and official package validation.
+assert.ok(html.includes('长×宽×高÷5000'), 'The page must use the official package-volume divisor');
+assert.ok(!html.includes('长×宽×高÷6000'), 'The old unsupported 6000 divisor must be removed from official flow');
+const freightMatch = html.match(/const officialFreightData=(\{[\s\S]*?\});\nlet meliApiSnapshot/);
+assert.ok(freightMatch, 'Official freight tables must remain embedded in the page');
+const freightContext = {};
+vm.runInNewContext('this.data = (' + freightMatch[1] + ');', freightContext);
+const br500 = freightContext.data.BR.rows.find(row => row[0] === 500);
+const br550 = freightContext.data.BR.rows.find(row => row[0] === 550);
+near(br500[1], 5.08, 1e-6, 'BR <=500g low rate');
+near(br500[2], 11.52, 1e-6, 'BR <=500g high rate');
+near(br550[1], 5.47, 1e-6, 'BR <=550g low rate');
+near(br550[2], 11.73, 1e-6, 'BR <=550g high rate');
+
+const packageStart = html.indexOf('function packageQuote(site){');
+const packageEnd = html.indexOf('\nfunction netRateEstimate', packageStart);
+assert.ok(packageStart >= 0 && packageEnd > packageStart, 'Production packageQuote must be extractable for direct regression testing');
+const packageCode = html.slice(packageStart, packageEnd);
+let packageInputs = { grams: 500, length: 10, width: 10, height: 10, weightRule: 'mx', divisor: null, bill: null, useMeliApiActual: false, meliItemId: '' };
+const packageContext = {
+  officialFreightData: freightContext.data,
+  rules: { BR: { siteId: 'MLB' } },
+  meliApiSnapshot: null,
+  number: id => packageInputs[id] == null ? null : packageInputs[id],
+  $: id => id === 'weightRule' ? { value: packageInputs.weightRule } :
+    id === 'useMeliApiActual' ? { checked: packageInputs.useMeliApiActual } :
+    id === 'meliItemId' ? { value: packageInputs.meliItemId } : null,
+  usd: value => '$' + Number(value).toFixed(2)
+};
+vm.runInNewContext(packageCode + '\nthis.packageQuote = packageQuote;', packageContext);
+const br500Quote = packageContext.packageQuote('BR');
+assert.equal(br500Quote.upper, 500);
+near(br500Quote.low, 5.08, 1e-6, 'Displayed BR 500g pill low rate');
+near(br500Quote.high, 11.52, 1e-6, 'Displayed BR 500g pill high rate');
+assert.equal(br500Quote.next[0], 550);
+
+// A true 550 g package must use the 550 g row, with no neighboring-row max substitution.
+packageInputs.grams = 550;
+const br550Quote = packageContext.packageQuote('BR');
+assert.equal(br550Quote.upper, 550);
+near(br550Quote.low, 5.47, 1e-6, 'Displayed BR 550g pill low rate');
+near(br550Quote.high, 11.73, 1e-6, 'Displayed BR 550g pill high rate');
+
+// A synced active listing must use the official API billable_weight instead of a local estimate.
+packageInputs.useMeliApiActual = true;
+packageInputs.meliItemId = 'MLB1234567890';
+packageContext.meliApiSnapshot = {
+  item: { id: 'MLB1234567890', site_id: 'MLB' },
+  billable_weight: { value: 650, unit: 'g' }
+};
+const brApiQuote = packageContext.packageQuote('BR');
+assert.equal(brApiQuote.weight, 650);
+assert.equal(brApiQuote.weightBasis, '美客多官方 API 实际计费重');
+assert.equal(brApiQuote.upper, 650);
+
+// Invalid actual weight, undersized edges, and insufficient package volume must not be silently priced.
+packageInputs.useMeliApiActual = false;
+packageInputs.grams = 40;
+assert.ok(packageContext.packageQuote('BR').error.includes('50 g'));
+packageInputs.grams = 500;
+packageInputs.length = 2;
+assert.ok(packageContext.packageQuote('BR').error.includes('3 cm'));
+packageInputs.length = 3;
+packageInputs.width = 3;
+packageInputs.height = 3;
+assert.ok(packageContext.packageQuote('BR').error.includes('0.02'));
+console.log('ALL 18 TEST SUITES PASSED (including exact BR freight tier, official volume validation, and API billable weight).');
+
+// Test 19: Official Mercado Libre API integration, activity discount and Product Ads wiring.
+const meliApiCode = fs.readFileSync(new URL('../supabase/functions/meli-account/index.ts', import.meta.url), 'utf8');
+assert.ok(meliApiCode.includes('/marketplace/items/'), 'Backend must fetch official item detail');
+assert.ok(meliApiCode.includes('/shipping_options/cost'), 'Backend must fetch official item shipping cost');
+assert.ok(meliApiCode.includes('net_proceeds_after_promotion'), 'Backend must use the Net Proceeds Price Discount flow');
+assert.ok(meliApiCode.includes('filters[item_ids]'), 'Backend must search Product Ads by item ID');
+assert.ok(meliApiCode.includes('AES-GCM'), 'Mercado Libre access and refresh tokens must be encrypted at rest');
+assert.ok(meliApiCode.includes('oauth_state_invalid_or_expired'), 'OAuth callback must validate one-time state');
+assert.ok(html.includes('id="meliApiPanel"'), 'Calculator must expose the official item API panel');
+assert.ok(html.includes('id="applyMeliPromotionBtn"'), 'Calculator must expose the explicit activity promotion action');
+assert.ok(html.includes('id="meliSyncAdsBtn"'), 'Calculator must expose Product Ads API synchronization');
+assert.ok(html.includes('活动折扣（卖家承担）'), 'Calculator must label the seller-funded promotion discount');
+console.log('ALL 19 TEST SUITES PASSED (including OAuth/API, promotion, ads and actual-fee integration coverage).');
