@@ -2591,22 +2591,86 @@ const catTermZhPairs = [
   ['Party','派对用品'],['Balloons','气球'],['Costumes','节庆服饰'],['Gifts','礼品'],
   ['Parts','零配件'],['Accessories','配件'],['Supplies','耗材用品'],['Equipment','设备'],['Other','其他']
 ];
+const catWordZhMap = {
+  bath:'浴室',bathroom:'浴室',bed:'床具',beds:'床具',bedroom:'卧室',mattress:'床垫',mattresses:'床垫',
+  pillow:'枕头',pillows:'枕头',headboard:'床头板',headboards:'床头板',box:'箱体',spring:'弹簧',base:'底座',bases:'底座',
+  cabinet:'柜子',cabinets:'柜子',medicine:'药柜',mirror:'镜子',mirrors:'镜子',mat:'垫子',mats:'垫子',
+  organizer:'收纳盒',organizers:'收纳架',sink:'洗手盆',sinks:'洗手盆',countertop:'台面',countertops:'台面',
+  screen:'隔断/屏风',screens:'隔断/屏风',stall:'淋浴房',stalls:'淋浴房',beach:'沙滩',massage:'按摩',
+  grille:'格栅',grilles:'格栅',plumbing:'管道',trap:'存水弯',traps:'存水弯',faucet:'水龙头',faucets:'水龙头',
+  shower:'花洒/淋浴',showers:'花洒/淋浴',toilet:'马桶',toilets:'马桶',towel:'毛巾',towels:'毛巾',
+  soap:'香皂',dispenser:'分配器',dispensers:'分配器',curtain:'窗帘',curtains:'窗帘',blanket:'毛毯',blankets:'毛毯',
+  sheet:'床单',sheets:'床单',sofa:'沙发',sofas:'沙发',couch:'沙发',shelf:'置物架',shelves:'置物架',
+  rack:'架子',racks:'架子',stand:'支架',stands:'支架',holder:'支架/托架',holders:'支架/托架',
+  mount:'安装架',mounts:'安装架',bracket:'托架',brackets:'托架',hook:'挂钩',hooks:'挂钩',
+  kit:'套装',kits:'套装',set:'套装',sets:'套装',cover:'保护套',covers:'保护套',case:'外壳/箱',cases:'外壳/箱',
+  bag:'包袋',bags:'包袋',box:'盒/箱',boxes:'盒/箱',tray:'托盘',trays:'托盘',basket:'篮子',baskets:'篮子',
+  electric:'电动',electronic:'电子',digital:'数码',manual:'手动',hydraulic:'液压',thermal:'热敏/保温',
+  industrial:'工业',commercial:'商用',portable:'便携',wireless:'无线',smart:'智能',solar:'太阳能',
+  machine:'机器',machines:'机器',motor:'电机',motors:'电机',pump:'水泵/气泵',pumps:'水泵/气泵',
+  engine:'发动机',engines:'发动机',brake:'刹车',brakes:'刹车',clutch:'离合器',steering:'转向',
+  fuel:'燃油',oil:'机油',exhaust:'排气',ignition:'点火',bearing:'轴承',bearings:'轴承',
+  valve:'阀门',valves:'阀门',filter:'滤芯/过滤器',filters:'滤芯/过滤器',sensor:'传感器',sensors:'传感器',
+  switch:'开关',switches:'开关',relay:'继电器',hose:'软管',hoses:'软管',tube:'管材',tubes:'管材',
+  pipe:'管道',pipes:'管道',gasket:'垫片',gaskets:'垫片',seal:'密封件',seals:'密封件',
+  bolt:'螺栓',bolts:'螺栓',screw:'螺丝',screws:'螺丝',nut:'螺母',nuts:'螺母',rod:'连杆',rods:'连杆',
+  gear:'齿轮',gears:'齿轮',belt:'皮带',belts:'皮带',wheel:'车轮',wheels:'车轮',tire:'轮胎',tires:'轮胎',
+  pad:'垫片',pads:'垫片',plate:'面板',plates:'面板',panel:'面板',panels:'面板',bar:'横杆',bars:'横杆',
+  door:'门/车门',doors:'门/车门',window:'窗户',windows:'窗户',lock:'锁具',locks:'锁具',
+  handle:'把手',handles:'把手',cap:'盖子',caps:'盖子',guard:'护板',guards:'护板',housing:'外壳',housings:'外壳',
+  light:'灯具',lights:'灯具',lamp:'灯具',lamps:'灯具',bulb:'灯泡',bulbs:'灯泡',strip:'灯带',
+  cable:'线缆',cables:'线缆',wire:'电线',wires:'电线',adapter:'适配器',adapters:'适配器',
+  connector:'连接器',connectors:'连接器',charger:'充电器',chargers:'充电器',battery:'电池',batteries:'电池',
+  power:'电源',control:'控制',controller:'控制器',controllers:'控制器',module:'模块',modules:'模块',
+  board:'主板/板材',boards:'主板/板材',card:'卡片',cards:'卡片',system:'系统',systems:'系统',
+  water:'水/净水',air:'空气',gas:'燃气',pressure:'压力',tank:'水箱/油箱',tanks:'水箱/油箱',
+  cleaner:'清洁剂/机',cleaners:'清洁器',brush:'刷子',brushes:'刷子',sponge:'海绵',vacuum:'吸尘器',
+  cutter:'切割器',cutters:'切割器',knife:'刀具',knives:'刀具',blade:'刀片',blades:'刀片',
+  maker:'制作机',makers:'制作机',grinder:'研磨机',mixer:'搅拌机',oven:'烤箱',stove:'炉灶',
+  bottle:'水瓶',bottles:'水瓶',cup:'杯子',cups:'杯子',mug:'马克杯',glass:'玻璃',glasses:'杯/眼镜',
+  shoe:'鞋',shoes:'鞋类',boot:'靴子',boots:'靴子',shirt:'衬衫',shirts:'衬衫',jacket:'外套',jackets:'外套',
+  pant:'裤子',pants:'裤装',dress:'连衣裙',dresses:'连衣裙',glove:'手套',gloves:'手套',mask:'口罩/面罩',masks:'口罩/面罩',
+  hat:'帽子',hats:'帽子',sock:'袜子',socks:'袜子',ring:'戒指/环',rings:'环/圈',chair:'椅子',chairs:'椅子',
+  table:'桌子',tables:'桌子',desk:'书桌',seat:'座椅',seats:'座椅',stool:'凳子',
+  toy:'玩具',toys:'玩具',ball:'球类',balls:'球类',doll:'玩偶',game:'游戏',games:'游戏',
+  baby:'母婴',kids:'儿童',pet:'宠物',dog:'狗狗',cat:'猫咪',food:'食品',drink:'饮品',
+  hair:'美发',nail:'美甲',skin:'护肤',face:'面部',body:'身体',dental:'口腔/牙科',medical:'医疗',
+  camera:'相机',cameras:'相机',lens:'镜头',phone:'手机',speaker:'音箱',watch:'手表',
+  gun:'喷枪/工具枪',guns:'枪具',drill:'电钻',saw:'锯子',hammer:'锤子',wrench:'扳手',
+  cylinder:'气缸',cylinders:'气缸',spring:'弹簧',springs:'弹簧',combustion:'燃烧',
+  support:'支撑架',supports:'支撑架',protector:'保护套',protectors:'保护器',
+  installation:'安装配件',installations:'安装配件',accessory:'配件',accessories:'配件',
+  part:'零件',parts:'零配件',supply:'耗材',supplies:'耗材',tool:'工具',tools:'工具',
+  side:'侧边',front:'前部',rear:'后部',upper:'上部',lower:'下部',full:'全套',other:'其他',others:'其他'
+};
 function translateSegmentZh(seg) {
   const trimmed = seg.trim();
   if (catRootZhMap[trimmed]) return catRootZhMap[trimmed];
-  let zh = '';
   const low = trimmed.toLowerCase();
   for (const [en, cn] of catTermZhPairs) {
-    if (low === en.toLowerCase()) return cn;
+    if (low === en.toLowerCase()) return cn + ' (' + trimmed + ')';
   }
+  // Phrase match first, then word-by-word translation for full Chinese readability
   const hits = [];
   for (const [en, cn] of catTermZhPairs) {
-    if (low.includes(en.toLowerCase()) && !hits.includes(cn)) {
+        const padded = ' ' + low.replace(/[^a-z0-9]+/g, ' ') + ' ';
+    const keyPad = ' ' + en.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+    if (padded.includes(keyPad) && !hits.includes(cn)) {
       hits.push(cn);
       if (hits.length >= 2) break;
     }
   }
-  zh = hits.join('·');
+  if (!hits.length) {
+    const tokens = trimmed.match(/[A-Za-z]+/g) || [];
+    for (const tok of tokens) {
+      const cn = catWordZhMap[tok.toLowerCase()];
+      if (cn && !hits.includes(cn)) {
+        hits.push(cn);
+        if (hits.length >= 3) break;
+      }
+    }
+  }
+  const zh = hits.join('·');
   return zh ? (zh + ' (' + trimmed + ')') : trimmed;
 }
 function translateCategoryPathZh(path) {
@@ -4224,12 +4288,12 @@ function update() {
 
   const buyerCheckoutUsd = (isNetReverseMode && netReverse)
     ? netReverse.salePrice
-    : (full ? null : (sales ?? targetSales));
+    : (fullyManaged ? null : (sales ?? targetSales));
   const buyerCheckoutLocal = buyerCheckoutUsd != null && local > 0 ? buyerCheckoutUsd * local : null;
-  text('heroBuyerPriceLabel', full ? '前台售价（全托管由平台定价）' : (displayDiscountPct > 0 ? '买家下单价（折后成交价）' : '买家下单价（前台售价）'));
-  text('heroBuyerPrice', full ? '平台定价' : (buyerCheckoutUsd != null ? usd(buyerCheckoutUsd) : '—'));
-  text('heroBuyerLocalLabel', full ? '买家下单当地币' : ('买家下单价（' + rule.currency + '）'));
-  text('heroBuyerLocal', full ? '平台定价' : (buyerCheckoutLocal != null ? asLocal(buyerCheckoutLocal, rule.currency) : '—'));
+  text('heroBuyerPriceLabel', fullyManaged ? '前台售价（全托管由平台定价）' : (displayDiscountPct > 0 ? '买家下单价（折后成交价）' : '买家下单价（前台售价）'));
+  text('heroBuyerPrice', fullyManaged ? '平台定价' : (buyerCheckoutUsd != null ? usd(buyerCheckoutUsd) : '—'));
+  text('heroBuyerLocalLabel', fullyManaged ? '买家下单当地币' : ('买家下单价（' + rule.currency + '）'));
+  text('heroBuyerLocal', fullyManaged ? '平台定价' : (buyerCheckoutLocal != null ? asLocal(buyerCheckoutLocal, rule.currency) : '—'));
 
   updateRoasPanel({
     site,rule,fx,local,full,
@@ -4605,7 +4669,7 @@ $('form').addEventListener('input',event=>{
 });
 document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click',()=>{
   const next = button.dataset.mode;
-  if (next !== mode) switchProfile(next,{site:$('site').value,fulfillment:'direct',pricingBasis:(next==='fti'||next==='semi')?'net':'gross'});
+  if (next !== mode) switchProfile(next,{site:$('site').value,fulfillment:'direct',pricingBasis:'net'});
 }));
 $('publicFees').addEventListener('click',()=>{
   $('fixedMode').value = 'official';
