@@ -480,6 +480,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="0"></label>
 
 <label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="net" selected>按净收益核算 · 自动倒推前台价</option><option value="gross">按前台标价正向核算</option></select></label>
+<label id="netTargetModeField">净结算额口径<select id="netTargetMode"><option value="auto" selected>自动计算（随成本、费用与目标利润实时联动）</option><option value="manual">手动固定（锁定下方输入的净结算额）</option></select></label>
 <label><span id="priceLabel">当前标价 · USD</span><input id="price" type="number" min=".01" step="any" placeholder="填后显示当前利润"></label>
 <label id="goalTypeField">定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
 <label id="goalAmountField">目标单件利润 · USD<input id="goal" type="number" min="0" step="any" value="0"></label>
@@ -1679,9 +1680,88 @@ const MeliCalcEngine = (function () {
     return { grams, length, width, height };
   }
 
+  function solveAutoNetPricing(opts) {
+    const costUsd = opts.costUsd;
+    const commPct = opts.commissionPct;
+    const taxRatePct = Number.isFinite(opts.taxRatePct) && opts.taxRatePct >= 0 ? opts.taxRatePct : 0;
+    const withholdingUsd = Number.isFinite(opts.withholdingUsd) && opts.withholdingUsd >= 0 ? opts.withholdingUsd : 0;
+    const discountPct = Number.isFinite(opts.discountPct) && opts.discountPct >= 0 ? opts.discountPct : 0;
+    const nonAdVarPct = Number.isFinite(opts.nonAdVarPct) && opts.nonAdVarPct >= 0 ? opts.nonAdVarPct : 0;
+    const adRatePct = Number.isFinite(opts.adRatePct) && opts.adRatePct >= 0 ? opts.adRatePct : 0;
+    const shippingUsd = Number.isFinite(opts.shippingUsd) && opts.shippingUsd >= 0 ? opts.shippingUsd : null;
+    const storageUsd = Number.isFinite(opts.storageUsd) && opts.storageUsd >= 0 ? opts.storageUsd : 0;
+    const otherFixedUsd = Number.isFinite(opts.otherFixedUsd) && opts.otherFixedUsd >= 0 ? opts.otherFixedUsd : 0;
+    const miscUsd = Number.isFinite(opts.miscUsd) && opts.miscUsd >= 0 ? opts.miscUsd : 0;
+    const returnLossUsd = Number.isFinite(opts.returnLossUsd) && opts.returnLossUsd >= 0 ? opts.returnLossUsd : 0;
+    const goalType = opts.goalType === 'margin' ? 'margin' : 'amount';
+    const goalValue = Number.isFinite(opts.goalValue) && opts.goalValue >= 0 ? opts.goalValue : 0;
+    const factor = 1 - discountPct / 100;
+    const goalMarginRate = goalType === 'margin' ? goalValue / 100 : 0;
+    const goalAmountUsd = goalType === 'margin' ? 0 : goalValue;
+    const retained = Number.isFinite(commPct)
+      ? 1 - (commPct + taxRatePct + nonAdVarPct + adRatePct) / 100 - goalMarginRate
+      : 0;
+    if (!Number.isFinite(costUsd) || costUsd < 0 || shippingUsd == null || !(retained > 0) || !(factor > 0)) return null;
+
+    const localRate = opts.localRate;
+    const minUsd = opts.minUsd ?? 0;
+    const useOfficialFee = Boolean(opts.useOfficialFee && opts.feeThresholdLocal > 0 && opts.feeAmountLocal > 0 && localRate > 0);
+    const feeGateCent = useOfficialFee ? Math.floor((opts.feeThresholdLocal / localRate) * 100 + 1e-8) + 1 : null;
+    const feeAtCent = c => useOfficialFee ? (c < feeGateCent ? opts.feeAmountLocal / localRate : 0) : (opts.manualFixedUsd ?? 0);
+
+    const fixedNeed = costUsd + shippingUsd + storageUsd + withholdingUsd + otherFixedUsd + miscUsd + returnLossUsd + goalAmountUsd;
+    const floorCent = Math.max(1, Math.round(ceil2(minUsd) * 100));
+    const starts = [...new Set([floorCent, feeGateCent].filter(n => Number.isSafeInteger(n) && n >= floorCent))].sort((a, b) => a - b);
+
+    for (let i = 0; i < starts.length; i++) {
+      const start = starts[i];
+      const end = starts[i + 1] ?? Infinity;
+      const fixed = feeAtCent(start);
+      if (!Number.isFinite(fixed) || fixed < 0) continue;
+      const reqSaleCent = Math.max(start, Math.ceil(((fixedNeed + fixed) / retained) * 100 - 1e-8));
+      if (!Number.isSafeInteger(reqSaleCent) || reqSaleCent >= end) continue;
+      let listingCent = Math.max(1, Math.ceil((reqSaleCent - 0.5 - 1e-9) / factor));
+      let actualSaleCent = Math.round(listingCent * factor + 1e-9);
+      while (actualSaleCent < reqSaleCent) {
+        listingCent += 1;
+        actualSaleCent = Math.round(listingCent * factor + 1e-9);
+      }
+      if (actualSaleCent < start || actualSaleCent >= end) continue;
+      const actualFixed = feeAtCent(actualSaleCent);
+      const salePrice = actualSaleCent / 100;
+      const listingPrice = listingCent / 100;
+      const commissionUsd = salePrice * commPct / 100;
+      const taxUsd = salePrice * taxRatePct / 100 + withholdingUsd;
+      const achievedNet = salePrice - commissionUsd - taxUsd - actualFixed - shippingUsd - miscUsd;
+      const adCostUsd = salePrice * adRatePct / 100;
+      const postAdProfit = achievedNet - costUsd - storageUsd - otherFixedUsd - returnLossUsd - salePrice * nonAdVarPct / 100 - adCostUsd;
+      const requiredProfit = goalType === 'margin' ? salePrice * goalMarginRate : goalAmountUsd;
+      if (postAdProfit + 1e-9 < requiredProfit) continue;
+      return {
+        netProceeds: r2(achievedNet),
+        salePrice,
+        listingPrice,
+        commissionUsd,
+        taxUsd,
+        fixedFeeUsd: actualFixed,
+        shippingUsd,
+        miscUsd,
+        achievedNet,
+        adCostUsd,
+        adRatePct,
+        autoDriven: true,
+        localSalePrice: localRate > 0 ? salePrice * localRate : null,
+        localListingPrice: localRate > 0 ? listingPrice * localRate : null,
+        hitHighFreight: false,
+        hitLowFixedFee: useOfficialFee ? actualSaleCent < feeGateCent : actualFixed > 0
+      };
+    }
+    return null;
+  }
+
   return {
     SITE_RULES, SITE_ESTIMATED_COMMISSIONS,
-    parseQuickSpec, CATEGORY_GROUP_RATES, getStoreDefaultCommission, r2, ceil2, resolveWeightTier,
+    parseQuickSpec, CATEGORY_GROUP_RATES, getStoreDefaultCommission, r2, ceil2, resolveWeightTier, solveAutoNetPricing,
     resolveHandoffWeight, resolveHandoffBand, resolvePlatformTailFreight,
     resolveCategoryCommission, matchDomainToCbt, parseCommissionBulk,
     reverseNetToListingPrice,
@@ -3196,7 +3276,9 @@ function update() {
   const publicSchedule = standard && (logistics === 'direct' || (logistics === 'warehouse' && rule.warehouseMin));
   const useTiers = !full && publicSchedule && $('fixedMode').value === 'official';
   const marginMode = $('goalType').value === 'margin';
-  const hideGoalInputs = !fullyManaged && full;
+  const isNetAutoMode = !fullyManaged && full && ($('netTargetMode')?.value || 'auto') === 'auto';
+  hide('netTargetModeField', !(!fullyManaged && full));
+  const hideGoalInputs = false;
   hide('goalTypeField', hideGoalInputs);
   hide('goalAmountField', hideGoalInputs || marginMode);
   hide('goalMarginField', hideGoalInputs || !marginMode);
@@ -3217,12 +3299,14 @@ function update() {
   hide('fixedModeField',!publicSchedule || rule.fee == null);
   hide('fulfillmentField',!crossBorder);
   text('commissionLabel',fti ? 'FTI 实际扣点 %（含减免）' : '类目扣点 %');
-  text('priceLabel',full ? (fullyManaged ? '当前/目标供货净收益 global_net_proceeds · USD' : '目标卖家净结算额 · USD') : '当前前台标价 · USD');
+  text('priceLabel',full ? (fullyManaged ? '当前/目标供货净收益 global_net_proceeds · USD' : (isNetAutoMode ? '手动固定净结算额 · USD（当前自动联动，手填即锁定）' : '已锁定卖家净结算额 · USD')) : '当前前台标价 · USD');
   $('price').placeholder = fullyManaged
     ? ($('published').value === 'live' ? '输入已刊登商品当前 global_net_proceeds（USD）' : '输入计划设置的 global_net_proceeds（USD）')
-    : full && mode === 'standard' && logistics === 'direct'
-      ? '输入希望美客多扣除佣金与卖家运费后的净结算金额'
-      : '填后显示当前利润';
+    : isNetAutoMode
+      ? '当前按成本与目标利润自动计算（手填可切换固定值）'
+      : full
+        ? '输入固定卖家净结算额（USD），清空可恢复自动联动'
+        : '填后显示当前利润';
   text('targetLabel',full ? (fullyManaged ? '建议供货净收益 global_net_proceeds' : '建议卖家净结算额') : '建议活动前标价');
   text('salesLabel',full ? (fullyManaged ? 'global_net_proceeds（平台净收益）' : '平台净结算额') : '折后成交价');
   text('shippingLabel',full ? '净结算之外的物流费' : '卖家实付尾程 / 全程运费');
@@ -3349,7 +3433,22 @@ function update() {
     returnLossOverride ?? (cost != null && estimatedReturnShipping != null ? cost + estimatedReturnShipping + (storage ?? 0) : null);
   const expectedReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
     (returnLossPerReturn == null ? null : returnLossPerReturn * returnRatePct / 100);
+  const adModeForPricing = $('adInputMode')?.value || 'budget';
+  const adSpendForPricing = number('adSpend');
+  const adShareRawForPricing = number('adSharePct');
+  const adShareForPricing = Number.isFinite(adShareRawForPricing) && adShareRawForPricing > 0 && adShareRawForPricing <= 100 ? adShareRawForPricing / 100 : 1;
+  let effectiveAdRatePct = 0;
+  if (adSpendForPricing > 0) {
+    if (adModeForPricing === 'actual') {
+      const adSalesForPricing = number('adSalesInput');
+      if (adSalesForPricing > 0) effectiveAdRatePct = (adSpendForPricing / (adSalesForPricing / adShareForPricing)) * 100;
+    } else {
+      const adRoasForPricing = number('adRoasInput');
+      if (adRoasForPricing > 0) effectiveAdRatePct = (adShareForPricing / adRoasForPricing) * 100;
+    }
+  }
   const retained = commission != null && variable != null ? 1 - (commission + variable + taxRate) / 100 : 0;
+  const solveRetained = retained - effectiveAdRatePct / 100;
   const ready = [cost,extra,fixed,discount,expectedReturnLoss].every(n => n != null) && retained > 0;
   const ratesReady = fullyManaged ? true : (paired ? shipStart != null && lowFreight != null && highFreight != null :
     flatFreight != null && (quoteScope === 'unknown' || shipStart != null));
@@ -3361,7 +3460,7 @@ function update() {
   };
   const profit = listPrice == null ? null : profitAt(Math.round(listPrice * 100));
   const solve = (amount, margin) => !ready || !ratesReady || minimum == null ? null :
-    solveFreightBands({required:cost+extra+amount+expectedReturnLoss,retained:retained-margin,factor,minimum,
+    solveFreightBands({required:cost+extra+amount+expectedReturnLoss,retained:(amount===0&&margin===0?retained:solveRetained)-margin,factor,minimum,
       feeStart,shipStart,fee:fixed,freightAt});
   const target = goal == null ? null : solve(marginMode ? 0 : goal,marginMode ? goal / 100 : 0);
   const breakEven = solve(0,0);
@@ -3407,11 +3506,9 @@ function update() {
   };
   const priceInputVal = readPositiveTarget('price');
   const bridgeNetInputVal = readPositiveTarget('bridgeNet');
-  const activeNetTarget = isNetReverseMode
-    ? (((mode === 'standard' || mode === 'fti') && logistics === 'direct')
-      ? ((priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null))
-      : ((priceInputVal > 0 ? priceInputVal : null) ?? target))
-    : null;
+  const netTargetModeVal = $('netTargetMode')?.value || 'auto';
+  const useAutoNetMode = isNetReverseMode && netTargetModeVal === 'auto';
+  const manualNetTarget = (priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null);
   const reverseCommissionPct = rawCommission;
   const quickTailFreight = null;
   const cainiaoAuto = !fullyManaged ? lookupCainiaoAutoFreight(site) : null;
@@ -3427,27 +3524,59 @@ function update() {
   // Never silently substitute Cainiao table or buyer receiver.cost.
   const useCainiaoAutoNet = false;
   const netReverseShipping = netReverseFreightResolution.amount;
-  const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&netReverseShipping!=null
-    ? MeliCalcEngine.reverseNetToListingPrice({
-      netProceeds:activeNetTarget,
-      commissionPct:rawCommission,
-      taxRatePct:taxRate??0,
-      withholdingUsd:withholding??0,
-      discountPct:number('discount')??0,
-      discountMode:'product_discount',
-      localRate:local,
-      minUsd:publishedMin??0,
-      useOfficialFee:rawUseTiers&&rule.fee!=null&&rule.threshold!=null,
-      feeThresholdLocal:rule.threshold,
-      feeAmountLocal:rule.fee,
-      manualFixedUsd:number('fixed')??0,
-      usePairedFreight:false,
-      freightGateLocal:null,
-      lowFreightUsd:null,
-      highFreightUsd:null,
-      flatFreightUsd:netReverseShipping,
-      miscUsd:number('bridgeMisc')??0
-    }):null;
+  const autoReturnLossPerReturn = returnLossInput !== '' && returnLossOverride == null ? null :
+    returnLossOverride ?? (cost != null && netReverseShipping != null ? cost + netReverseShipping + (storage ?? 0) : null);
+  const autoReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
+    (autoReturnLossPerReturn == null ? null : autoReturnLossPerReturn * returnRatePct / 100);
+  const autoNetSolved = useAutoNetMode && cost != null && rawCommission != null && netReverseShipping != null && autoReturnLoss != null && other != null && variableNonAd != null
+    ? MeliCalcEngine.solveAutoNetPricing({
+      costUsd: cost,
+      commissionPct: rawCommission,
+      taxRatePct: taxRate ?? 0,
+      withholdingUsd: withholding ?? 0,
+      discountPct: number('discount') ?? 0,
+      localRate: local,
+      minUsd: publishedMin ?? 0,
+      useOfficialFee: rawUseTiers && rule.fee != null && rule.threshold != null,
+      feeThresholdLocal: rule.threshold,
+      feeAmountLocal: rule.fee,
+      manualFixedUsd: number('fixed') ?? 0,
+      shippingUsd: netReverseShipping,
+      storageUsd: storage ?? 0,
+      otherFixedUsd: other,
+      miscUsd: number('bridgeMisc') ?? 0,
+      returnLossUsd: autoReturnLoss,
+      nonAdVarPct: variableNonAd,
+      adRatePct: effectiveAdRatePct,
+      goalType: $('goalType').value,
+      goalValue: goal ?? 0
+    }) : null;
+  const activeNetTarget = isNetReverseMode
+    ? (useAutoNetMode ? (autoNetSolved ? autoNetSolved.netProceeds : null) : manualNetTarget)
+    : null;
+  const netReverseEstimate = useAutoNetMode
+    ? autoNetSolved
+    : (activeNetTarget>0&&rawCommission!=null&&netReverseShipping!=null
+      ? MeliCalcEngine.reverseNetToListingPrice({
+        netProceeds:activeNetTarget,
+        commissionPct:rawCommission,
+        taxRatePct:taxRate??0,
+        withholdingUsd:withholding??0,
+        discountPct:number('discount')??0,
+        discountMode:'product_discount',
+        localRate:local,
+        minUsd:publishedMin??0,
+        useOfficialFee:rawUseTiers&&rule.fee!=null&&rule.threshold!=null,
+        feeThresholdLocal:rule.threshold,
+        feeAmountLocal:rule.fee,
+        manualFixedUsd:number('fixed')??0,
+        usePairedFreight:false,
+        freightGateLocal:null,
+        lowFreightUsd:null,
+        highFreightUsd:null,
+        flatFreightUsd:netReverseShipping,
+        miscUsd:number('bridgeMisc')??0
+      }):null);
   const netReverse = netReverseEstimate;
   hide('officialFeePanel',true);
   const displayListingForDiscount = listPrice ?? target;
@@ -3720,17 +3849,33 @@ function update() {
       text('fixedOut',usd(netReverse.fixedFeeUsd));
       text('shippingOutLabel','卖家实付尾程运费（计入成本）');
       text('shippingOut',usd(netReverse.shippingUsd)+freightSourceNote);
-      text('targetLabel', revDiscUsd > 0.005 ? ('活动后商品售价（日常原价 ' + usd(netReverse.listingPrice) + ' · ' + revDiscPct + '% 折扣 · 实收净结算 ' + usd(netReverse.achievedNet) + '）') : ('自动倒推前台售价（按到账额 ' + usd(netReverse.netProceeds) + '）'));
-      text('target', usd(revDiscUsd > 0.005 ? netReverse.salePrice : netReverse.listingPrice));
-      text('targetLocalLabel', revDiscUsd > 0.005 ? '折后售价折合当地币' : '倒推前台价折合当地币');
-      const targetLocalVal = revDiscUsd > 0.005 ? netReverse.localSalePrice : netReverse.localListingPrice;
-      text('targetLocal', targetLocalVal ? asLocal(targetLocalVal, rule.currency) : '—');
-      if (revDiscUsd > 0.005) {
-        text('heroSaleLabel', '日常活动前原价');
-        text('heroSalePrice', usd(netReverse.listingPrice));
+      if (useAutoNetMode) {
+        text('targetLabel', revDiscUsd > 0.005
+          ? ('建议活动前标价（自动联动 · 折后成交 ' + usd(netReverse.salePrice) + ' · ' + revDiscPct + '% 折扣）')
+          : ('建议前台售价（自动随成本与目标利润联动）'));
+        text('target', usd(netReverse.listingPrice));
+        text('targetLocalLabel', revDiscUsd > 0.005 ? '建议标价折合当地币' : '建议前台价折合当地币');
+        text('targetLocal', netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '—');
+        if (revDiscUsd > 0.005) {
+          text('heroSaleLabel', '活动后折后成交价');
+          text('heroSalePrice', usd(netReverse.salePrice));
+        } else {
+          text('heroSaleLabel', '自动目标净结算额');
+          text('heroSalePrice', usd(netReverse.achievedNet));
+        }
       } else {
-        text('heroSaleLabel', '平台预计到账净额');
-        text('heroSalePrice', usd(netReverse.netProceeds));
+        text('targetLabel', revDiscUsd > 0.005 ? ('活动后商品售价（日常原价 ' + usd(netReverse.listingPrice) + ' · ' + revDiscPct + '% 折扣 · 实收净结算 ' + usd(netReverse.achievedNet) + '）') : ('倒推前台售价（已锁定到账额 ' + usd(netReverse.netProceeds) + '）'));
+        text('target', usd(revDiscUsd > 0.005 ? netReverse.salePrice : netReverse.listingPrice));
+        text('targetLocalLabel', revDiscUsd > 0.005 ? '折后售价折合当地币' : '倒推前台价折合当地币');
+        const targetLocalVal = revDiscUsd > 0.005 ? netReverse.localSalePrice : netReverse.localListingPrice;
+        text('targetLocal', targetLocalVal ? asLocal(targetLocalVal, rule.currency) : '—');
+        if (revDiscUsd > 0.005) {
+          text('heroSaleLabel', '日常活动前原价');
+          text('heroSalePrice', usd(netReverse.listingPrice));
+        } else {
+          text('heroSaleLabel', '平台预计到账净额');
+          text('heroSalePrice', usd(netReverse.netProceeds));
+        }
       }
       hide('targetGuide', false);
       const netProfitUnit = cost != null && extra != null && activeReturnLoss != null &&
@@ -3796,13 +3941,21 @@ function update() {
     text('targetLocalLabel', '倒推前台价折合当地币');
     text('targetLocal', '—');
     hide('targetGuide', false);
-    const reverseBlockReason = !(activeNetTarget > 0)
-      ? '请先输入平台结算到账额（USD）。'
-      : !Number.isFinite(reverseCommissionPct)
-        ? '请先获取或填写有效的商品类目佣金率。'
-        : netReverseShipping == null
-          ? '请填写卖家实际承担的平台 shipping_cost（若由买家全额承担，请勾选「买家承担运费」或填 0）。'
-          : '当前条件无法倒推出有效售价，请检查站点费用参数。';
+    const reverseBlockReason = useAutoNetMode
+      ? (cost == null
+        ? '请先填写商品采购成本与人民币汇率，系统将自动计算目标净结算额并倒推售价。'
+        : !Number.isFinite(reverseCommissionPct)
+          ? '请先获取或填写有效的商品类目佣金率。'
+          : netReverseShipping == null
+            ? '请填写卖家实际承担的尾程运费（若由买家全额承担，请勾选「买家承担运费」或填 0）。'
+            : '当前目标利润率与佣金/税费/广告率合计已达到或超过 100%，请调低目标利润或费率。')
+      : !(activeNetTarget > 0)
+        ? '当前为「手动固定净结算额」模式，请填写净结算额（USD），或切回「自动计算」由成本与利润自动驱动售价。'
+        : !Number.isFinite(reverseCommissionPct)
+          ? '请先获取或填写有效的商品类目佣金率。'
+          : netReverseShipping == null
+            ? '请填写卖家实际承担的尾程运费（若由买家全额承担，请勾选「买家承担运费」或填 0）。'
+            : '当前条件无法倒推出有效售价，请检查站点费用参数。';
     text('targetGuide', reverseBlockReason);
     text('mainShipping', netReverseShipping==null?'待填写平台物流扣费':usd(netReverseShipping));
     text('sales', '—');
@@ -4201,7 +4354,7 @@ $('demo').addEventListener('click',()=>{
   $('form').reset();
   chooseMode('standard');
   activeRoute = route();
-  const sample = {fx:6.6735,local:19.6817,pricingBasis:'net',cost:45,inbound:5,grams:280,length:18,width:12,height:8,cnMode:'official',price:'',goal:4,quickNetUsd:12.5,bridgeNet:12.5,bridgeSource:'manual',bridgeMethod:'model',bridgeFreight:'cainiao',bridgePercent:16,bridgeFlat:0,commission:16,fixed:0,discount:5,taxRate:0,adInputMode:'budget',adSpend:300,adRoasInput:6,adSharePct:50,adTargetProfit:1200,adCpc:0.22,adCvr:7.5};
+  const sample = {fx:6.6735,local:19.6817,pricingBasis:'net',netTargetMode:'auto',cost:45,inbound:5,grams:280,length:18,width:12,height:8,cnMode:'official',price:'',goal:4,quickNetUsd:'',bridgeNet:'',bridgeSource:'manual',bridgeMethod:'model',bridgeFreight:'cainiao',bridgePercent:16,bridgeFlat:0,commission:16,fixed:0,discount:5,taxRate:0,adInputMode:'budget',adSpend:300,adRoasInput:6,adSharePct:50,adTargetProfit:1200,adCpc:0.22,adCvr:7.5};
   Object.entries(sample).forEach(([id,value])=>{ $(id).value=value; });
   update();
   text('modeNote','附件演示数据。实单请换成平台报价和店铺实际扣点。');
@@ -4210,9 +4363,15 @@ $('clearForm').addEventListener('click',clearCurrent);
 $('applyTarget').addEventListener('click',()=>{
   if (!quoteResult) return;
   $('price').value = quoteResult.target.toFixed(2);
+  if ($('pricingBasis').value === 'net' && mode !== 'full' && $('netTargetMode')) {
+    $('netTargetMode').value = 'manual';
+    if ($('bridgeNet')) $('bridgeNet').value = quoteResult.target.toFixed(2);
+  }
   update();
   remember();
-  text('actionNote','已用建议价更新当前测算。');
+  text('actionNote', $('pricingBasis').value === 'net' && mode !== 'full'
+    ? '已将当前目标净结算额锁定为手动固定值（切回「自动计算」即可恢复实时联动）。'
+    : '已用建议价更新当前测算。');
 });
 $('copyQuote').addEventListener('click',async ()=>{
   if (!quoteResult) return;
@@ -4285,14 +4444,30 @@ $('btnFetchOfficialCat').addEventListener('click', () => {
   }
   requestCategory();
 });
-// Keep the two Net Proceeds controls synchronized in either direction.
+// Keep the two Net Proceeds controls synchronized and auto-switch auto/manual cleanly.
 $('price').addEventListener('input', () => {
-  if ($('pricingBasis').value === 'net' && $('bridgeNet')) $('bridgeNet').value = $('price').value;
+  if ($('pricingBasis').value === 'net' && mode !== 'full') {
+    const val = $('price').value.trim();
+    if ($('netTargetMode')) $('netTargetMode').value = val ? 'manual' : 'auto';
+    if ($('bridgeNet')) $('bridgeNet').value = $('price').value;
+  }
   update();
   remember();
 });
 $('bridgeNet').addEventListener('input', () => {
-  if ($('pricingBasis').value === 'net' && $('price')) $('price').value = $('bridgeNet').value;
+  if ($('pricingBasis').value === 'net' && mode !== 'full') {
+    const val = $('bridgeNet').value.trim();
+    if ($('netTargetMode')) $('netTargetMode').value = val ? 'manual' : 'auto';
+    if ($('price')) $('price').value = $('bridgeNet').value;
+  }
+  update();
+  remember();
+});
+$('netTargetMode')?.addEventListener('change', () => {
+  if ($('netTargetMode').value === 'auto' && $('pricingBasis').value === 'net' && mode !== 'full') {
+    $('price').value = '';
+    if ($('bridgeNet')) $('bridgeNet').value = '';
+  }
   update();
   remember();
 });
@@ -4808,6 +4983,7 @@ $('calcModeSwitch')?.addEventListener('click', e => {
   $('calcModeSwitch').dataset.lastMode = cm;
   if (cm === 'net') {
     $('pricingBasis').value = 'net';
+    if ($('netTargetMode')) $('netTargetMode').value = 'auto';
   } else {
     $('pricingBasis').value = 'gross';
   }

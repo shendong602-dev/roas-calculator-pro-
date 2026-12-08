@@ -1037,3 +1037,201 @@ test('net-proceeds break-even and extraOut do not double-count shipping/tax or u
   assert.match(html, /revDiscUsd > 0\.005 \? '实收净结算 ' \+ usd\(netReverse\.achievedNet\)/);
   assert.match(html, /text\('shippingOut', usd\(netReverse\.shippingUsd\) \+ freightSourceNote\)/);
 });
+
+test('cost & profit-goal auto-drive selling price across all 8 factors without locking on stale net proceeds, while preserving manual net & forward gross modes', () => {
+  const mainScript = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
+    .map(m => m[1])
+    .find(code => code.includes('function update()'));
+  assert.ok(mainScript);
+
+  const elemMap = new Map();
+  const makeEl = (id = '', tag = 'div') => {
+    const el = {
+      id, tagName: tag.toUpperCase(), value: '', defaultValue: '', type: '',
+      checked: false, defaultChecked: false, disabled: false, hidden: false, open: false,
+      textContent: '', innerHTML: '', placeholder: '', href: '',
+      dataset: {}, style: {}, options: [], selectedIndex: 0,
+      validity: { valid: true },
+      get valueAsNumber() { const n = Number(this.value); return this.value === '' ? NaN : n; },
+      get selectedOptions() { return [{ textContent: this.value }]; },
+      classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
+      _listeners: {},
+      addEventListener(ev, fn) { (this._listeners[ev] ||= []).push(fn); },
+      dispatchEvent(ev) { (this._listeners[ev.type] || []).forEach(fn => fn(ev)); },
+      click() { (this._listeners.click || []).forEach(fn => fn({ target: this })); },
+      setAttribute() {}, getAttribute: () => null, focus() {},
+      replaceChildren(...a) { this.options = a; }, add(o) { this.options.push(o); }, append() {}, after() {},
+      querySelector: () => null, querySelectorAll: () => [], closest: () => makeEl('', 'details')
+    };
+    Object.defineProperty(el, 'parentElement', { get: () => makeEl('', 'label') });
+    return el;
+  };
+  for (const m of html.matchAll(/<([a-z0-9-]+)[^>]*\bid="([^"]+)"/gi)) {
+    const el = makeEl(m[2], m[1]);
+    if (m[1].toLowerCase() === 'input' && /type="checkbox"/i.test(m[0])) el.type = 'checkbox';
+    elemMap.set(m[2], el);
+  }
+  const formEl = elemMap.get('form');
+  formEl.reset = () => {};
+  formEl.querySelectorAll = () => [];
+  formEl.querySelector = () => makeEl('', 'section');
+  const makePlanOpts = () => [{ value: 'Classic', disabled: false, textContent: 'Classic' }, { value: 'Premium', disabled: false, textContent: 'Premium' }];
+  elemMap.get('catPlan').options = makePlanOpts();
+  elemMap.get('batchPlan').options = makePlanOpts();
+
+  for (const [k, v] of Object.entries({
+    site: 'MX', fulfillment: 'direct', pricingBasis: 'net', netTargetMode: 'auto',
+    goalType: 'amount', goal: '3', goalMargin: '20',
+    fx: '7', local: '20', cost: '30', inbound: '0',
+    price: '10', bridgeNet: '10',
+    commission: '16', discount: '0', fixedMode: 'official', fixed: '0',
+    taxRate: '0', withholding: '0', other: '0', variable: '0', returnRatePct: '0',
+    shipping: '0', currency: 'USD',
+    catPlan: 'Classic', commissionMode: 'manual', thresholdBasis: 'sale',
+    globalRateMode: 'apply', bridgeFixedMode: 'official', bridgeFreight: 'cainiao',
+    adInputMode: 'budget', adSpend: '', adRoasInput: '6', adSharePct: '50',
+    published: 'draft', singleBand: 'unknown', freightMode: 'single',
+    buyerShippingUse: 'manual', buyerShippingCurrency: 'MXN'
+  })) { if (elemMap.has(k)) elemMap.get(k).value = v; }
+  elemMap.get('buyerPaysShipping').checked = true;
+
+  const store = new Map();
+  const sb = {
+    console, Math, Number, String, Boolean, Array, Object, Set, Map, Date, JSON, RegExp, Error, Promise,
+    Intl, URL, Blob, Uint8Array, parseFloat, parseInt, isFinite, isNaN,
+    setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+    matchMedia: () => ({ matches: false }),
+    crypto: { randomUUID: () => 'u', getRandomValues: arr => arr.fill(0xab) },
+    atob: s => Buffer.from(s, 'base64').toString('binary'),
+    Option: function(t, v) { return { textContent: t, value: v }; },
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k,v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
+    location: { origin: 'https://shendong602-dev.github.io', hash: '#calculator', href: 'https://shendong602-dev.github.io/roas-calculator-pro-/mercado-libre/' },
+    navigator: { clipboard: { writeText: async () => {} } },
+    fetch: async () => ({ ok: true, status: 200, text: async () => '{}', json: async () => ({}) }),
+    AbortSignal: { timeout: () => ({}) },
+    document: {
+      body: makeEl('body', 'body'),
+      getElementById: id => elemMap.get(id) ?? null,
+      querySelector: sel => { const m = sel.match(/\[data-mode="([^"]+)"\]/); return m ? { textContent: m[1] } : makeEl(); },
+      querySelectorAll: () => [], createElement: t => makeEl('', t), addEventListener() {}
+    },
+    window: { addEventListener() {}, location: { origin: 'https://shendong602-dev.github.io', hash: '#calculator' } }
+  };
+  sb.globalThis = sb; sb.self = sb;
+  vm.createContext(sb);
+  vm.runInContext(mainScript + '\n;globalThis.__autoTest = { update, chooseMode };', sb);
+
+  const readUsd = id => Number(elemMap.get(id).textContent.replace(/[^0-9.-]/g, ''));
+
+  // Baseline: cost=30 CNY, goal=$3, stale price='10' & bridgeNet='10' MUST NOT lock selling price
+  sb.__autoTest.update();
+  const pBase = readUsd('target');
+  const profBase = readUsd('profit');
+  assert.ok(pBase > 0 && pBase < 12, `Expected auto price around $10.64 (not locked on net=10 -> $13.87), got ${pBase}`);
+  assert.ok(Math.abs(profBase - 3) < 0.05, `Expected target profit ~$3.00, got ${profBase}`);
+
+  // 1) Cost: 30 -> 50 CNY -> selling price rises immediately
+  elemMap.get('cost').value = '50';
+  sb.__autoTest.update();
+  const pCost50 = readUsd('target');
+  assert.ok(pCost50 > pBase + 2, `Cost 30->50 must increase price (${pBase} -> ${pCost50})`);
+  assert.ok(Math.abs(readUsd('profit') - 3) < 0.05, `Profit must still meet $3 target after cost change`);
+
+  // Repeated change back 50 -> 30 returns to exact pBase (no stale lock)
+  elemMap.get('cost').value = '30';
+  sb.__autoTest.update();
+  assert.equal(readUsd('target'), pBase, 'Reverting cost must return to exact baseline price without stale lock');
+
+  // 2) Inbound: 0 -> 14 CNY (+$2) -> selling price rises
+  elemMap.get('inbound').value = '14';
+  sb.__autoTest.update();
+  const pInbound = readUsd('target');
+  assert.ok(pInbound > pBase + 2, `Inbound 0->14 CNY must increase price (${pBase} -> ${pInbound})`);
+  elemMap.get('inbound').value = '0';
+
+  // 3) Goal: $3 -> $5 -> selling price rises & profit achieves $5
+  elemMap.get('goal').value = '5';
+  sb.__autoTest.update();
+  const pGoal5 = readUsd('target');
+  assert.ok(pGoal5 > pBase + 2, `Goal $3->$5 must increase price (${pBase} -> ${pGoal5})`);
+  assert.ok(Math.abs(readUsd('profit') - 5) < 0.05, `Expected achieved profit ~$5.00, got ${readUsd('profit')}`);
+
+  // 4) Commission: 16% -> 20% -> selling price rises
+  elemMap.get('commission').value = '20';
+  sb.__autoTest.update();
+  const pComm20 = readUsd('target');
+  assert.ok(pComm20 > pGoal5 + 0.3, `Commission 16->20% must increase price (${pGoal5} -> ${pComm20})`);
+  elemMap.get('commission').value = '16';
+
+  // 5) Discount: 0% -> 10% -> pre-discount listing price rises so post-discount profit still meets $5
+  elemMap.get('discount').value = '10';
+  sb.__autoTest.update();
+  const pDisc10 = readUsd('target');
+  assert.ok(pDisc10 > pGoal5 + 1, `Discount 0->10% must increase listing price (${pGoal5} -> ${pDisc10})`);
+  assert.ok(Math.abs(readUsd('profit') - 5) < 0.05, `Post-discount profit must still achieve $5 target, got ${readUsd('profit')}`);
+  elemMap.get('discount').value = '0';
+
+  // 6) Ad spend / ROAS: adSpend=300, ROAS=6 -> ROAS=4 -> selling price rises to cover ad cost
+  elemMap.get('adSpend').value = '300';
+  elemMap.get('adRoasInput').value = '6';
+  sb.__autoTest.update();
+  const pAdRoas6 = readUsd('target');
+  assert.ok(pAdRoas6 > pGoal5 + 0.5, `Active ad spend must increase price (${pGoal5} -> ${pAdRoas6})`);
+  elemMap.get('adRoasInput').value = '4';
+  sb.__autoTest.update();
+  const pAdRoas4 = readUsd('target');
+  assert.ok(pAdRoas4 > pAdRoas6 + 0.3, `Lower ROAS 6->4 must further increase price (${pAdRoas6} -> ${pAdRoas4})`);
+  elemMap.get('adSpend').value = '';
+
+  // 7) Return rate: 0% -> 10% -> selling price rises
+  elemMap.get('returnRatePct').value = '10';
+  sb.__autoTest.update();
+  const pRet10 = readUsd('target');
+  assert.ok(pRet10 > pGoal5 + 0.3, `Return rate 0->10% must increase price (${pGoal5} -> ${pRet10})`);
+  elemMap.get('returnRatePct').value = '0';
+
+  // 8) Seller tail shipping: buyerPays=false, shipping=$4 -> selling price rises
+  elemMap.get('buyerPaysShipping').checked = false;
+  elemMap.get('shipping').value = '4';
+  sb.__autoTest.update();
+  const pShip4 = readUsd('target');
+  assert.ok(pShip4 > pGoal5 + 2.5, `Seller shipping $0->$4 must increase price (${pGoal5} -> ${pShip4})`);
+  assert.ok(Math.abs(readUsd('profit') - 5) < 0.05, `Profit with $4 seller shipping must still meet $5 target, got ${readUsd('profit')}`);
+
+  // FTI mode also auto-drives from cost & goal without stale lock
+  sb.__autoTest.chooseMode('fti');
+  elemMap.get('buyerPaysShipping').checked = true;
+  elemMap.get('shipping').value = '';
+  sb.__autoTest.update();
+  const pFtiGoal5 = readUsd('target');
+  elemMap.get('cost').value = '60';
+  sb.__autoTest.update();
+  const pFtiCost60 = readUsd('target');
+  assert.ok(pFtiCost60 > pFtiGoal5 + 3, `FTI direct auto mode must react to cost changes (${pFtiGoal5} -> ${pFtiCost60})`);
+
+  // Manual fixed net mode: locks net proceeds at $15; changing cost changes profit, NOT locked price
+  sb.__autoTest.chooseMode('standard');
+  elemMap.get('netTargetMode').value = 'manual';
+  elemMap.get('price').value = '15';
+  elemMap.get('cost').value = '30';
+  sb.__autoTest.update();
+  const pManual1 = readUsd('target');
+  const profManual1 = readUsd('profit');
+  elemMap.get('cost').value = '50';
+  sb.__autoTest.update();
+  const pManual2 = readUsd('target');
+  const profManual2 = readUsd('profit');
+  assert.equal(pManual2, pManual1, 'Manual fixed net mode must keep selling price locked when cost changes');
+  assert.ok(profManual2 < profManual1 - 2, 'Manual fixed net mode must reduce profit when cost rises');
+
+  // Forward Gross mode: user-entered foreground selling price is NEVER overwritten
+  elemMap.get('pricingBasis').value = 'gross';
+  elemMap.get('price').value = '25';
+  elemMap.get('cost').value = '30';
+  sb.__autoTest.update();
+  const profGross1 = readUsd('profit');
+  elemMap.get('cost').value = '50';
+  sb.__autoTest.update();
+  assert.equal(elemMap.get('price').value, '25', 'Forward gross mode must NEVER overwrite user-entered foreground price');
+  assert.ok(readUsd('profit') < profGross1 - 2, 'Forward gross mode must recalculate profit from fixed foreground price');
+});
