@@ -3763,6 +3763,196 @@ refreshRates();
   }
 })();
 
+
+const MELI_ACCOUNT_ENDPOINT='https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/meli-account';
+function localDateValue(date){
+  const adjusted=new Date(date.getTime()-date.getTimezoneOffset()*60000);
+  return adjusted.toISOString().slice(0,10);
+}
+async function meliApiCall(action,payload={},needsSession=true){
+  const headers={'Content-Type':'application/json','apikey':ratesAnon,'Authorization':'Bearer '+ratesAnon};
+  if(needsSession&&meliSessionToken)headers['x-meli-session']=meliSessionToken;
+  const response=await fetch(MELI_ACCOUNT_ENDPOINT,{method:'POST',headers,body:JSON.stringify({action,...payload})});
+  let data=null;try{data=await response.json();}catch{}
+  if(!response.ok||!data?.ok)throw new Error(data?.error||('API 请求失败 HTTP '+response.status));
+  return data;
+}
+function meliApiMessage(message,warning=false){
+  const el=$('meliApiMessage');if(!el)return;
+  el.textContent=message;el.classList.toggle('meli-api-warning',Boolean(warning));
+}
+async function checkMeliApiConnection(){
+  if(!meliSessionToken){
+    text('meliApiStatus','尚未连接美客多账户');
+    text('meliAdsApiStatus','等待账户连接');
+    hide('meliDisconnectBtn',true);
+    return;
+  }
+  try{
+    const result=await meliApiCall('status');
+    text('meliApiStatus','已连接账户 '+result.meli_user_id);
+    text('meliAdsApiStatus','已连接 · '+result.meli_user_id);
+    hide('meliDisconnectBtn',false);
+    meliApiMessage('账户授权有效期至 '+new Date(result.token_expires_at).toLocaleString('zh-CN')+'。Access Token 会在服务端安全刷新。');
+  }catch(error){
+    meliSessionToken='';
+    try{localStorage.removeItem('meli-api-session-v1');}catch{}
+    text('meliApiStatus','授权失效，请重新连接');
+    text('meliAdsApiStatus','需要重新连接');
+    hide('meliDisconnectBtn',true);
+    meliApiMessage(error.message||'账户连接已失效。',true);
+  }
+}
+async function syncMeliItem(){
+  const itemId=$('meliItemId').value.trim().toUpperCase();
+  if(!/^(MLM|MLB|MLC|MCO|MLA|MLU)\d{5,20}$/.test(itemId)){
+    meliApiMessage('请填写有效的已刊登商品 ID，例如 MLB1234567890。',true);return;
+  }
+  $('meliSyncItemBtn').disabled=true;text('meliApiStatus','正在查询官方商品费用…');
+  try{
+    const result=await meliApiCall('item',{itemId});
+    meliApiSnapshot=result;
+    $('useMeliApiActual').checked=false;
+    renderMeliApiSnapshot(meliApiSnapshot,$('site').value,number('local'),null);
+    update();
+    meliApiMessage('已同步商品详情和 shipping_options/cost。若 shipping_options/cost 不可用，系统会标记并回退到 net_proceeds.shipping_cost，不会伪称两者相同。');
+  }catch(error){
+    meliApiSnapshot=null;$('useMeliApiActual').checked=false;
+    hide('meliApiSnapshot',true);
+    text('meliApiStatus','官方 API 查询失败');
+    meliApiMessage(error.message||'无法读取该商品。确认商品 ID、授权账户和商品状态。',true);
+    update();
+  }finally{$('meliSyncItemBtn').disabled=false;}
+}
+async function syncMeliAds(){
+  const itemId=$('meliItemId').value.trim().toUpperCase();
+  const dateFrom=$('adDateFrom').value,dateTo=$('adDateTo').value;
+  if(!/^(MLM|MLB|MLC|MCO|MLA|MLU)\d{5,20}$/.test(itemId)){
+    text('meliAdsApiMessage','请先在上方填写并同步已刊登商品 ID。');return;
+  }
+  if(!dateFrom||!dateTo||dateTo<dateFrom){
+    text('meliAdsApiMessage','请检查广告统计日期范围。');return;
+  }
+  $('meliSyncAdsBtn').disabled=true;text('meliAdsApiStatus','正在读取 Product Ads 指标…');
+  try{
+    let result=await meliApiCall('ads',{itemId,advertiserId:$('meliAdvertiserId').value.trim()||null,dateFrom,dateTo});
+    if(result.needs_advertiser){
+      const advertisers=result.advertisers||[];
+      if(advertisers.length===1){
+        $('meliAdvertiserId').value=String(advertisers[0].advertiser_id);
+        result=await meliApiCall('ads',{itemId,advertiserId:$('meliAdvertiserId').value,dateFrom,dateTo});
+      }else{
+        const choices=advertisers.map(a=>String(a.advertiser_id)+' ('+(a.site_id||'')+')').join('、');
+        text('meliAdsApiStatus','请选择广告账户');
+        text('meliAdsApiMessage',advertisers.length?'可用 Advertiser ID：'+choices:'该站点未返回 Product Ads 广告账户。');
+        return;
+      }
+    }
+    const metrics=result.metrics||{};
+    const site=$('site').value;
+    const currency=result.currency_id||rules[site]?.currency;
+    const rate=number('local');
+    const convert=value=>{
+      if(!Number.isFinite(value))return null;
+      if(currency==='USD')return value;
+      if(currency===rules[site]?.currency&&rate>0)return value/rate;
+      return null;
+    };
+    const spendUsd=convert(metrics.cost);
+    const adSalesUsd=convert(metrics.total_amount);
+    const organicSalesUsd=convert(metrics.organic_units_amount||0);
+    if(spendUsd==null||adSalesUsd==null||organicSalesUsd==null){
+      throw new Error('广告指标币种 '+currency+' 与当前站点汇率不匹配，请先核对站点和汇率。');
+    }
+    $('adInputMode').value='actual';
+    $('adSpend').value=spendUsd.toFixed(2);
+    $('adSalesInput').value=adSalesUsd.toFixed(2);
+    $('adSharePct').value=(adSalesUsd+organicSalesUsd)>0?(adSalesUsd/(adSalesUsd+organicSalesUsd)*100).toFixed(2):'100';
+    meliAdsSnapshot=result;
+    text('meliAdsApiStatus','同步成功 · '+result.ad_group_count+' 个广告组');
+    text('meliAdsApiMessage','官方 Product Ads：花费 '+meliApiMoney(metrics.cost,currency)+'，广告归因销售额 '+meliApiMoney(metrics.total_amount,currency)+'，自然销售额 '+meliApiMoney(metrics.organic_units_amount||0,currency)+'，点击 '+(metrics.clicks??0)+'。已按当前汇率折 USD 并填入实际广告复盘。');
+    update();
+  }catch(error){
+    text('meliAdsApiStatus','广告 API 同步失败');
+    text('meliAdsApiMessage',error.message||'无法读取广告指标。');
+  }finally{$('meliSyncAdsBtn').disabled=false;}
+}
+async function applyMeliPriceDiscount(){
+  const itemId=$('meliItemId').value.trim().toUpperCase();
+  const startDate=$('promoStartDate').value,finishDate=$('promoFinishDate').value;
+  const discountPct=number('discount')??0;
+  const targetNet=number('promoNetProceeds')??number('price');
+  if(!itemId){text('promoStatus','请先填写已刊登商品 ID。');return;}
+  const confirmText='即将通过美客多官方 API 对商品 '+itemId+' 创建 PRICE_DISCOUNT 活动，活动日期 '+startDate+' 至 '+finishDate+'。这是对真实商品的写入操作，确定继续吗？';
+  if(!confirm(confirmText))return;
+  $('applyMeliPromotionBtn').disabled=true;text('promoStatus','正在核对定价模型并提交活动…');
+  try{
+    const result=await meliApiCall('promotion-apply',{
+      itemId,startDate,finishDate,discountPct,netProceedsAfterPromotion:targetNet
+    });
+    const offer=result.result||{};
+    text('promoStatus','活动已提交。定价模型：'+result.pricing_model+
+      (offer.original_price!=null?' · 活动前价 '+offer.original_price:'')+
+      (offer.price!=null?' · 活动价 '+offer.price:'')+
+      (offer.offer_id?' · Offer '+offer.offer_id:'')+
+      '。请重新同步商品，确认平台最终生效状态。');
+    await syncMeliItem();
+  }catch(error){
+    text('promoStatus','活动提交失败：'+(error.message||'未知错误'));
+  }finally{$('applyMeliPromotionBtn').disabled=false;}
+}
+$('meliConnectBtn')?.addEventListener('click',async()=>{
+  const popup=window.open('about:blank','meliOAuth','width=760,height=820');
+  if(!popup){meliApiMessage('浏览器拦截了授权弹窗，请允许本站弹窗后重试。',true);return;}
+  $('meliConnectBtn').disabled=true;text('meliApiStatus','正在启动美客多授权…');
+  try{
+    const result=await meliApiCall('authorize',{},false);
+    popup.location.href=result.authorization_url;
+  }catch(error){
+    popup.close();text('meliApiStatus','授权初始化失败');meliApiMessage(error.message||'授权初始化失败。',true);
+  }finally{$('meliConnectBtn').disabled=false;}
+});
+window.addEventListener('message',event=>{
+  if(event.origin!=='https://dpicdaovlcvnagvhrfow.supabase.co')return;
+  if(event.data?.type==='meli-oauth-success'&&/^[a-f0-9]{64}$/.test(event.data.sessionToken||'')){
+    meliSessionToken=event.data.sessionToken;
+    try{localStorage.setItem('meli-api-session-v1',meliSessionToken);}catch{}
+    checkMeliApiConnection();
+  }else if(event.data?.type==='meli-oauth-error'){
+    text('meliApiStatus','授权失败');
+    meliApiMessage(event.data.error||'美客多授权失败，请检查开发者应用设置。',true);
+  }
+});
+$('meliDisconnectBtn')?.addEventListener('click',async()=>{
+  try{await meliApiCall('disconnect');}catch{}
+  meliSessionToken='';meliApiSnapshot=null;meliAdsSnapshot=null;
+  try{localStorage.removeItem('meli-api-session-v1');}catch{}
+  $('useMeliApiActual').checked=false;hide('meliApiSnapshot',true);
+  text('meliApiStatus','已断开连接');text('meliAdsApiStatus','等待账户连接');
+  meliApiMessage('美客多账户连接已断开。');update();
+});
+$('meliSyncItemBtn')?.addEventListener('click',syncMeliItem);
+$('useMeliApiActual')?.addEventListener('change',()=>update());
+$('meliItemId')?.addEventListener('input',()=>{
+  if(meliApiSnapshot&&meliApiSnapshot.item?.id!==$('meliItemId').value.trim().toUpperCase()){
+    meliApiSnapshot=null;$('useMeliApiActual').checked=false;hide('meliApiSnapshot',true);update();
+  }
+});
+$('meliSyncAdsBtn')?.addEventListener('click',syncMeliAds);
+$('applyMeliPromotionBtn')?.addEventListener('click',applyMeliPriceDiscount);
+$('price')?.addEventListener('input',()=>{
+  if(!$('promoNetProceeds').value)$('promoNetProceeds').value=$('price').value;
+});
+const promoToday=localDateValue(new Date());
+const promoMax=new Date();promoMax.setDate(promoMax.getDate()+13);
+const adWeekAgo=new Date();adWeekAgo.setDate(adWeekAgo.getDate()-6);
+if($('promoStartDate')&&!$('promoStartDate').value)$('promoStartDate').value=promoToday;
+if($('promoFinishDate')&&!$('promoFinishDate').value)$('promoFinishDate').value=localDateValue(promoMax);
+if($('promoNetProceeds')&&!$('promoNetProceeds').value)$('promoNetProceeds').value=$('price')?.value||'';
+if($('adDateFrom')&&!$('adDateFrom').value)$('adDateFrom').value=localDateValue(adWeekAgo);
+if($('adDateTo')&&!$('adDateTo').value)$('adDateTo').value=promoToday;
+checkMeliApiConnection();
+
 </script>
 <style>
 .wx-btn{appearance:none;border:0;background:transparent;padding:0 3px;margin:0;font:inherit;font-weight:800;color:#17573b;text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline;width:auto!important;min-height:auto!important}
