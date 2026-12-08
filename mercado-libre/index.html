@@ -478,9 +478,9 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>人民币 / 1 USD<input id="fx" type="number" min=".0001" step="any" placeholder="输入结汇汇率"></label>
 <label>商品成本 · 人民币<input id="cost" type="number" min="0" step="any" placeholder="单件采购或生产成本"></label>
 <label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="" placeholder="选填，默认 0"></label>
+<label id="netProceedsMainField"><span id="priceLabel">净收益计算 · 目标到账净额 USD（选填）</span><input id="price" type="number" min=".01" step="any" placeholder="填期望净收益按官网直算标价；留空按利润率算"></label>
 <label id="goalMarginField">目标净利润率 %<input id="goalMargin" type="number" max="99.99" step="any" value="" placeholder="如 25（留空填净收益也能算）"></label>
 <label id="goalAmountField" hidden>目标单件利润 · USD<input id="goal" type="number" step="any" value="" placeholder="如 3"></label>
-<label id="netProceedsMainField"><span id="priceLabel">净收益计算 · 目标到账净额 USD（选填）</span><input id="price" type="number" min=".01" step="any" placeholder="填期望净收益按官网直算标价；留空按利润率算"></label>
 <label id="returnRateField">退货率 · %（选填，退货按商品全损计）<input id="returnRatePct" type="number" min="0" max="100" step="any" value="" placeholder="选填，如 5（留空按 0%）"></label>
 <label id="publishedField" hidden>全托管商品状态<select id="published"><option value="draft">准备刊登</option><option value="live">已刊登，请校验净收益</option></select></label>
 </div>
