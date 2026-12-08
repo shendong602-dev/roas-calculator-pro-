@@ -708,6 +708,8 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <details class="card" id="settings"><summary>商品其他费用</summary><div class="grid">
 <label id="intlField">另计国际段 · USD<input id="intl" type="number" min="0" step="any" value="0"></label>
 <label>其他固定费用 · USD<input id="other" type="number" min="0" step="any" value="0"></label>
+<label>预计退货率 · %<input id="returnRatePct" type="number" min="0" max="100" step="any" value="0" placeholder="例如 5"></label>
+<label>每笔退货不可回收损失 · USD<input id="returnLossPerReturn" type="number" min="0" step="any" placeholder="留空自动按商品成本 + 卖家运费估算"></label>
 
 <label>全局费用<select id="globalRateMode"><option value="apply">应用当前浏览器设定</option><option value="skip">仅算此商品的费用</option></select></label><label>商品专属费率 %<input id="variable" type="number" min="0" max="99.99" step="any" value="0"></label>
 <label id="minimumField">店铺最低刊登价 · USD<input id="minimum" type="number" min="0" step="any" value="0"></label>
@@ -758,6 +760,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div id="storageLine" hidden><dt>墨西哥 Full 仓储及处理</dt><dd id="storageOut">—</dd></div>
 <div><dt>税费（站点税率 + 代扣）</dt><dd id="taxOut">—</dd></div>
 <div><dt>其他固定与比例费用</dt><dd id="extraOut">—</dd></div>
+<div><dt>退货预期损失（按退货率计提）</dt><dd id="returnLossOut">—</dd></div>
 <div><dt>广告前单件毛利</dt><dd id="preAdProfitOut">—</dd></div>
 <div><dt>单件广告分摊（综合）</dt><dd id="adUnitOut">—</dd></div>
 <div><dt>广告后单件净利润</dt><dd id="postAdProfitOut">—</dd></div>
@@ -974,6 +977,7 @@ const MeliCalcEngine = (function () {
     const taxRatePct = p.taxRatePct ?? 0;
     const withholdingUsd = p.withholdingUsd ?? 0;
     const otherFixedUsd = p.otherFixedUsd ?? 0;
+    const returnLossUsd = p.returnLossUsd ?? 0;
     const nonAdVarPct = p.nonAdVarPct ?? 0;
 
     const commissionUsd = salePrice * commissionPct / 100;
@@ -982,7 +986,7 @@ const MeliCalcEngine = (function () {
     const nonAdVarUsd = salePrice * nonAdVarPct / 100;
     const otherTotalUsd = otherFixedUsd + nonAdVarUsd;
 
-    const totalPreAdCost = costUsd + commissionUsd + fixedFeeUsd + shippingUsd + storageUsd + taxTotalUsd + otherTotalUsd;
+    const totalPreAdCost = costUsd + commissionUsd + fixedFeeUsd + shippingUsd + storageUsd + taxTotalUsd + otherTotalUsd + returnLossUsd;
     const preAdProfit = salePrice - totalPreAdCost;
     const preAdMargin = preAdProfit / salePrice;
 
@@ -1005,7 +1009,7 @@ const MeliCalcEngine = (function () {
 
     return {
       salePrice, costUsd, commissionUsd, fixedFeeUsd, shippingUsd, storageUsd,
-      taxTotalUsd, otherTotalUsd, totalPreAdCost,
+      taxTotalUsd, otherTotalUsd, returnLossUsd, totalPreAdCost,
       preAdProfit, preAdMargin,
       breakEvenAcos, breakEvenRoas, maxCpa,
       targetUnitProfitUsd, allowableAdPerUnit, targetAcos, targetRoas
@@ -1733,7 +1737,7 @@ async function refreshRates(force = false, reconnect = false) {
 const scenarioKey = 'meli-pricing-scenarios-v2';
 const draftKey = 'meli-pricing-drafts-v2';
 const fields = [...$('form').querySelectorAll('input:not([type=password]):not([data-freight-editor]),select:not([data-freight-editor]):not([data-transient])')];
-const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr','quickNetUsd','ftiDiscountPct']);
+const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr','quickNetUsd','ftiDiscountPct','returnRatePct','returnLossPerReturn']);
 function readSaved(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
@@ -2538,8 +2542,12 @@ function update() {
     return flatFreight;
   };
   const cost = fx && buy != null && inbound != null ? (buy + inbound) / fx : null;
+  const returnRatePct = number('returnRatePct') ?? 0;
+  const returnLossOverride = number('returnLossPerReturn');
+  const returnLossPerReturn = returnLossOverride ?? (cost != null && shipping != null ? cost + shipping + (storage ?? 0) : null);
+  const expectedReturnLoss = returnRatePct === 0 ? 0 : (returnLossPerReturn == null ? null : returnLossPerReturn * returnRatePct / 100);
   const retained = commission != null && variable != null ? 1 - (commission + variable + taxRate) / 100 : 0;
-  const ready = [cost,extra,fixed,discount].every(n => n != null) && retained > 0;
+  const ready = [cost,extra,fixed,discount,expectedReturnLoss].every(n => n != null) && retained > 0;
   const ratesReady = paired ? shipStart != null && lowFreight != null && highFreight != null :
     flatFreight != null && (quoteScope === 'unknown' || shipStart != null);
   const listPrice = price == null ? null : cents(price);
@@ -2552,11 +2560,11 @@ function update() {
     const delivery = freightAt(listingCent);
     if (!ready || delivery == null || listingCent == null) return null;
     const listing = listingCent / 100, sale = cents(listing * factor);
-    return sale * retained - feeAtPrice(listing,sale) - delivery - cost - extra;
+    return sale * retained - feeAtPrice(listing,sale) - delivery - cost - extra - expectedReturnLoss;
   };
   const profit = listPrice == null ? null : profitAt(Math.round(listPrice * 100));
   const solve = (amount, margin) => !ready || !ratesReady || minimum == null ? null :
-    solveFreightBands({required:cost+extra+amount,retained:retained-margin,factor,minimum,
+    solveFreightBands({required:cost+extra+amount+expectedReturnLoss,retained:retained-margin,factor,minimum,
       feeStart,shipStart,fee:fixed,freightAt});
   const target = goal == null ? null : solve(marginMode ? 0 : goal,marginMode ? goal / 100 : 0);
   const breakEven = solve(0,0);
@@ -2587,7 +2595,7 @@ function update() {
   text('quoteContext',context);
   $('profit').classList.toggle('negative',profit != null && profit < 0);
   text('margin',profit == null || !sales ? '—' : (profit / sales * 100).toFixed(1) + '%');
-  text('sales',usd(sales)); text('discountAmount',listPrice!=null&&sales!=null?usd(Math.max(0,listPrice-sales)):'—'); text('fixedOut',usd(actualFixed));
+  text('sales',usd(sales)); text('discountAmount',listPrice!=null&&sales!=null?usd(Math.max(0,listPrice-sales)):'—'); text('fixedOut',usd(actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
   text('commissionOut',usd(sales == null || commission == null ? null : sales * commission / 100));
   text('shippingOut',usd(shipping)); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
@@ -2852,6 +2860,7 @@ function update() {
     taxRatePct:useActualApi?0:taxRate,
     withholdingUsd:useActualApi?0:(withholding??0),
     otherFixedUsd:other??0,
+    returnLossUsd:expectedReturnLoss??0,
     nonAdVarPct:useActualApi?0:(variableNonAd??0),
     goalType:$('goalType').value,
     goalValue:goal,
@@ -3196,6 +3205,8 @@ function runInputValidation({fx, local, buy, inbound, discount, commission, vari
   mark('commission', !full && !$('commissionField').hidden && rawVal('commission') !== '' && (numVal('commission') < 0 || numVal('commission') >= 100), '类目扣点必须在 0% 到 99.99% 之间。');
   mark('taxRate', rawVal('taxRate') !== '' && (numVal('taxRate') < 0 || numVal('taxRate') >= 100), '站点税率必须在 0% 到 99.99% 之间。');
   mark('adSpend', rawVal('adSpend') !== '' && numVal('adSpend') < 0, '广告花费不能为负数。');
+  mark('returnRatePct', rawVal('returnRatePct') !== '' && (numVal('returnRatePct') < 0 || numVal('returnRatePct') > 100), '退货率必须在 0% 到 100% 之间。');
+  mark('returnLossPerReturn', rawVal('returnLossPerReturn') !== '' && numVal('returnLossPerReturn') < 0, '单笔退货损失不能为负数。');
   mark('adRoasInput', $('adInputMode').value === 'budget' && rawVal('adRoasInput') !== '' && !(numVal('adRoasInput') > 0), '预期 ROAS 必须大于 0。');
   mark('adSalesInput', $('adInputMode').value === 'actual' && rawVal('adSalesInput') !== '' && numVal('adSalesInput') < 0, '广告销售额不能为负数。');
   mark('adSharePct', rawVal('adSharePct') !== '' && (numVal('adSharePct') < 1 || numVal('adSharePct') > 100), '广告销售额占比必须在 1% 到 100% 之间。');
