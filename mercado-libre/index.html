@@ -2711,10 +2711,10 @@ function update() {
   text('modeNote',full ? (fullyManaged ?
     '全托管按 global_net_proceeds（卖家期望每笔交易获得的净收入）核算；美客多管理买家售价及跨境履约配送。卖家实际发生的中国境内交运费用仍单独计入成本。发布后该值的调整受平台规则限制。' :
     (mode === 'standard' && logistics === 'direct'
-      ? '你填写的是平台净结算额，不是商品利润。倒推时只使用实际佣金、平台费用明细中的 shipping_cost 和其他已核实费用；国内送东莞官方交货点的费用另计入卖家成本，不再套用拉美买家末端运费表。'
+      ? '你填写的是平台净结算额，不是商品利润。倒推时只使用实际佣金、平台费用明细中的 shipping_cost 和其他已核实费用；国内交运费用已计入贴标与入仓成本，不再单独扣除。'
       : '按后台净收益核算。平台已计入净收益的佣金和物流不重复扣除；国内交运费用已计入贴标与入仓成本，不再单独计入。')) :
     mode === 'local' ? '本土店模式：适用当地站点本土经典/优质刊登佣金与本地物流/税费规则。' : mode === 'semi' ? '半托管：优先按店铺后台实际扣点/净结算口径核算；国内交运费用已计入贴标与入仓成本。' :
-      fti ? 'FTI：优先使用店铺已绑定/导入的实际扣点；官网公开类目费率仅作基准，合同减免需单独核实。国内送东莞交货点费用独立计入。' :
+      fti ? 'FTI：优先使用店铺已绑定/导入的实际扣点；官网公开类目费率仅作基准，合同减免需单独核实。国内交运费用已计入贴标与入仓成本，不重复扣除。' :
       (logistics === 'warehouse' && !rule.warehouseMin
         ? '提示：按美客多 Global Selling 公开规则，跨境官方海外仓（Full）目前仅开放墨西哥（MX）与智利（CL）；' + rule.name + '站跨境店通常走自发货（IDS），请核对店铺权限。'
         : '按成交价核算。先选履约方式，再按站点和类目查询官方费用。'));
@@ -3821,8 +3821,7 @@ function computeMultiSiteComparison() {
       }
     }
     results.push({
-      site,rule,localRate,commPct,firstLegCny,firstLegSource:handoff?.row?'重量档自动匹配':'手动/默认输入',
-      handoffWeight:handoff?.weight??weightInput.actualGrams,listingPrice,salePrice,
+      site,rule,localRate,commPct,listingPrice,salePrice,
       localPrice:!fullManaged&&listingPrice!=null&&localRate>0?listingPrice*localRate:null,
       shippingUsd:fullManaged?0:shippingUsd,fixedFeeUsd,netProfit,
       netProfitCny:netProfit!=null&&fx>0?netProfit*fx:null,netMarginPct,beRoas,
@@ -3850,7 +3849,7 @@ function renderMultiSiteComparison() {
     const siteCell = document.createElement('td');
     siteCell.innerHTML = '<strong>' + r.rule.name + ' (' + r.site + ')</strong>' + (isBest ? '<span class="best-site-badge">★ 最优</span>' : '');
     const freightCell = document.createElement('td');
-    freightCell.textContent = (r.firstLegSource==='重量档自动匹配'?'送仓自动 ':'送仓手填 ') + '¥' + Number(r.firstLegCny||0).toFixed(2) + (r.shippingUsd>0 ? ' · 平台尾程 '+usd(r.shippingUsd) : '');
+    freightCell.textContent = r.shippingUsd>0 ? '卖家承担平台尾程 '+usd(r.shippingUsd) : '买家/平台承担';
     const commCell = document.createElement('td');
     commCell.textContent = mode==='full' ? '已包含在净收益' : (Number.isFinite(r.commPct) ? r.commPct.toFixed(1) + '%' : '—');
     const priceCell = document.createElement('td');
@@ -3975,7 +3974,7 @@ function runBatchSkuPricing() {
       });
       const profitUsd=unit.preAdProfit;
       out.push({
-        sku,billWeight,firstLegCny,shippingUsd:0,commPct:0,
+        sku,billWeight,shippingUsd:0,commPct:0,
         listingPrice:netProceeds,localPrice:null,currency:rule.currency,
         profitUsd,profitCny:profitUsd*fx,marginPct:unit.preAdMargin*100,beRoas:unit.breakEvenRoas,
         statusNote:'全托管 global_net_proceeds · 不重复扣平台佣金/尾程；已计卖家税费、其他费与退货损失',
@@ -4008,7 +4007,7 @@ function runBatchSkuPricing() {
         listingPrice:rev.listingPrice,localPrice:rev.localListingPrice,currency:rule.currency,
         profitUsd:unit.preAdProfit,profitCny:unit.preAdProfit*fx,
         marginPct:unit.preAdMargin*100,beRoas:unit.breakEvenRoas,
-        statusNote:'净结算倒推 · 卖家活动折扣 '+discountPct+'% · '+(handoff?.note||'国内段费用采用手填值')+' · 送东莞 ¥'+firstLegCny.toFixed(2),
+        statusNote:'净结算倒推 · 卖家活动折扣 '+discountPct+'% · 国内交运已计入贴标与入仓成本',
         error:null
       });
       continue;
@@ -4033,9 +4032,9 @@ function runBatchSkuPricing() {
       salePrice,costUsd,commissionPct:commPct,fixedFeeUsd,shippingUsd,
       storageUsd:0,taxRatePct,withholdingUsd,otherFixedUsd:otherFixed,returnLossUsd:returnLoss,nonAdVarPct
     });
-    const statusNote=(handoff?.note||'未配置自动重量档，国内段费用采用手填值')+' · 送东莞 ¥'+firstLegCny.toFixed(2);
+    const statusNote='国内交运已计入贴标与入仓成本，不重复扣除';
     out.push({
-      sku,billWeight,firstLegCny,shippingUsd,commPct,
+      sku,billWeight,shippingUsd,commPct,
       listingPrice:solved,localPrice:solved*localRate,currency:rule.currency,
       profitUsd:unit.preAdProfit,profitCny:unit.preAdProfit*fx,
       marginPct:unit.preAdMargin*100,beRoas:unit.breakEvenRoas,statusNote,error:null
