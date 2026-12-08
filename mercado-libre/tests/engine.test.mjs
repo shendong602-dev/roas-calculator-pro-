@@ -58,6 +58,38 @@ test('zero discount does not change the reverse price and 100% discount is rejec
   }), null);
 });
 
+test('reverse pricing switches correctly across fixed-fee and freight thresholds', () => {
+  const shared = {
+    commissionPct: 16, discountPct: 10, localRate: 19.68, minUsd: 0,
+    useOfficialFee: true, feeThresholdLocal: 299, feeAmountLocal: 33,
+    manualFixedUsd: 0, usePairedFreight: true, freightGateLocal: 299,
+    lowFreightUsd: 2.05, highFreightUsd: 4.8, miscUsd: 0
+  };
+  const belowGate = engine.reverseNetToListingPrice({ ...shared, netProceeds: 5 });
+  assert.ok(belowGate);
+  assert.equal(belowGate.fixedFeeUsd, 33 / 19.68);
+  assert.equal(belowGate.shippingUsd, 2.05);
+  assert.equal(belowGate.salePrice, Math.round(belowGate.listingPrice * 0.9 * 100 + 1e-9) / 100);
+  assert.ok(belowGate.achievedNet >= 5);
+
+  const aboveGate = engine.reverseNetToListingPrice({ ...shared, netProceeds: 50 });
+  assert.ok(aboveGate);
+  assert.equal(aboveGate.fixedFeeUsd, 0);
+  assert.equal(aboveGate.shippingUsd, 4.8);
+  assert.equal(aboveGate.salePrice, Math.round(aboveGate.listingPrice * 0.9 * 100 + 1e-9) / 100);
+  assert.ok(aboveGate.achievedNet >= 50);
+});
+
+test('a zero-percent commission remains a valid rate in the calculation engine', () => {
+  const unit = engine.computeUnitEconomics({
+    salePrice: 90, costUsd: 30, commissionPct: 0, fixedFeeUsd: 0,
+    shippingUsd: 0, storageUsd: 0, taxRatePct: 0, withholdingUsd: 0,
+    otherFixedUsd: 0, returnLossUsd: 0, nonAdVarPct: 0
+  });
+  assert.equal(unit.commissionUsd, 0);
+  assert.equal(unit.preAdProfit, 60);
+});
+
 test('commission and profit are calculated from the discounted checkout price', () => {
   const unit = engine.computeUnitEconomics({
     salePrice: 90, costUsd: 30, commissionPct: 16, fixedFeeUsd: 0,
