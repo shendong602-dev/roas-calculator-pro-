@@ -2702,6 +2702,7 @@ function update() {
     local
   });
 
+  let activeReturnLoss = expectedReturnLoss;
   if (netReverse) {
     // Update Quick Net Strip & Bridge Summary & Hero Card when in Net Proceeds mode!
     hide('quickNetStrip', false);
@@ -2712,12 +2713,17 @@ function update() {
     text('bridgeHighlight', usd(netReverse.listingPrice));
     text('bridgeSummaryNote', '按净收益 ' + usd(netReverse.netProceeds) + ' 自动倒推前台价（' + (netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '') + '）');
     if (isNetReverseMode) {
+      const netReturnLossPerReturn = returnLossInput !== '' && returnLossOverride == null ? null :
+        returnLossOverride ?? (cost != null ? cost + netReverse.shippingUsd + (storage ?? 0) : null);
+      activeReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
+        (netReturnLossPerReturn == null ? null : netReturnLossPerReturn * returnRatePct / 100);
+      text('returnLossOut', usd(activeReturnLoss));
       text('targetLabel', '自动倒推前台售价（按净收益 ' + usd(netReverse.netProceeds) + '）');
       text('target', usd(netReverse.listingPrice));
       text('targetLocalLabel', '倒推前台价折合当地币');
       text('targetLocal', netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '—');
       hide('targetGuide', false);
-      const netProfitEst = cost != null && extra != null ? (netReverse.netProceeds * (1 - (variable ?? 0) / 100 - taxRate / 100) - cost - extra - (shipping ?? 0)) : null;
+      const netProfitEst = cost != null && extra != null && activeReturnLoss != null ? (netReverse.netProceeds * (1 - (variable ?? 0) / 100 - taxRate / 100) - cost - extra - (shipping ?? 0) - activeReturnLoss) : null;
       const netMarginOnListing = netProfitEst != null && netReverse.salePrice > 0 ? (netProfitEst / netReverse.salePrice * 100).toFixed(1) + '%' : '—';
       text('targetGuide', ''+'卖家净收益 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
       if (netProfitEst != null) {
@@ -2792,8 +2798,8 @@ function update() {
     storageUsd:storage??0,
     taxRatePct:taxRate,
     withholdingUsd:withholding??0,
-    otherFixedUsd:other??0,
-    returnLossUsd:expectedReturnLoss,
+    otherFixedUsd:(other??0)+((isNetReverseMode&&netReverse)?(netReverse.miscUsd||0):0),
+    returnLossUsd:activeReturnLoss,
     nonAdVarPct:variableNonAd??0,
     goalType:$('goalType').value,
     goalValue:goal,
@@ -3029,6 +3035,7 @@ function renderUnitViz(unit, adUnitCost) {
     { label: '固定单件费', val: Math.max(0, unit.fixedFeeUsd), color: '#7db38f' },
     { label: '物流运费', val: Math.max(0, unit.shippingUsd + unit.storageUsd), color: '#d49a3a' },
     { label: '税费及其他', val: Math.max(0, unit.taxTotalUsd + unit.otherTotalUsd), color: '#9c7ca5' },
+    { label: '退货损失', val: Math.max(0, unit.returnLossUsd || 0), color: '#b45309' },
     { label: '单件广告费', val: Math.max(0, adFee), color: '#e06d53' },
     { label: postProfit >= 0 ? '单件净利润' : '单件亏损', val: Math.max(0, postProfit), color: '#1b8a4b' }
   ].filter(s => s.val > 0.0001);

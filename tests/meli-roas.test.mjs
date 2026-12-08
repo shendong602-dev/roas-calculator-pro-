@@ -452,3 +452,10 @@ assert.ok(shippingDeclIdx > 0 && returnLossRefIdx > shippingDeclIdx, 'shipping m
 assert.ok(html.includes("goalType:$('goalType').value"), 'updateRoasPanel must pass goalType so target ACOS/ROAS remain active');
 assert.ok(html.includes('goalValue:goal'), 'updateRoasPanel must pass goalValue so target ACOS/ROAS remain active');
 console.log('ALL 22 TEST SUITES PASSED (shipping TDZ crash fix and ROAS goal wiring verified).');
+
+// Test 23: Net Proceeds return-loss consistency, bridgeMisc ROAS alignment, and unit chart return-loss segment.
+assert.ok(html.includes('cost + netReverse.shippingUsd + (storage ?? 0)'), 'Net Proceeds auto return loss must use reversed official shippingUsd');
+assert.ok(html.includes('- (shipping ?? 0) - activeReturnLoss'), 'Net Proceeds hero netProfitEst must deduct activeReturnLoss');
+assert.ok(html.includes("otherFixedUsd:(other??0)+((isNetReverseMode&&netReverse)?(netReverse.miscUsd||0):0)"), 'ROAS panel must include bridgeMisc in Net Proceeds mode');
+assert.ok(html.includes("label: '退货损失'"), 'Unit economics bar chart must render the returnLossUsd segment');
+console.log('ALL 23 TEST SUITES PASSED (Net Proceeds return-loss, bridgeMisc ROAS sync & unit chart verified).');
