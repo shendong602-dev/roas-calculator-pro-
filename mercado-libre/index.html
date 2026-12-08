@@ -2322,6 +2322,131 @@ function syncFreightCard() {
   status.textContent='中国境内交运费用：¥'+amount.toFixed(2)+'。物流商：'+card.name+'。'+match.note+
     (match.next?' 下一档上限 '+match.next[0].toLocaleString()+' g，费用 ¥'+Number(match.next[1]).toFixed(2)+'。':'');
 }
+
+const buyerShippingRateKey='meli-buyer-shipping-rate-cards-v1';
+const buyerShippingCards=readSaved(buyerShippingRateKey,{});
+let currentBuyerShippingSite='';
+let buyerShippingAutoSnapshot=null;
+function buyerCurrencyForSite(site) {
+  return rules[site]?.currency || 'USD';
+}
+function clearBuyerShippingQuote({clearValue=false}={}) {
+  if(!buyerShippingAutoSnapshot)return;
+  const input=$('buyerShippingPaid'), currency=$('buyerShippingCurrency');
+  input.value=clearValue?'':buyerShippingAutoSnapshot.value;
+  input.disabled=clearValue?false:buyerShippingAutoSnapshot.disabled;
+  currency.value=clearValue?buyerCurrencyForSite($('site').value):buyerShippingAutoSnapshot.currency;
+  currency.disabled=clearValue?false:buyerShippingAutoSnapshot.currencyDisabled;
+  buyerShippingAutoSnapshot=null;
+}
+function setBuyerShippingQuote(amount,currencyCode) {
+  const input=$('buyerShippingPaid'), currency=$('buyerShippingCurrency');
+  if(!buyerShippingAutoSnapshot)buyerShippingAutoSnapshot={
+    value:input.value,disabled:input.disabled,
+    currency:currency.value,currencyDisabled:currency.disabled
+  };
+  input.value=Number(amount).toFixed(2);
+  input.disabled=true;
+  currency.value=currencyCode;
+  currency.disabled=true;
+}
+function loadBuyerShippingEditor(site,card) {
+  $('buyerRateName').value=card?.name ?? (rules[site]?.name||site)+' 买家运费';
+  $('buyerShippingCurrency').value=card?.currency ?? buyerCurrencyForSite(site);
+  $('buyerRateRule').value=card?.rule ?? 'dim';
+  $('buyerRateDivisor').value=card?.divisor ?? 5000;
+  $('buyerRateBoundary').value=card?.boundary ?? 'inclusive';
+  $('buyerRateRows').value=card?.rows?.map(row=>row.join('\t')).join('\n') ?? '';
+  hide('buyerRateDivisorField',$('buyerRateRule').value!=='dim');
+}
+function buyerShippingMatch(site,card,input=null) {
+  const actualGrams=input?input.actualGrams:number('grams');
+  const dimensionsCm=input?input.dimensionsCm:['length','width','height'].map(number);
+  const platformBillableGrams=input?input.platformBillableGrams:number('bill');
+  const weight=MeliCalcEngine.resolveHandoffWeight({
+    actualGrams,dimensionsCm,platformBillableGrams,
+    divisor:card.divisor,rule:card.rule
+  });
+  if(weight.error)return {error:weight.error,note:weight.error,...weight};
+  const band=MeliCalcEngine.resolveHandoffBand(card.rows,weight.weight,card.boundary);
+  if(!band){
+    const note='计费重量 '+Number(weight.weight.toFixed(1))+' g 超出当前站点买家运费表最后一档，请补充更高重量档。';
+    return {error:note,note,...weight};
+  }
+  return {...weight,...band,amount:Number(band.row[1]),note:'计费重量 '+Number(weight.weight.toFixed(1))+' g，命中买家运费档 ≤ '+band.row[0].toLocaleString()+' g。'};
+}
+function syncBuyerShippingCard() {
+  const site=$('site').value, card=buyerShippingCards[site];
+  if(currentBuyerShippingSite!==site){
+    clearBuyerShippingQuote({clearValue:true});
+    currentBuyerShippingSite=site;
+    $('buyerShippingPaid').value='';
+    $('buyerShippingCurrency').value=card?.currency??buyerCurrencyForSite(site);
+    $('buyerShippingUse').value=card?'auto':'manual';
+    loadBuyerShippingEditor(site,card);
+  }
+  hide('buyerShippingRateCard',mode==='full');
+  hide('buyerShippingCurrencyField',mode==='full');
+  hide('buyerShippingUseField',mode==='full');
+  if(mode==='full'){
+    clearBuyerShippingQuote();
+    return;
+  }
+  if($('buyerShippingUse').value!=='auto'){
+    clearBuyerShippingQuote();
+    text('buyerRateStatus',card?'当前使用手动填写的买家结账运费；重量档已保存，可随时切回自动估算。':'当前手动填写买家结账页实际支付金额。');
+    return;
+  }
+  if(!card){
+    clearBuyerShippingQuote();
+    text('buyerRateStatus','当前站点尚未配置买家运费档位。请展开设置费率表，或手动填写结账页实际金额。');
+    return;
+  }
+  const match=buyerShippingMatch(site,card);
+  if(!match.row){
+    clearBuyerShippingQuote();
+    text('buyerRateStatus',match.note||'暂时无法匹配买家运费档位。');
+    return;
+  }
+  setBuyerShippingQuote(match.amount,card.currency);
+  text('buyerRateStatus',rules[site].name+' 买家平台运费估算：'+match.amount.toFixed(2)+' '+card.currency+'。'+match.note+' 此金额只展示给买家侧，不计入卖家利润。');
+}
+$('buyerShippingUse').addEventListener('change',()=>{
+  if($('buyerShippingUse').value==='manual')clearBuyerShippingQuote();
+  update();remember();
+});
+$('buyerShippingCurrency').addEventListener('change',()=>{update();remember();});
+$('buyerRateRule').addEventListener('change',()=>hide('buyerRateDivisorField',$('buyerRateRule').value!=='dim'));
+$('buyerRateSave').addEventListener('click',()=>{
+  try{
+    const site=$('site').value, rule=$('buyerRateRule').value, divisor=number('buyerRateDivisor');
+    if(rule==='dim'&&!(divisor>0))throw new Error('请填写买家运费档位使用的体积重除数。');
+    const rows=readFreightRows($('buyerRateRows').value,false);
+    const card={
+      name:$('buyerRateName').value.trim()||(rules[site]?.name||site)+' 买家运费',
+      currency:$('buyerShippingCurrency').value,rule,divisor,
+      boundary:$('buyerRateBoundary').value,rows
+    };
+    buyerShippingCards[site]=card;
+    const saved=saveLocal(buyerShippingRateKey,buyerShippingCards);
+    currentBuyerShippingSite=site;
+    clearBuyerShippingQuote({clearValue:true});
+    $('buyerShippingUse').value='auto';
+    update();remember();
+    text('buyerRateEditorNote',saved?'已保存当前站点买家运费档位，并启用重量档自动估算。':'当前页面已启用该费率表，但浏览器未允许保存，下次打开需重新设置。');
+  }catch(err){text('buyerRateEditorNote',err.message);}
+});
+$('buyerRateClear').addEventListener('click',()=>{
+  const site=$('site').value;
+  delete buyerShippingCards[site];
+  saveLocal(buyerShippingRateKey,buyerShippingCards);
+  clearBuyerShippingQuote({clearValue:true});
+  $('buyerShippingUse').value='manual';
+  loadBuyerShippingEditor(site,null);
+  update();remember();
+  text('buyerRateEditorNote','已清除当前站点买家运费档位，恢复手动填写。');
+});
+
 $('weightRatesDetails').addEventListener('toggle',()=>{hide('weightRateEditor',!$('weightRatesDetails').open);});
 $('weightRateEditor').addEventListener('input',e=>{e.stopPropagation();editFreightHints();text('weightRateEditorNote','修改后点击保存以更新报价。');});
 $('weightRateUse').addEventListener('change',()=>{update();remember();});
