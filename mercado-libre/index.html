@@ -806,7 +806,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
         <tr>
           <th>SKU</th>
           <th>计费重(g)</th>
-          <th>东莞送仓(CNY)</th>
           <th>平台尾程/履约</th>
           <th>平台扣点</th>
           <th>建议标价(USD)</th>
@@ -818,7 +817,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
         </tr>
       </thead>
       <tbody id="batchBody">
-        <tr><td colspan="11" style="text-align:center;color:var(--muted)">粘贴 SKU 数据后点击「一键批量计算」</td></tr>
+        <tr><td colspan="10" style="text-align:center;color:var(--muted)">粘贴 SKU 数据后点击「一键批量计算」</td></tr>
       </tbody>
     </table>
   </div>
@@ -3908,7 +3907,6 @@ function runBatchSkuPricing() {
     if(netPricing&&!(Number.isFinite(netProceeds)&&netProceeds>0)){out.push({sku,error:'净结算/全托管模式第 9 列必须填写平台净结算额或 global_net_proceeds（USD）'});continue;}
     if(rowPlatformShipping!=null&&(!Number.isFinite(rowPlatformShipping)||rowPlatformShipping<0)){out.push({sku,error:'平台 shipping_cost 必须为非负金额'});continue;}
     const billWeight=grams;
-    const firstLegCny=0;
     const costUsd=fx>0?(costCny+inboundCny)/fx:null;
     if(costUsd==null){out.push({sku,billWeight,error:'人民币汇率无效'});continue;}
     if(fullManaged){
