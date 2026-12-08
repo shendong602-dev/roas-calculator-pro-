@@ -501,6 +501,8 @@ assert.ok(html.includes('id="returnRatePct"'), 'Calculator must expose a return-
 assert.ok(html.includes('id="returnLossPerReturn"'), 'Calculator must expose an optional per-return unrecoverable loss override');
 assert.ok(html.includes('id="returnLossOut"'), 'Calculator must show expected return loss in the fee breakdown');
 assert.ok(html.includes('returnLossPerReturn * returnRatePct / 100'), 'Return rate must be converted into expected loss per order');
+assert.ok(html.includes("returnRateInput === '' ? 0 : number('returnRatePct')"), 'Invalid non-empty return rates must not silently default to zero');
+assert.ok(html.includes('ctx.returnLossUsd != null'), 'Invalid or incomplete return-loss inputs must block profit output');
 const returnLossZero = E.computeUnitEconomics({
   salePrice: 100, costUsd: 20, commissionPct: 10, shippingUsd: 5,
   returnLossUsd: 0
