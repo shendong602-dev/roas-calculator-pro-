@@ -184,6 +184,8 @@ const tEdge = E.resolveWeightTier(sampleRows, 250, [10, 10, 10], null);
 assert.equal(tEdge.atEdge, true);
 near(tEdge.low, 3.6, 1e-6, 'Exact-boundary low freight');
 near(tEdge.high, 7.95, 1e-6, 'Exact-boundary high freight');
+assert.equal(E.resolveWeightTier(sampleRows, 220, [2, 10, 10], null), null, 'Reject any package edge below 3 cm');
+assert.equal(E.resolveWeightTier(sampleRows, 40, [10, 10, 10], null), null, 'Reject actual package weight below 50 g');
 
 // Test 10: Site official tax reference presets & country slugs
 for (const code of ['MX', 'BR', 'CL', 'CO', 'AR', 'UY']) {
