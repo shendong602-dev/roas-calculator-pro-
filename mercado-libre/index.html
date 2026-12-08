@@ -1931,7 +1931,7 @@ function restore(data) {
 // One-time migration: this seller's confirmed direct-shipping workflow has buyer-paid
 // platform delivery by default. Older drafts could retain an unchecked box and block
 // net-proceeds pricing even though no seller tail-freight is due.
-const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v1';
+const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v2';
 function migrateBuyerShippingPreference() {
   let migrated = false;
   try { migrated = localStorage.getItem(buyerShippingPreferenceMigrationKey) === '1'; } catch {}
