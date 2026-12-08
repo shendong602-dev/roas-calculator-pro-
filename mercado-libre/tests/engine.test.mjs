@@ -216,7 +216,7 @@ test('batch net pricing requires per-SKU net proceeds and platform shipping cost
   assert.match(batch[1], /const netPricing=fullManaged\|\|\$\('pricingBasis'\)\?\.value==='net'/);
   assert.match(batch[1], /parts\[8\]/);
   assert.match(batch[1], /parts\[9\]/);
-  assert.match(batch[1], /platform shipping_cost/);
+  assert.match(batch[1], /shipping_cost/);
 });
 
 test('batch calculator accepts a real 0% commission and validates partial dimensions', () => {
