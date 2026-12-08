@@ -715,7 +715,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <p class="small weight-card-sources"><a id="weightCardSource" href="https://global-selling.mercadolibre.com/devsite/zh_cn/diao-du-xin-xi" target="_blank" rel="noopener">官方交货网点 / Cainiao 派送偏好 ↗</a> · 运费金额以你实际使用的物流商报价表为准</p>
 </div>
 <div class="grid" style="margin-top:13px">
-<label id="shippingField"><span id="shippingLabel">卖家实付尾程 / 全程运费</span><input id="shipping" type="number" min="0" step="any" placeholder="确认无额外扣费时填 0"></label>
+<label id="shippingField"><span id="shippingLabel">平台尾程物流费 · shipping_cost</span><input id="shipping" type="number" min="0" step="any" placeholder="确认无额外扣费时填 0"></label>
 <label id="buyerShippingInputField">买家支付给美客多的运费<input id="buyerShippingPaid" type="number" min="0" step="any" placeholder="手动填写实际买家运费，或使用当前站点重量档估算"></label>
 <label id="buyerShippingCurrencyField">买家运费币种<select id="buyerShippingCurrency"><option value="USD">USD · 美元</option><option value="MXN">MXN · 墨西哥比索</option><option value="BRL">BRL · 巴西雷亚尔</option><option value="CLP">CLP · 智利比索</option><option value="COP">COP · 哥伦比亚比索</option><option value="ARS">ARS · 阿根廷比索</option></select></label>
 <label id="buyerShippingUseField">买家运费来源<select id="buyerShippingUse"><option value="manual">手动填写结账实际金额</option><option value="auto">按当前站点重量档估算</option></select></label>
@@ -732,10 +732,10 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <p class="small" id="buyerRateEditorNote" style="grid-column:1/-1;margin:0">费率表按站点分别保存。请使用买家实际支付金额（receiver.cost）建立档位；卖家承担金额（senders.cost）不能填在这里。重量档估算仅作为测算值，实际结账金额可能受平台物流规则和优惠影响。</p>
   </div>
 </details>
-<label id="buyerPaysShippingField" style="grid-column:1/-1;display:flex;align-items:center;gap:8px"><input id="buyerPaysShipping" type="checkbox" checked style="width:auto"> 买家承担美客多配送运费，卖家不承担尾程运费（默认开启）</label>
+<label id="buyerPaysShippingField" style="grid-column:1/-1;display:flex;align-items:center;gap:8px"><input id="buyerPaysShipping" type="checkbox" checked style="width:auto"> 买家承担美客多配送运费（买家支付金额可作为平台尾程运费估算，默认开启）</label>
 <label id="shippingCurrencyField">运费报价币种<select id="currency"><option value="USD">USD · 美元</option><option value="CNY">CNY · 人民币</option><option value="local" id="localOption">MXN · 站点币种</option></select></label>
 </div>
-<div class="inline inline-actions"><button type="button" id="noShipping">确认卖家承担运费为 0</button></div>
+<div class="inline inline-actions"><button type="button" id="noShipping">确认平台没有额外尾程扣费（填 0）</button></div>
 <div id="freightPlanning" class="freight-planning">
   <label>运费怎样随售价变化<select id="freightMode">
     <option value="single">使用一笔运费报价</option>
@@ -881,7 +881,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div id="commissionLine"><dt>类目佣金</dt><dd id="commissionOut">—</dd></div>
 <div id="fixedLine"><dt>低价单件费</dt><dd id="fixedOut">—</dd></div>
 <div><dt id="shippingOutLabel">卖家承担物流</dt><dd id="shippingOut">—</dd></div>
-<div id="buyerShippingLine"><dt id="buyerShippingLabel">买家支付给美客多的运费（独立展示，不计入卖家利润）</dt><dd id="buyerShippingOut">—</dd></div>
+<div id="buyerShippingLine"><dt id="buyerShippingLabel">买家支付给美客多的运费（独立展示，不作为卖家收入；可作为尾程运费估算）</dt><dd id="buyerShippingOut">—</dd></div>
 <div><dt id="costOutLabel">商品、贴标与入仓</dt><dd id="costOut">—</dd></div>
 <div id="storageLine" hidden><dt>墨西哥 Full 仓储及处理</dt><dd id="storageOut">—</dd></div>
 <div><dt>税费（站点税率 + 代扣）</dt><dd id="taxOut">—</dd></div>
@@ -1047,6 +1047,23 @@ const MeliCalcEngine = (function () {
 
   const r2 = n => Number.isFinite(n) ? Math.round(n * 100 + 1e-9) / 100 : null;
   const ceil2 = n => Number.isFinite(n) ? Math.ceil(n * 100 - 1e-9) / 100 : null;
+
+  function resolvePlatformTailFreight({
+    platformShippingUsd = null,
+    manualShippingUsd = null,
+    buyerPaidShippingUsd = null,
+    buyerPaysShipping = false,
+    fullyManaged = false
+  } = {}) {
+    if (fullyManaged) return { amount: 0, source: 'managed', estimated: false };
+    if (Number.isFinite(platformShippingUsd) && platformShippingUsd >= 0)
+      return { amount: platformShippingUsd, source: 'platform_shipping_cost', estimated: false };
+    if (Number.isFinite(manualShippingUsd) && manualShippingUsd >= 0)
+      return { amount: manualShippingUsd, source: 'manual_platform_shipping', estimated: false };
+    if (buyerPaysShipping && Number.isFinite(buyerPaidShippingUsd) && buyerPaidShippingUsd >= 0)
+      return { amount: buyerPaidShippingUsd, source: 'buyer_paid_fallback', estimated: true };
+    return { amount: null, source: 'missing', estimated: false };
+  }
 
   function computeUnitEconomics(p) {
     const salePrice = Number.isFinite(p.salePrice) ? p.salePrice : null;
@@ -1533,7 +1550,7 @@ const MeliCalcEngine = (function () {
   return {
     SITE_RULES,
     parseQuickSpec, CATEGORY_GROUP_RATES, getStoreDefaultCommission, r2, ceil2, resolveWeightTier,
-    resolveHandoffWeight, resolveHandoffBand,
+    resolveHandoffWeight, resolveHandoffBand, resolvePlatformTailFreight,
     resolveCategoryCommission, matchDomainToCbt, parseCommissionBulk,
     reverseNetToListingPrice,
     computeUnitEconomics, computeAdMetrics,
@@ -2452,7 +2469,7 @@ function syncBuyerShippingCard() {
     return;
   }
   setBuyerShippingQuote(match.amount,card.currency);
-  text('buyerRateStatus',rules[site].name+' 买家平台运费估算：'+match.amount.toFixed(2)+' '+card.currency+'。'+match.note+' 此金额只展示给买家侧，不计入卖家利润。');
+  text('buyerRateStatus',rules[site].name+' 买家平台运费估算：'+match.amount.toFixed(2)+' '+card.currency+'。'+match.note+' 此金额单独展示、不作为卖家收入；缺少实际 shipping_cost 时，可作为平台尾程运费估算进入利润核算。');
 }
 $('buyerShippingUse').addEventListener('change',()=>{
   if($('buyerShippingUse').value==='manual')clearBuyerShippingQuote();
@@ -2804,9 +2821,8 @@ function update() {
       (handoffInfo.volumetricGrams!=null?' · 物流商体积重 '+Number(handoffInfo.volumetricGrams.toFixed(1)).toLocaleString('zh-CN')+' g':'')
     : '填写最终包装实重和长宽高，用于计算计费重量和匹配买家运费档位。';
   text('weightResult',weightResultText+sizeNote);
-  const quoteHint = full ? '仅填实际由卖家额外承担的物流费用。' :
-    logistics === 'warehouse' && crossBorder ? '填卖家实付尾程。另计的海外仓头程可填在其他费用。' :
-    '按当前 SKU、包装、履约及售价档取卖家实付报价。整段物流报价仅填一次。';
+  const quoteHint = fullyManaged ? '平台全托管履约配送由美客多管理，不重复扣除。' :
+    '优先填写平台实际 shipping_cost；若暂时没有实际扣费数据，勾选买家承担运费后，可用买家支付金额作为平台尾程运费估算。整段物流报价只计一次。';
   text('shipNote',quoteHint + (mxFull ?
     ' 官网墨西哥 Full 说明中，订单达到 MXN 299 时由卖家承担运费，适用信誉折扣。' : ''));
 
@@ -2820,7 +2836,16 @@ function update() {
   hide('noShipping',paired || fullyManaged);
   const fx = number('fx'), local = number('local'), buy = number('cost'), inbound = optNumber('inbound', 0);
   const firstLegCny = 0;
-  const quote = (full || buyerPaysShipping) ? 0 : number('shipping'), price = number('price');
+  const buyerShippingInput = optNumber('buyerShippingPaid', null);
+  const buyerShippingCurrency = $('buyerShippingCurrency')?.value || 'USD';
+  const buyerShippingRate = buyerShippingCurrency === 'USD' ? 1 :
+    buyerShippingCurrency === 'CNY' ? fx :
+    (fxData?.rates?.[buyerShippingCurrency] ?? fallbackFxData.rates[buyerShippingCurrency]);
+  const buyerShippingUsd = buyerShippingInput == null ? null :
+    (buyerShippingCurrency === 'USD' ? buyerShippingInput :
+      buyerShippingRate > 0 ? buyerShippingInput / buyerShippingRate : null);
+  const importedPlatformShipping = number('bridgeShip') ?? number('bridgeShipFlat');
+  const quote = number('shipping'), price = number('price');
   const goal = optNumber(marginMode ? 'goalMargin' : 'goal', 0);
   const other = optNumber('other', 0), withholding = optNumber('withholding', 0), taxRate = optNumber('taxRate', 0), intl = full ? 0 : optNumber('intl', 0);
   const extra = other == null || withholding == null || storage == null ? null : other + withholding + storage;
@@ -2846,11 +2871,21 @@ function update() {
   const shipStart = firstFreightCent(gate, local, publicChina?1:factor);
   const feeStart = fixedFeeChangeCent(lowCeiling, factor, feeBasis);
   const quoteScope = officialFreight && !paired ? $('singleBand').value : 'unknown';
-  const lowFreight = buyerPaysShipping ? 0 : inDollars(number('freightLow'));
-  const highFreight = buyerPaysShipping ? 0 : inDollars(number('freightHigh'));
-  const flatFreight = buyerPaysShipping ? 0 : inDollars(quote);
+  const resolveTailFreight = manualRaw => MeliCalcEngine.resolvePlatformTailFreight({
+    platformShippingUsd: importedPlatformShipping,
+    manualShippingUsd: inDollars(manualRaw),
+    buyerPaidShippingUsd: buyerShippingUsd,
+    buyerPaysShipping: buyerPaysShipping && !fullyManaged,
+    fullyManaged
+  });
+  const lowFreightResolution = resolveTailFreight(number('freightLow'));
+  const highFreightResolution = resolveTailFreight(number('freightHigh'));
+  const flatFreightResolution = resolveTailFreight(quote);
+  const lowFreight = lowFreightResolution.amount;
+  const highFreight = highFreightResolution.amount;
+  const flatFreight = flatFreightResolution.amount;
   const freightAt = listingCent => {
-    if (buyerPaysShipping) return 0;
+    if (fullyManaged) return 0;
     if (paired) return shipStart == null || listingCent == null ? null : listingCent >= shipStart ? highFreight : lowFreight;
     if (quoteScope !== 'unknown') {
       if (shipStart == null || listingCent == null || ((listingCent >= shipStart) !== (quoteScope === 'high'))) return null;
@@ -2864,14 +2899,6 @@ function update() {
     lowCeiling != null && (feeBasis === 'listing' ? listing : sale) > lowCeiling ? 0 : fixed;
   const actualFixed = feeAtPrice(listPrice,sales);
   const shipping = freightAt(listPrice == null ? null : Math.round(listPrice * 100));
-  const buyerShippingInput = optNumber('buyerShippingPaid', null);
-  const buyerShippingCurrency = $('buyerShippingCurrency')?.value || 'USD';
-  const buyerShippingRate = buyerShippingCurrency === 'USD' ? 1 :
-    buyerShippingCurrency === 'CNY' ? fx :
-    (fxData?.rates?.[buyerShippingCurrency] ?? fallbackFxData.rates[buyerShippingCurrency]);
-  const buyerShippingUsd = buyerShippingInput == null ? null :
-    (buyerShippingCurrency === 'USD' ? buyerShippingInput :
-      buyerShippingRate > 0 ? buyerShippingInput / buyerShippingRate : null);
   const returnRateInput = $('returnRatePct').value.trim();
   const returnRatePct = returnRateInput === '' ? 0 : number('returnRatePct');
   const returnLossInput = $('returnLossPerReturn').value.trim();
@@ -2883,7 +2910,7 @@ function update() {
     (returnLossPerReturn == null ? null : returnLossPerReturn * returnRatePct / 100);
   const retained = commission != null && variable != null ? 1 - (commission + variable + taxRate) / 100 : 0;
   const ready = [cost,extra,fixed,discount,expectedReturnLoss].every(n => n != null) && retained > 0;
-  const ratesReady = buyerPaysShipping ? true : (paired ? shipStart != null && lowFreight != null && highFreight != null :
+  const ratesReady = fullyManaged ? true : (paired ? shipStart != null && lowFreight != null && highFreight != null :
     flatFreight != null && (quoteScope === 'unknown' || shipStart != null));
   const profitAt = listingCent => {
     const delivery = freightAt(listingCent);
@@ -2945,12 +2972,14 @@ function update() {
       : ((priceInputVal > 0 ? priceInputVal : null) ?? target))
     : null;
   const reverseCommissionPct = rawCommission;
-  const importedPlatformShipping = number('bridgeShip') ?? number('bridgeShipFlat');
-  // Buyer-paid freight is not a seller expense. In direct-shipping mode, a checked
-  // buyer-pays-shipping flag therefore means zero seller freight unless an explicit
-  // platform shipping_cost was imported above.
-  const manualNetShipping = buyerPaysShipping ? 0 : inDollars(number('shipping'));
-  const netReverseShipping = importedPlatformShipping != null ? importedPlatformShipping : manualNetShipping;
+  const netReverseFreightResolution = MeliCalcEngine.resolvePlatformTailFreight({
+    platformShippingUsd: importedPlatformShipping,
+    manualShippingUsd: inDollars(number('shipping')),
+    buyerPaidShippingUsd: buyerShippingUsd,
+    buyerPaysShipping: buyerPaysShipping && !fullyManaged,
+    fullyManaged
+  });
+  const netReverseShipping = netReverseFreightResolution.amount;
   const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&netReverseShipping!=null
     ? MeliCalcEngine.reverseNetToListingPrice({
       netProceeds:activeNetTarget,
@@ -2977,11 +3006,15 @@ function update() {
     ? usd(Math.max(0,displayListingForDiscount-displaySaleForDiscount)) : '—');
   text('fixedOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.fixedFeeUsd : actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
   text('commissionOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.commissionUsd : (sales == null || commission == null ? null : sales * commission / 100)));
-  text('mainShippingLabel', fullyManaged ? '平台履约配送' : '卖家实付尾程');
-  text('mainShipping', fullyManaged ? '美客多管理，不重复扣除' : (buyerPaysShipping ? '$0.00（买家支付给美客多，不计入卖家成本）' : usd(shipping)));
-  text('buyerShippingLabel', '买家支付给美客多的运费（单独显示，不作为卖家收入）');
-  text('shippingOutLabel', fullyManaged ? '平台履约物流' : (isNetReverseMode ? '平台费用明细 shipping_cost' : (buyerPaysShipping ? '卖家承担尾程运费' : '卖家承担物流')));
-  text('shippingOut', fullyManaged ? '由美客多负责，不从 global_net_proceeds 重复扣除' : (isNetReverseMode ? (netReverse?usd(netReverse.shippingUsd):'待填写平台 shipping_cost') : (buyerPaysShipping ? '$0.00（平台配送费用未计入卖家尾程）' : usd(shipping))));
+  const displayedPlatformFreight = isNetReverseMode ? netReverseShipping : shipping;
+  const displayedFreightSource = isNetReverseMode ? netReverseFreightResolution.source : flatFreightResolution.source;
+  const freightSourceNote = displayedFreightSource === 'buyer_paid_fallback' ? '（按买家支付运费估算）' : '';
+  text('mainShippingLabel', fullyManaged ? '平台履约配送' : '平台尾程物流费');
+  text('mainShipping', fullyManaged ? '美客多管理，不重复扣除' : usd(displayedPlatformFreight));
+  text('buyerShippingLabel', '买家支付给美客多的运费（单独展示；缺少实际 shipping_cost 时可作尾程估算）');
+  text('shippingOutLabel', fullyManaged ? '平台履约物流' : '平台尾程物流费（计入利润）');
+  text('shippingOut', fullyManaged ? '由美客多负责，不从 global_net_proceeds 重复扣除' :
+    (displayedPlatformFreight == null ? '待填写平台 shipping_cost 或买家运费金额' : usd(displayedPlatformFreight) + freightSourceNote));
   text('costOutLabel', '采购成本 + 贴标与入仓'); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
@@ -3171,7 +3204,7 @@ function update() {
       : !Number.isFinite(reverseCommissionPct)
         ? '请先获取或填写有效的商品类目佣金率。'
         : netReverseShipping == null
-          ? '请填写平台费用明细中的 shipping_cost，或确认没有额外平台物流扣费。'
+          ? '请填写平台实际 shipping_cost；如暂时没有，可填写买家支付运费作为尾程估算，或确认平台没有额外扣费。'
           : '当前条件无法倒推出有效售价，请检查站点费用参数。';
     text('targetGuide', reverseBlockReason);
     text('mainShipping', netReverseShipping==null?'待填写平台物流扣费':usd(netReverseShipping));
