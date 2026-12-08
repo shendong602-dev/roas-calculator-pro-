@@ -355,6 +355,10 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 .quick-spec-row input{flex:1 1 220px;min-width:180px;padding:8px 10px;border-radius:9px;border:1px dashed #8cb09a;background:#f8fbf6;font-size:13px}
 .quick-spec-row button{flex:0 0 auto;padding:8px 12px;font-size:12.5px}
 .quick-spec-msg{width:100%;margin:0;font-size:12px;color:#275a42}
+.discount-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.discount-pills button{padding:4px 10px;min-height:28px;border-radius:999px;border:1px solid #cddbd1;background:#f7faf6;color:#2c4d3b;font-size:12px;font-weight:700;cursor:pointer}
+.discount-pills button:hover{background:#e4f0e6;border-color:#7ca88d;color:#143527}
+.discount-pills button[aria-pressed=true]{background:#17372d;border-color:#17372d;color:var(--gold)}
 .tier-alert-pill{margin:8px 0 10px;padding:9px 12px;border-radius:10px;background:rgba(246,196,69,.16);border:1px solid rgba(246,196,69,.52);color:#fff6d6;font-size:12.5px;line-height:1.5;font-weight:600}
 .tier-alert-pill strong{color:#ffd970}
 .multi-site-wrap,.batch-table-wrap{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
@@ -531,7 +535,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label id="thresholdBasisField" hidden>低价档使用哪种价格<select id="thresholdBasis"><option value="sale">折后成交价</option><option value="listing">活动前标价</option></select></label>
 <label id="fixedField">单件费 · USD<input id="fixed" type="number" min="0" step="any" placeholder="确认免收时填 0"></label>
 <label id="localField" hidden><span id="localLabel">当地币 / 1 USD</span><input id="local" type="number" min=".0001" step="any" placeholder="使用平台汇率"></label>
-<label>活动折扣（卖家承担）%<input id="discount" type="number" min="0" max="99.99" step="any" value="0"></label>
+<label class="full-width">活动折扣（卖家承担）%<input id="discount" type="number" min="0" max="99.99" step="any" value="0"><span class="discount-pills" id="discountPills" role="group" aria-label="快捷选择活动折扣"><button type="button" data-discount-preset="0" aria-pressed="true">无折扣</button><button type="button" data-discount-preset="5" aria-pressed="false">5%</button><button type="button" data-discount-preset="10" aria-pressed="false">10%</button><button type="button" data-discount-preset="15" aria-pressed="false">15%</button><button type="button" data-discount-preset="20" aria-pressed="false">20%</button><button type="button" data-discount-preset="30" aria-pressed="false">30%</button></span></label>
 </div><div class="inline inline-actions"><button id="publicFees" type="button" hidden>套用本站公开单件费</button></div>
 <p id="officialNote" class="small"></p>
 <div class="sub-block" id="siteTaxBlock">
@@ -2851,7 +2855,9 @@ function update() {
     hide('quickNetStrip', false);
     text('quickNetOut', usd(netReverse.listingPrice));
     text('quickNetLocal', netReverse.localListingPrice ? '约 ' + asLocal(netReverse.localListingPrice, rule.currency) : '');
-    text('quickNetDetail', '目标净收益 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 买家承担运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd || 0) > 0 ? ' ＋ 其他平台费 ' + usd(netReverse.miscUsd) : ''));
+    const revDiscUsd = Math.max(0, netReverse.listingPrice - netReverse.salePrice);
+    const revDiscPct = number('discount') ?? 0;
+    text('quickNetDetail', '目标到账额 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 买家承担运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd || 0) > 0 ? ' ＋ 其他平台费 ' + usd(netReverse.miscUsd) : '') + (revDiscUsd > 0.005 ? ' ＋ 活动折扣(' + revDiscPct + '%) ' + usd(revDiscUsd) + '（折后成交 ' + usd(netReverse.salePrice) + '）' : ''));
     hide('bridgeSummary', false);
     text('bridgeHighlight', usd(netReverse.listingPrice));
     text('bridgeSummaryNote', '按净收益 ' + usd(netReverse.netProceeds) + ' 自动倒推前台价（' + (netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '') + '）');
@@ -2861,14 +2867,14 @@ function update() {
       activeReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
         (netReturnLossPerReturn == null ? null : netReturnLossPerReturn * returnRatePct / 100);
       text('returnLossOut', usd(activeReturnLoss));
-      text('targetLabel', '自动倒推前台售价（按净收益 ' + usd(netReverse.netProceeds) + '）');
+      text('targetLabel', revDiscUsd > 0.005 ? ('自动倒推活动前标价（含 ' + revDiscPct + '% 活动折扣，折后成交 ' + usd(netReverse.salePrice) + '）') : ('自动倒推前台售价（按到账额 ' + usd(netReverse.netProceeds) + '）'));
       text('target', usd(netReverse.listingPrice));
       text('targetLocalLabel', '倒推前台价折合当地币');
       text('targetLocal', netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '—');
       hide('targetGuide', false);
       const netProfitEst = cost != null && extra != null && activeReturnLoss != null ? (netReverse.netProceeds * (1 - (variable ?? 0) / 100 - taxRate / 100) - cost - extra - (shipping ?? 0) - activeReturnLoss) : null;
       const netMarginOnListing = netProfitEst != null && netReverse.salePrice > 0 ? (netProfitEst / netReverse.salePrice * 100).toFixed(1) + '%' : '—';
-      text('targetGuide', ''+'卖家净收益 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 买家承担运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
+      text('targetGuide', (revDiscUsd > 0.005 ? '折后成交价 ' + usd(netReverse.salePrice) + ' · 活动折扣(' + revDiscPct + '%) ' + usd(revDiscUsd) + ' · ' : '') + '平台到账额 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 买家承担运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
       if (netProfitEst != null) {
         text('profit', usd(netProfitEst));
         $('profit').classList.toggle('negative', netProfitEst < 0);
@@ -3541,7 +3547,17 @@ $('bridgeNet').addEventListener('input', () => {
 let activeWorkTab = 'pricing';
 let lastClearedSnapshot = null;
 
+function syncDiscountPills() {
+  const wrap = $('discountPills');
+  if (!wrap) return;
+  const cur = String(number('discount') ?? 0);
+  wrap.querySelectorAll('button[data-discount-preset]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.discountPreset === cur));
+  });
+}
+
 function syncCalcModeButtons() {
+  syncDiscountPills();
   const wrap = $('calcModeSwitch');
   if (!wrap) return;
   const basis = $('pricingBasis')?.value || 'net';
@@ -3944,6 +3960,15 @@ $('calcModeSwitch')?.addEventListener('click', e => {
   if (cm === 'check') $('price')?.focus();
   else if (cm === 'target') ($('goalType').value === 'margin' ? $('goalMargin') : $('goal'))?.focus();
   else $('price')?.focus();
+});
+
+// Wire discount quick-select pills
+$('discountPills')?.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-discount-preset]');
+  if (!btn) return;
+  $('discount').value = btn.dataset.discountPreset;
+  update();
+  remember();
 });
 
 // Wire quick spec paste parser
