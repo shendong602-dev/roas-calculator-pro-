@@ -260,3 +260,11 @@ test('main, batch and multi-site calculations use the same Dongguan handoff rate
   assert.match(multi[1], /weightRateCards\['dongguan-official-dropoff'\]/);
   assert.match(batch[1], /weightRateCards\['dongguan-official-dropoff'\]/);
 });
+
+test('full-managed batch input and export do not imply seller-paid marketplace tail freight', () => {
+  assert.match(html, /全托管只需填写第 9 列，不重复扣平台佣金和尾程配送费/);
+  assert.match(html, /fullManaged\?'平台管理':usd\(r\.shippingUsd\)/);
+  assert.match(html, /mode==='full'\?'平台管理':r\.shippingUsd\.toFixed\(2\)/);
+  assert.match(html, /mode==='full'\?'已含净收益':r\.commPct\.toFixed\(1\)/);
+  assert.match(html, /平台尾程\/履约/);
+});
