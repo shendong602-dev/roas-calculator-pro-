@@ -2151,7 +2151,7 @@ function showCategory(){
 async function requestCategory(){
   const id=$('catPick').value,k=catKey(),data=catalogue.find(r=>r[0]===id);
   const siteId={MX:'MLM',BR:'MLB',CO:'MCO',CL:'MLC',AR:'MLA'}[$('site').value];
-  const lookupEligible = mode === 'semi' || ((mode === 'standard' || mode === 'fti') && $('fulfillment').value === 'direct');
+  const lookupEligible = ['standard','fti','semi'].includes(mode);
   const existing=categoryInfo();
   const hasExactRate=existing && (existing.source==='custom'||existing.source==='live');
   if(!id||!data||!siteId||!lookupEligible||hasExactRate||fetchedFor===k)return;
