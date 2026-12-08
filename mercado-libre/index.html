@@ -1567,12 +1567,40 @@ const prefInputs = {
   defaultDiscount: 'prefDefaultDiscount', defaultTax: 'prefDefaultTax',
   defaultRoas: 'prefDefaultRoas', defaultAdShare: 'prefDefaultAdShare'
 };
-function defaultCommissionForMode(m = mode) {
+let lastAutoCommission = '';
+function defaultCommissionForMode(m = mode, plan = $('catPlan')?.value || 'Classic', site = $('site')?.value || 'MX') {
   if (m === 'full') return 0;
-  if (m === 'fti') return globalPreferences.ftiCommission;
-  if (m === 'semi') return globalPreferences.semiCommission;
-  if (m === 'local') return globalPreferences.localCommission;
-  return globalPreferences.defaultCommission;
+  const isPremium = plan === 'Premium';
+  if (site === 'BR' && m === 'standard') return isPremium ? 16.5 : 12.5;
+  let base = m === 'fti'
+    ? globalPreferences.ftiCommission
+    : m === 'semi'
+      ? globalPreferences.semiCommission
+      : m === 'local'
+        ? globalPreferences.localCommission
+        : globalPreferences.defaultCommission;
+  if (isPremium && site !== 'AR') {
+    base = Math.min(99.99, Number((base + (site === 'BR' ? 4 : 4.5)).toFixed(2)));
+  }
+  return base;
+}
+function syncDefaultCommissionForPlan(force = false) {
+  const el = $('commission');
+  if (!el) return;
+  const cur = el.value.trim();
+  const autoCandidates = new Set([
+    '', lastAutoCommission,
+    String(globalPreferences.defaultCommission),
+    String(globalPreferences.ftiCommission),
+    String(globalPreferences.semiCommission),
+    String(globalPreferences.localCommission),
+    '12.5', '16.5'
+  ]);
+  if (force || autoCandidates.has(cur)) {
+    const next = String(defaultCommissionForMode(mode));
+    el.value = next;
+    lastAutoCommission = next;
+  }
 }
 const prefBoolInputs = { autoFreight: 'prefAutoFreight', autoFixed: 'prefAutoFixed' };
 function loadGlobalPreferences() {
@@ -1602,7 +1630,7 @@ function applyGlobalDefaultsToForm(force = false) {
     if (!el) return;
     if (force || el.value === '' || el.value === el.defaultValue) el.value = String(val);
   };
-  setIf('commission', defaultCommissionForMode(mode));
+  syncDefaultCommissionForPlan(force);
   setIf('inbound', p.defaultInbound);
   setIf('discount', p.defaultDiscount);
   setIf('taxRate', p.defaultTax);
@@ -2209,7 +2237,16 @@ async function requestCategory(){
 }
 $('catQuery').addEventListener('input',()=>fillCategoryChoices(''));
 $('catPick').addEventListener('input',()=>{ $('catOverride').value='';requestCategory(); });
-$('catPlan').addEventListener('input',()=>{ $('catOverride').value='';requestCategory(); });
+function onPlanOrSiteCommissionChange() {
+  $('catOverride').value = '';
+  syncDefaultCommissionForPlan(false);
+  requestCategory();
+  update();
+  remember();
+}
+$('catPlan').addEventListener('input', onPlanOrSiteCommissionChange);
+$('catPlan').addEventListener('change', onPlanOrSiteCommissionChange);
+$('site').addEventListener('change', () => { syncDefaultCommissionForPlan(false); update(); });
 $('catSave').addEventListener('click',()=>{
  const r=number('catOverride');if(r==null||!$('catPick').value)return;
  catLibrary[catKey()]=r;saveLocal('meli-category-rates-v1',catLibrary);update();remember();

@@ -640,3 +640,72 @@ test('malformed saved buyer shipping cards are discarded before runtime lookup',
   assert.deepEqual(Object.keys(sandbox.normalize({MX:{...valid,currency:'COP'},BR:{...valid,currency:'MXN'}})),[]);
   assert.equal(sandbox.normalize({MX:{...valid,currency:'MXN'}}).MX.currency,'MXN');
 });
+
+test('switching between Classic and Premium updates default commission immediately (MX +4.5%, BR 12.5% -> 16.5%)', () => {
+  const mainScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]));
+  const elemMap = new Map();
+  function makeEl(id = '', tag = 'div') {
+    return {
+      id, tagName: tag.toUpperCase(), _val: '',
+      get value() { return this._val; }, set value(v) { this._val = v == null ? '' : String(v); },
+      textContent: '', innerHTML: '', hidden: false, disabled: false, checked: false, open: false,
+      className: '', href: '', title: '', dataset: {}, style: {}, validity: { valid: true },
+      selectedOptions: [{ textContent: '墨西哥' }], options: [],
+      get valueAsNumber() { const n = Number(this._val); return this._val === '' ? NaN : n; },
+      classList: { _s: new Set(), add(...a){a.forEach(x=>this._s.add(x));}, remove(...a){a.forEach(x=>this._s.delete(x));}, toggle(x,f){f?this._s.add(x):this._s.delete(x);}, contains(x){return this._s.has(x);} },
+      addEventListener() {}, removeEventListener() {}, setAttribute(k,v){this[k]=v;}, getAttribute(k){return this[k]??null;},
+      focus(){}, click(){}, append(){}, replaceChildren(){}, after(){}, add(){}, closest(){return makeEl();},
+      querySelector(){return makeEl();}, querySelectorAll(){return [];},
+      getBoundingClientRect(){return {left:0,right:100,top:0,bottom:100};},
+      parentElement: { after(){}, classList:{toggle(){},add(){},remove(){}} }
+    };
+  }
+  for (const id of ids) elemMap.set(id, makeEl(id));
+  for (const [k, v] of Object.entries({
+    site: 'MX', fulfillment: 'direct', pricingBasis: 'net', goalType: 'amount',
+    weightRule: 'mx', catPlan: 'Classic', commissionMode: 'manual', fixedMode: 'official',
+    thresholdBasis: 'sale', globalRateMode: 'apply', bridgeFixedMode: 'official',
+    bridgeFreight: 'cainiao', adInputMode: 'budget', published: 'draft',
+    singleBand: 'unknown', freightMode: 'single', buyerShippingUse: 'manual',
+    buyerShippingCurrency: 'USD', weightRateRule: 'dim', weightRateBoundary: 'inclusive'
+  })) {
+    if (elemMap.has(k)) elemMap.get(k).value = v;
+  }
+  const store = new Map();
+  const sb = {
+    console, Math, Number, String, Boolean, Array, Object, Set, Map, Date, JSON, RegExp, Error, Promise,
+    Intl, URL, Blob, Uint8Array, parseFloat, parseInt, isFinite, isNaN,
+    setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+    matchMedia: () => ({ matches: false }),
+    crypto: { randomUUID: () => 'u', getRandomValues: arr => arr.fill(0xab) },
+    atob: s => Buffer.from(s, 'base64').toString('binary'),
+    Option: function(t, v) { return { textContent: t, value: v }; },
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k,v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
+    location: { origin: 'https://shendong602-dev.github.io', hash: '#calculator', href: 'https://shendong602-dev.github.io/roas-calculator-pro-/mercado-libre/' },
+    navigator: { clipboard: { writeText: async () => {} } },
+    fetch: async () => ({ ok: true, status: 200, text: async () => '{}', json: async () => ({}) }),
+    AbortSignal: { timeout: () => ({}) },
+    document: {
+      body: makeEl('body', 'body'),
+      getElementById: id => elemMap.get(id) ?? null,
+      querySelector: sel => { const m = sel.match(/\[data-mode="([^"]+)"\]/); return m ? { textContent: m[1] } : makeEl(); },
+      querySelectorAll: () => [], createElement: t => makeEl('', t), addEventListener() {}
+    },
+    window: { addEventListener() {}, location: { origin: 'https://shendong602-dev.github.io', hash: '#calculator' } }
+  };
+  sb.globalThis = sb; sb.self = sb;
+  vm.createContext(sb);
+  vm.runInContext(mainScript + '\n;globalThis.__plan = { onPlanOrSiteCommissionChange, defaultCommissionForMode };', sb);
+  assert.equal(elemMap.get('commission').value, '16', 'MX Classic default commission starts at 16%');
+  elemMap.get('catPlan').value = 'Premium';
+  sb.__plan.onPlanOrSiteCommissionChange();
+  assert.equal(elemMap.get('commission').value, '20.5', 'MX Premium default commission updates to 20.5% (+4.5%)');
+  elemMap.get('site').value = 'BR';
+  elemMap.get('catPlan').value = 'Classic';
+  sb.__plan.onPlanOrSiteCommissionChange();
+  assert.equal(elemMap.get('commission').value, '12.5', 'BR Classic official commission updates to 12.5%');
+  elemMap.get('catPlan').value = 'Premium';
+  sb.__plan.onPlanOrSiteCommissionChange();
+  assert.equal(elemMap.get('commission').value, '16.5', 'BR Premium official commission updates to 16.5%');
+});
