@@ -442,7 +442,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 </div>
 <div class="quick-est-box">
   <label class="quick-est-check"><input type="checkbox" id="quickEstToggle" checked><span>缺项时使用官方公开规则与本店已配置运价档快速估算</span></label>
-  <p class="small">佣金优先使用已绑定的官方细类费率或本店保存的实际扣点；东莞交货点费用按物流商体积系数和已录入重量档计算，不会把拉美末端配送费冒充国内交货费。</p>
+  <p class="small">佣金优先使用已绑定的官方细类费率或本店保存的实际扣点；国内交运费用不单独计算，统一计入贴标与入仓，不会把拉美末端配送费冒充国内交货费。</p>
 </div>
 <div class="grid" style="margin-top:10px"><label id="catRootFilterField">商品品类（选择自动带出平台佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用本店默认佣金）</option></select></label><label id="catPlanField">刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label></div><div class="ref-comm-box" id="refCommBox">
   <strong id="refCommTitle">参考佣金 16%</strong>
@@ -455,7 +455,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>人民币 / 1 USD<input id="fx" type="number" min=".0001" step="any" placeholder="输入结汇汇率"></label>
 <label>商品成本 · 人民币<input id="cost" type="number" min="0" step="any" placeholder="单件采购或生产成本"></label>
 <label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="0"></label>
-<label id="firstLegField">国内交运费用 · 人民币<input id="firstLegCny" type="number" min="0" step="any" value="0" placeholder="按物流商报价或重量档自动带入"></label>
+
 <label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="net" selected>按净收益核算 · 自动倒推前台价</option><option value="gross">按前台标价正向核算</option></select></label>
 <label><span id="priceLabel">当前标价 · USD</span><input id="price" type="number" min=".01" step="any" placeholder="填后显示当前利润"></label>
 <label id="goalTypeField">定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
@@ -466,13 +466,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label class="full-width">SKU 或报价名称（选填）<input id="sku" type="text" maxlength="80" placeholder="用于保存和区分方案"></label>
 </div>
 <div class="sub-block" id="upfrontWeightBlock">
-  <div class="handoff-point-card" id="domesticDispatchInfo" style="display:grid;gap:5px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--soft)">
-    <strong>卖家中国境内交运费用</strong>
-    <span>按你实际使用的国内物流商、揽收地址或交运点报价录入，不预设东莞网点。</span>
-    <span>这笔费用计入卖家成本；买家支付给美客多的国际运费在下方按站点和重量档单独估算，不计入卖家利润。</span>
-    <a href="https://global-selling.mercadolibre.com/devsite/manage-questions-answers-global-selling/manage-shipments" target="_blank" rel="noopener">查看美客多官方买家/卖家运费字段说明 ↗</a>
-  </div>
-  <div class="sub-block-title">
+    <div class="sub-block-title">
     <span>最终包装重量与尺寸（计算计费重量，并匹配买家运费档位）</span>
     <div class="inline">
       <a class="small" style="margin:0" id="officialFreightLinkTop" href="https://global-selling.mercadolibre.com/devsite/zh_cn/geng-xin-xiang-mu" target="_blank" rel="noopener">官方包裹重量与尺寸校验规则 ↗</a>
@@ -498,18 +492,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <p id="weightResult" class="small" aria-live="polite">根据打包实重、长宽高或平台 billable_weight 计算计费重量；买家运费和卖家国内交运费分别估算。</p>
 
 
-  <div class="weight-tier-box" id="weightTierBox">
-    <div class="weight-tier-head">
-      <strong id="weightTierTitle">输入打包实重（g）或长宽高（cm），实时显示命中运费档位</strong>
-      <div class="weight-tier-pills" id="weightTierPills"></div>
-    </div>
-    <p class="small" id="weightTierDesc" style="margin:0">按你实际国内物流商配置的体积系数计算国内交运计费重，再匹配国内交运费用档。买家支付给美客多的运费使用下方独立的站点费率表。</p>
-    <table class="tier-table-mini" id="weightTierTable" hidden>
-      <thead><tr><th>重量档位（上限）</th><th>国内交运费用（CNY）</th><th>档位状态</th><th>说明</th></tr></thead>
-      <tbody id="weightTierBody"></tbody>
-    </table>
-  </div>
-</div>
+  
 <div class="quick-net-strip" id="quickNetStrip" hidden>
   <div><span>按期望净收益直算前台标价：</span><strong id="quickNetOut">—</strong> <span class="small" id="quickNetLocal" style="margin:0"></span></div>
   <span class="small" id="quickNetDetail" style="margin:0"></span>
@@ -777,13 +760,13 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <h2>五站同步比价（MX / BR / CL / CO / AR）</h2>
     <button type="button" id="multiSiteRefreshBtn">刷新五站测算</button>
   </div>
-  <p class="small" id="multiSiteHint">自动读取当前单品的采购成本、包装实重/尺寸、活动折扣、退货率与利润目标，按五站点佣金及各模式已配置的东莞交货点重量档并行核算。</p>
+  <p class="small" id="multiSiteHint">自动读取当前单品的采购成本、包装实重/尺寸、活动折扣、退货率与利润目标，按五站点佣金及各模式费用规则并行核算。</p>
   <div class="multi-site-wrap">
     <table class="multi-site-table">
       <thead>
         <tr>
           <th>站点</th>
-          <th>东莞送仓 / 平台尾程</th>
+          <th>平台尾程运费</th>
           <th>佣金率</th>
           <th>建议前台价（USD / 当地币）</th>
           <th>预计单件净利</th>
@@ -806,7 +789,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <button type="button" id="batchClearBtn">清空</button>
     </div>
   </div>
-  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(仅正向模式), 目标值(仅正向模式), 平台净结算额/global_net_proceeds(USD，净结算/全托管必填), 平台 shipping_cost(USD，仅净结算倒推必填)</strong>。全托管只需填写第 9 列，不重复扣平台佣金和尾程配送费；第 10 列不填写。批量运费使用共用的东莞交货点重量档；未配置时使用主计算器手填的国内段费用。</p>
+  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(仅正向模式), 目标值(仅正向模式), 平台净结算额/global_net_proceeds(USD，净结算/全托管必填), 平台 shipping_cost(USD，仅净结算倒推必填)</strong>。全托管只需填写第 9 列，不重复扣平台佣金和尾程配送费；第 10 列不填写。国内交运费已计入「贴标与入仓」成本，批量测算不再重复扣除。</p>
   <div class="batch-toolbar">
     <label id="batchPayerField">跨境尾程承担<select id="batchPayer" data-transient><option value="buyer_platform">买家/平台承担（卖家仅付国内送仓）</option><option value="seller_cainiao">卖家另承担平台尾程费用</option></select></label>
     <label>测算站点<select id="batchSite" data-transient><option value="MX">墨西哥 (MX)</option><option value="BR">巴西 (BR)</option><option value="CL">智利 (CL)</option><option value="CO">哥伦比亚 (CO)</option><option value="AR">阿根廷 (AR)</option></select></label>
@@ -2729,8 +2712,8 @@ function update() {
     '全托管按 global_net_proceeds（卖家期望每笔交易获得的净收入）核算；美客多管理买家售价及跨境履约配送。卖家实际发生的中国境内交运费用仍单独计入成本。发布后该值的调整受平台规则限制。' :
     (mode === 'standard' && logistics === 'direct'
       ? '你填写的是平台净结算额，不是商品利润。倒推时只使用实际佣金、平台费用明细中的 shipping_cost 和其他已核实费用；国内送东莞官方交货点的费用另计入卖家成本，不再套用拉美买家末端运费表。'
-      : '按后台净收益核算。平台已计入净收益的佣金和物流不重复扣除；国内送东莞交货点费用仍单独计入卖家成本。')) :
-    mode === 'local' ? '本土店模式：适用当地站点本土经典/优质刊登佣金与本地物流/税费规则。' : mode === 'semi' ? '半托管：优先按店铺后台实际扣点/净结算口径核算；国内送东莞交货点费用按本店物流商重量档单独计入。' :
+      : '按后台净收益核算。平台已计入净收益的佣金和物流不重复扣除；国内交运费用已计入贴标与入仓成本，不再单独计入。')) :
+    mode === 'local' ? '本土店模式：适用当地站点本土经典/优质刊登佣金与本地物流/税费规则。' : mode === 'semi' ? '半托管：优先按店铺后台实际扣点/净结算口径核算；国内交运费用已计入贴标与入仓成本。' :
       fti ? 'FTI：优先使用店铺已绑定/导入的实际扣点；官网公开类目费率仅作基准，合同减免需单独核实。国内送东莞交货点费用独立计入。' :
       (logistics === 'warehouse' && !rule.warehouseMin
         ? '提示：按美客多 Global Selling 公开规则，跨境官方海外仓（Full）目前仅开放墨西哥（MX）与智利（CL）；' + rule.name + '站跨境店通常走自发货（IDS），请核对店铺权限。'
@@ -2773,9 +2756,8 @@ function update() {
   hide('shippingCurrencyField',fullyManaged);
   hide('buyerShippingLine',fullyManaged);
   hide('noShipping',paired || fullyManaged);
-  hide('firstLegField', false);
   const fx = number('fx'), local = number('local'), buy = number('cost'), inbound = optNumber('inbound', 0);
-  const firstLegCny = optNumber('firstLegCny', 0);
+  const firstLegCny = 0;
   const quote = (full || buyerPaysShipping) ? 0 : number('shipping'), price = number('price');
   const goal = optNumber(marginMode ? 'goalMargin' : 'goal', 0);
   const other = optNumber('other', 0), withholding = optNumber('withholding', 0), taxRate = optNumber('taxRate', 0), intl = full ? 0 : optNumber('intl', 0);
@@ -2813,7 +2795,7 @@ function update() {
     }
     return flatFreight;
   };
-  const cost = fx && buy != null && inbound != null && firstLegCny != null ? (buy + inbound + firstLegCny) / fx : null;
+  const cost = fx && buy != null && inbound != null ? (buy + inbound) / fx : null;
   const listPrice = price == null ? null : cents(price);
   const sales = listPrice == null || discount == null ? null : cents(listPrice * factor);
   const feeAtPrice = (listing,sale) => fixed == null || sale == null ? null :
@@ -3762,10 +3744,8 @@ function computeMultiSiteComparison() {
   for (const site of sites) {
     const rule = rules[site];
     const localRate = fxData?.rates?.[rule.currency] ?? fallbackFxData.rates[rule.currency];
-    const card = weightRateCards['domestic-shipping'];
-    const handoff = card && $('weightRateUse').value !== 'manual' ? freightMatch(card,weightInput) : null;
-    const firstLegCny = handoff?.row ? Number(handoff.row[1]) : manualFirstLeg;
-    const costUsd = fx > 0 && buy != null ? (buy + inbound + firstLegCny) / fx : null;
+    const firstLegCny = 0;
+    const costUsd = fx > 0 && buy != null ? (buy + inbound) / fx : null;
     const key=[mode,site,'direct',catId,plan].join('|');
     const wildcard=[mode,site,'*',catId||rootCat,plan].join('|');
     const customRate=Number.isFinite(catLibrary[key])?catLibrary[key]:Number.isFinite(catLibrary[wildcard])?catLibrary[wildcard]:null;
@@ -3947,10 +3927,7 @@ function runBatchSkuPricing() {
   const factor=1-discountPct/100;
   const goalMode=$('batchGoalMode')?.value||'margin';
   const defaultGoal=Number($('batchGoalVal')?.value)||0;
-  const manualFirstLeg=optNumber('firstLegCny',0)??0;
   const inboundCny=optNumber('inbound',0)??0;
-  const rateCard=weightRateCards['domestic-shipping'];
-  const autoRate=!!rateCard&&$('weightRateUse').value!=='manual';
   const globalPlatformShipping=number('bridgeShip')??number('bridgeShipFlat');
   const manualTailUsd=amountToUsd(number('shipping'),$('currency').value,$('site').value);
   const otherFixed=optNumber('other',0)??0;
@@ -3985,14 +3962,9 @@ function runBatchSkuPricing() {
     if(!netPricing&&(!Number.isFinite(goalVal)||goalVal<0)){out.push({sku,error:'目标值无效'});continue;}
     if(netPricing&&!(Number.isFinite(netProceeds)&&netProceeds>0)){out.push({sku,error:'净结算/全托管模式第 9 列必须填写平台净结算额或 global_net_proceeds（USD）'});continue;}
     if(rowPlatformShipping!=null&&(!Number.isFinite(rowPlatformShipping)||rowPlatformShipping<0)){out.push({sku,error:'平台 shipping_cost 必须为非负金额'});continue;}
-    let handoff=null;
-    if(autoRate){
-      handoff=freightMatch(rateCard,{actualGrams:grams,dimensionsCm:dimsRaw.map(v=>v??null),platformBillableGrams:null});
-      if(!handoff.row){out.push({sku,billWeight:handoff.weight??grams,error:handoff.note});continue;}
-    }
-    const firstLegCny=handoff?.row?Number(handoff.row[1]):manualFirstLeg;
-    const billWeight=handoff?.weight??grams;
-    const costUsd=fx>0?(costCny+inboundCny+firstLegCny)/fx:null;
+    const billWeight=grams;
+    const firstLegCny=0;
+    const costUsd=fx>0?(costCny+inboundCny)/fx:null;
     if(costUsd==null){out.push({sku,billWeight,firstLegCny,error:'人民币汇率无效'});continue;}
     if(fullManaged){
       const returnLoss=returnRatePct>0?((returnLossOverride??costUsd)*returnRatePct/100):0;
