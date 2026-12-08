@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const engineMatch = html.match(/\/\* MELI_ENGINE_START \*\/([\s\S]*?)\/\* MELI_ENGINE_END \*\//);
+assert.ok(engineMatch, 'calculator engine markers must exist');
+const sandbox = {};
+vm.runInNewContext(`${engineMatch[1]}\nthis.__MeliCalcEngine = MeliCalcEngine;`, sandbox);
+const engine = sandbox.__MeliCalcEngine;
+
+test('all executable inline scripts parse without syntax errors', () => {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  const executable = scripts.filter(([, attrs]) =>
+    !/\btype\s*=\s*["']application\/(?:octet-stream|json)["']/i.test(attrs)
+  );
+  assert.ok(executable.length >= 2);
+  for (const [, , source] of executable) new vm.Script(source);
+});
+
+test('all document.getElementById shorthand references resolve to unique IDs', () => {
+  const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
+  const unique = new Set(ids);
+  assert.equal(unique.size, ids.length, 'duplicate HTML IDs found');
+  const refs = [...new Set([...html.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))];
+  assert.deepEqual(refs.filter(id => !unique.has(id)), []);
+});
+
+test('10% seller-funded campaign discount returns a cent-exact minimum listing price', () => {
+  const quote = engine.reverseNetToListingPrice({
+    netProceeds: 50, commissionPct: 16, discountPct: 10, localRate: 19.68,
+    minUsd: 0, useOfficialFee: false, manualFixedUsd: 0,
+    usePairedFreight: false, flatFreightUsd: 0, miscUsd: 0
+  });
+  assert.ok(quote);
+  assert.equal(quote.listingPrice, 66.14);
+  const forwardSale = Math.round(quote.listingPrice * 0.9 * 100 + 1e-9) / 100;
+  assert.equal(quote.salePrice, forwardSale);
+  assert.ok(quote.achievedNet >= 50);
+  const previousListing = quote.listingPrice - 0.01;
+  const previousSale = Math.round(previousListing * 0.9 * 100 + 1e-9) / 100;
+  assert.ok(previousSale * 0.84 < 50, 'the previous listing cent must not meet the net target');
+});
+
+test('zero discount does not change the reverse price and 100% discount is rejected', () => {
+  const quote = engine.reverseNetToListingPrice({
+    netProceeds: 50, commissionPct: 16, discountPct: 0, localRate: 19.68,
+    minUsd: 0, useOfficialFee: false, manualFixedUsd: 0,
+    usePairedFreight: false, flatFreightUsd: 0, miscUsd: 0
+  });
+  assert.ok(quote);
+  assert.equal(quote.listingPrice, 59.53);
+  assert.equal(engine.reverseNetToListingPrice({
+    netProceeds: 50, commissionPct: 16, discountPct: 100, localRate: 19.68,
+    minUsd: 0, useOfficialFee: false, manualFixedUsd: 0,
+    usePairedFreight: false, flatFreightUsd: 0, miscUsd: 0
+  }), null);
+});
+
+test('commission and profit are calculated from the discounted checkout price', () => {
+  const unit = engine.computeUnitEconomics({
+    salePrice: 90, costUsd: 30, commissionPct: 16, fixedFeeUsd: 0,
+    shippingUsd: 0, storageUsd: 0, taxRatePct: 0, withholdingUsd: 0,
+    otherFixedUsd: 0, returnLossUsd: 0, nonAdVarPct: 0
+  });
+  assert.equal(unit.commissionUsd, 14.4);
+  assert.equal(unit.preAdProfit, 45.6);
+});
+
+test('ROAS calculations use the same discounted sale price and unit margin', () => {
+  const unit = engine.computeUnitEconomics({
+    salePrice: 90, costUsd: 30, commissionPct: 16, fixedFeeUsd: 0,
+    shippingUsd: 0, storageUsd: 0, taxRatePct: 0, withholdingUsd: 0,
+    otherFixedUsd: 0, returnLossUsd: 0, nonAdVarPct: 0
+  });
+  const ad = engine.computeAdMetrics(unit, { mode: 'budget', adSpend: 10, adRoas: 5, adSharePct: 100 });
+  assert.equal(ad.adSales, 50);
+  assert.equal(ad.adOrders, 50 / 90);
+  assert.ok(Math.abs(ad.postAdUnitProfitAdOnly - (45.6 - 18)) < 1e-9);
+});
+
+test('campaign discount rate and amount are rendered in the breakdown', () => {
+  assert.match(html, /id="discountRateOut"/);
+  assert.match(html, /text\('discountRateOut',displayDiscountPct/);
+  assert.match(html, /displayListingForDiscount = listPrice \?\? target/);
+  assert.match(html, /Wire discount quick-select pills/);
+});
+
+test('checkbox checked states are saved and restored as booleans', () => {
+  assert.match(html, /field\.type === 'checkbox' \|\| field\.type === 'radio'[\s\S]*?Boolean\(field\.checked\)/);
+  assert.match(html, /field\.checked = typeof data\[field\.id\] === 'boolean'/);
+  assert.match(html, /saveLocal\(prefKey, globalPreferences\)/);
+});
+
+test('batch calculator accepts a real 0% commission and validates partial dimensions', () => {
+  assert.match(html, /commissionRaw === '' \? defaultCommissionForMode\(mode\) : Number\(commissionRaw\)/);
+  assert.match(html, /parts\[6\] !== undefined && parts\[6\] !== '' \? Number\(parts\[6\]\) : defaultComm/);
+  assert.match(html, /长、宽、高必须全部填写，或全部留空/);
+});
