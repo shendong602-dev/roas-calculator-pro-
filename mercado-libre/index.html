@@ -3018,11 +3018,18 @@ function renderMeliApiSnapshot(snapshot,site,local,netReverse){
   const weight=snapshot.billable_weight;
   const set=(id,value)=>text(id,value==null||value===''?'—':String(value));
   set('meliApiPrice',meliApiMoney(item.price,itemCurrency));
-  set('meliApiItemMeta',(item.title||item.id)+' · '+item.status+' · '+item.site_id);
+  const promoMeta=Number.isFinite(item.original_price)&&item.original_price>item.price
+    ? '活动价 '+meliApiMoney(item.price,itemCurrency)+' · 原价 '+meliApiMoney(item.original_price,itemCurrency)+' · 折扣 '+((1-item.price/item.original_price)*100).toFixed(1)+'%'
+    : '未检测到当前活动折扣';
+  set('meliApiItemMeta',(item.title||item.id)+' · '+item.status+' · '+item.site_id+' · '+promoMeta);
   set('meliApiSaleFee',meliApiMoney(snapshot.sale_fee,netCurrency));
   set('meliApiSaleFeeMeta',saleFeeUsd!=null&&priceUsd>0?'实际佣金率 '+(saleFeeUsd/priceUsd*100).toFixed(2)+'%':'商品详情未返回可用 sale_fee');
   set('meliApiShipping',meliApiMoney(snapshot.shipping_fee,shippingCurrency));
-  set('meliApiShippingMeta',snapshot.shipping_api?'来源 GET shipping_options/cost':'来源 net_proceeds.shipping_cost（shipping_options/cost 未返回）');
+  const optionsShippingUsd=meliApiAmountToUsd(snapshot.shipping_options_cost,snapshot.shipping_options_currency,site,local);
+  const shippingCrossNote=optionsShippingUsd!=null&&shippingUsd!=null
+    ? (Math.abs(optionsShippingUsd-shippingUsd)<0.01?'shipping_options/cost 核验一致':'shipping_options/cost '+usd(optionsShippingUsd)+' · 与 Net Proceeds 差 '+usd(optionsShippingUsd-shippingUsd))
+    : 'shipping_options/cost 未返回，已回退使用 Net Proceeds 运费';
+  set('meliApiShippingMeta',(snapshot.shipping_cost_source||'官方 API 运费')+' · '+shippingCrossNote);
   set('meliApiWeight',weight&&Number.isFinite(weight.value)?Number(weight.value).toLocaleString('zh-CN')+' '+weight.unit:'未返回');
   set('meliApiWeightMeta',snapshot.shipping_api?.free_shipping===true?'平台标记为免运费':'美客多 API 返回的实际计费重量');
   set('meliApiNet',netAmount!=null?meliApiMoney(netAmount,netCurrency):'未返回');
