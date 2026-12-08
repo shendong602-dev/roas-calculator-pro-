@@ -477,9 +477,10 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label id="fulfillmentField">履约方式<select id="fulfillment"><option value="direct">美客多中国直邮（自发货 · IDS）</option><option value="warehouse">官方海外仓 · Full</option><option value="other">美国转运仓 / 其他</option></select></label>
 <label>人民币 / 1 USD<input id="fx" type="number" min=".0001" step="any" placeholder="输入结汇汇率"></label>
 <label>商品成本 · 人民币<input id="cost" type="number" min="0" step="any" placeholder="单件采购或生产成本"></label>
-<label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="0"></label>
-<label id="goalMarginField">目标净利润率 %<input id="goalMargin" type="number" max="99.99" step="any" value="20"></label>
-<label id="goalAmountField" hidden>目标单件利润 · USD<input id="goal" type="number" step="any" value="0"></label>
+<label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="" placeholder="选填，默认 0"></label>
+<label id="goalMarginField">目标净利润率 %<input id="goalMargin" type="number" max="99.99" step="any" value="" placeholder="如 25（留空填净收益也能算）"></label>
+<label id="goalAmountField" hidden>目标单件利润 · USD<input id="goal" type="number" step="any" value="" placeholder="如 3"></label>
+<label id="netProceedsMainField"><span id="priceLabel">净收益计算 · 目标到账净额 USD（选填）</span><input id="price" type="number" min=".01" step="any" placeholder="填期望净收益按官网直算标价；留空按利润率算"></label>
 <label id="returnRateField">退货率 · %（选填，退货按商品全损计）<input id="returnRatePct" type="number" min="0" max="100" step="any" value="" placeholder="选填，如 5（留空按 0%）"></label>
 <label id="publishedField" hidden>全托管商品状态<select id="published"><option value="draft">准备刊登</option><option value="live">已刊登，请校验净收益</option></select></label>
 </div>
@@ -520,7 +521,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <div class="grid" style="margin-top:12px">
     <label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="net" selected>按净收益核算 · 自动倒推前台价</option><option value="gross">按前台标价正向核算</option></select></label>
     <label id="netTargetModeField">净结算额口径<select id="netTargetMode"><option value="auto" selected>自动计算（随成本、费用与目标利润实时联动）</option><option value="manual">手动固定（锁定下方输入的净结算额）</option></select></label>
-    <label><span id="priceLabel">手动固定净结算额 · USD（选填）</span><input id="price" type="number" min=".01" step="any" placeholder="留空则按利润率自动计算"></label>
     <label id="goalTypeField">定价目标<select id="goalType"><option value="margin" selected>净利润率 · %（推荐）</option><option value="amount">每件赚多少 · USD</option></select></label>
     <label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">美客多中国直邮（自发货 · IDS）官方公式 · ÷5000</option><option value="cainiao6000">墨西哥/阿根廷海外仓 & 菜鸟航空 · ÷6000</option><option value="cl4000">智利海外仓 / 本土官方公式 · ÷4000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数</option></select></label>
     <label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
@@ -2401,15 +2401,29 @@ function renderScenarios() {
     list.append(card);
   }
 }
+function resetProductFields() {
+  const clearIds = ['cost','inbound','price','bridgeNet','goal','goalMargin','returnRatePct','returnLossPerReturn','grams','length','width','height','bill','sku','shipping','buyerShippingPaid','other','intl','adSpend','adRoasInput','adSalesInput','adTargetProfit','adCpc','adCvr','opsMarket','bridgeFee','bridgeShip','bridgeShipFlat','bridgeAdditional'];
+  for (const id of clearIds) { if ($(id)) $(id).value = ''; }
+  if ($('discount')) $('discount').value = '0';
+  if ($('taxRate')) $('taxRate').value = '0';
+  if ($('withholding')) $('withholding').value = '0';
+  if ($('pricingBasis')) $('pricingBasis').value = 'net';
+  if ($('netTargetMode')) $('netTargetMode').value = 'auto';
+  if ($('goalType')) $('goalType').value = 'margin';
+  if ($('fixedMode')) $('fixedMode').value = 'official';
+  if ($('buyerPaysShipping')) $('buyerPaysShipping').checked = false;
+  if ($('weightRule')) $('weightRule').value = 'mx';
+  if ($('adSharePct')) $('adSharePct').value = '100';
+}
 function clearCurrent() {
   lastClearedSnapshot = { mode, values: capture() };
   hide('undoClearBar', false);
   delete drafts[profileKey(mode,activeRoute)];
   $('form').reset();
   restore(activeRoute);
+  resetProductFields();
   activeRoute = route();
-  applyGlobalDefaultsToForm(true);
-  text('actionNote','已清空并自动套用全局默认参数。');
+  text('actionNote','已清空所有数据，可重新录入。');
   applyRates();
   update();
   remember();
@@ -3401,7 +3415,7 @@ function update() {
   hide('fixedModeField',!publicSchedule || rule.fee == null);
   hide('fulfillmentField',!crossBorder);
   text('commissionLabel',fti ? 'FTI 实际扣点 %（含减免）' : '类目扣点 %');
-  text('priceLabel',full ? (fullyManaged ? '当前/目标供货净收益 global_net_proceeds · USD' : (isNetAutoMode ? '手动固定净结算额 · USD（选填）' : '已锁定卖家净结算额 · USD')) : '当前前台标价 · USD');
+  text('priceLabel',full ? (fullyManaged ? '当前/目标供货净收益 global_net_proceeds · USD' : (isNetAutoMode ? '净收益计算 · 目标到账净额 USD（选填）' : '净收益计算 · 目标到账净额 USD（已按净收益倒推）')) : '当前前台标价 · USD');
   $('price').placeholder = fullyManaged
     ? ($('published').value === 'live' ? '输入已刊登商品当前 global_net_proceeds（USD）' : '输入计划设置的 global_net_proceeds（USD）')
     : isNetAutoMode
@@ -5437,8 +5451,9 @@ if (lastDraft && ['standard','fti','semi','full','local'].includes(lastDraft.mod
   activeRoute = route();
 }
 migrateBuyerShippingPreference();
+resetProductFields();
 applyRates(false);
-applyGlobalDefaultsToForm(false);
+syncDefaultCommissionForPlan(false);
 renderGlobalActiveBar();
 renderScenarios();
 displayComparisons();

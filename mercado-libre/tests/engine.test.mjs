@@ -947,9 +947,15 @@ test('Phase 4 & 5: DOM end-to-end verification of global ad non-duplication, AR 
   assert.equal(sb.__e2e.globalRates().applied, 1, 'Pre-ad global variable rate must exclude globalPreferences.ads (only settlement 1%)');
   assert.equal(sb.__e2e.globalRates().appliedAds, 10, 'Global static ad rate kept separate');
 
-  elemMap.get('fixedMode').value = 'official';
-  elemMap.get('price').value = '';
-  elemMap.get('buyerShippingPaid').value = '50';
+  Object.entries({
+    site: 'MX', fulfillment: 'direct', pricingBasis: 'gross', goalType: 'margin',
+    goalMargin: '20', fx: '7', local: '20', cost: '70', inbound: '0',
+    commission: '16', discount: '10', fixedMode: 'official', fixed: '0',
+    taxRate: '5', withholding: '0', other: '1', variable: '2', returnRatePct: '5',
+    shipping: '3', currency: 'USD', price: '', buyerShippingPaid: '50',
+    buyerShippingUse: 'manual', buyerShippingCurrency: 'MXN', adRoasInput: '5', adSharePct: '100'
+  }).forEach(([k, v]) => { if (elemMap.has(k)) elemMap.get(k).value = v; });
+  if (elemMap.has('buyerPaysShipping')) elemMap.get('buyerPaysShipping').checked = false;
   sb.__e2e.update();
   const singleTargetStr = elemMap.get('target').textContent;
   const singleTargetNum = Number(singleTargetStr.replace(/[^0-9.-]/g, ''));
@@ -1125,6 +1131,14 @@ test('cost & profit-goal auto-drive selling price across all 8 factors without l
   const readUsd = id => Number(elemMap.get(id).textContent.replace(/[^0-9.-]/g, ''));
 
   // Baseline: cost=30 CNY, goal=$3, stale price='10' & bridgeNet='10' MUST NOT lock selling price
+  Object.entries({
+    site: 'MX', fulfillment: 'direct', pricingBasis: 'net', netTargetMode: 'auto',
+    fx: '7', local: '20', cost: '30', inbound: '0', discount: '0', commission: '16',
+    fixed: '0', fixedMode: 'manual', goalType: 'amount', goal: '3', goalMargin: '20',
+    price: '10', bridgeNet: '10', shipping: '', taxRate: '0',
+    withholding: '0', other: '0', intl: '0', variable: '0', returnRatePct: '0'
+  }).forEach(([k, v]) => { if (elemMap.has(k)) elemMap.get(k).value = v; });
+  if (elemMap.has('buyerPaysShipping')) elemMap.get('buyerPaysShipping').checked = true;
   sb.__autoTest.update();
   const pBase = readUsd('target');
   const profBase = readUsd('profit');
@@ -1467,4 +1481,39 @@ test('Brazil FTI 300g official net+margin pricing includes BRL 9.6 fixed fee and
   // Defaults in HTML must be net + margin + official fixed fee
   assert.match(html, /<option value="margin" selected>净利润率 · %（推荐）<\/option>/);
   assert.match(html, /<option value="official" selected>使用官网公开档<\/option>/);
+});
+
+test('startup clears all product fields cleanly and official Net Proceeds calculator reverses listing price accurately', () => {
+  assert.match(html, /function resetProductFields\(\)/);
+  assert.match(html, /migrateBuyerShippingPreference\(\);\s*resetProductFields\(\);/);
+  assert.match(html, /id="netProceedsMainField"/);
+
+  // Official Net Proceeds reverse test: Brazil 300g, target Net Proceeds $10.00, Classic 12.5%, BRL 5.7726
+  // Crossing BRL 79 ($13.69): fixed fee $0, high-band 300g international shipping $10.12
+  // P = ($10.00 + $10.12) / (1 - 0.125) = $20.12 / 0.875 = $23.00
+  const rev = engine.reverseNetToListingPrice({
+    netProceeds: 10,
+    commissionPct: 12.5,
+    taxRatePct: 0,
+    withholdingUsd: 0,
+    discountPct: 0,
+    discountMode: 'product_discount',
+    localRate: 5.7726,
+    minUsd: 3,
+    useOfficialFee: true,
+    feeThresholdLocal: 79,
+    feeAmountLocal: 9.6,
+    manualFixedUsd: 0,
+    usePairedFreight: true,
+    freightGateLocal: 79,
+    lowFreightUsd: 3.68,
+    highFreightUsd: 10.12,
+    flatFreightUsd: 3.68,
+    miscUsd: 0
+  });
+  assert.ok(rev);
+  assert.equal(rev.fixedFeeUsd, 0);
+  assert.equal(rev.shippingUsd, 10.12);
+  assert.equal(rev.listingPrice, 23);
+  assert.ok(Math.abs(rev.achievedNet - 10) <= 0.01);
 });
