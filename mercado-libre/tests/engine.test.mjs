@@ -400,7 +400,7 @@ test('buyer shipping saved cards are validated and malformed browser storage can
   assert.ok(block, 'buyer shipping card normalizer must exist');
   const currencies = {MX:'MXN',BR:'BRL',CL:'CLP',CO:'COP',AR:'ARS'};
   const rules = Object.fromEntries(Object.entries(currencies).map(([site,currency]) => [site,{name:site,currency}]));
-  const sandbox = {rules,Object};
+  const sandbox = {rules,Object,buyerCurrencyForSite:site=>rules[site]?.currency||'USD'};
   vm.runInNewContext('this.normalize = function(saved) {' + block[1] + String.fromCharCode(10) + '}', sandbox);
   const good = {MX:{name:'MX table',currency:'MXN',rule:'dim',divisor:5000,boundary:'inclusive',rows:[[500,30],[1000,45]]}};
   const result = sandbox.normalize(good);
@@ -422,7 +422,7 @@ test('malformed saved buyer shipping cards are discarded before runtime lookup',
   const currencies = {MX:'MXN',BR:'BRL',CL:'CLP',CO:'COP',AR:'ARS'};
   const rules = Object.fromEntries(Object.entries(currencies).map(([site,currency]) => [site,{name:site,currency}]));
   const block = html.match(/function normalizeBuyerShippingCards\(saved\) \{([\s\S]*?)\n\}/);
-  const sandbox = {rules,Object};
+  const sandbox = {rules,Object,buyerCurrencyForSite:site=>rules[site]?.currency||'USD'};
   vm.runInNewContext('this.normalize = function(saved) {' + block[1] + String.fromCharCode(10) + '}', sandbox);
   const valid = {currency:'MXN',rule:'dim',divisor:5000,boundary:'inclusive',rows:[[500,30]]};
   const normalized = sandbox.normalize({MX:valid,BR:{...valid,rows:'corrupt'},US:valid});
