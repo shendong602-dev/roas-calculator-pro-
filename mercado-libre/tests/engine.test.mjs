@@ -360,3 +360,30 @@ test('buyer shipping estimator uses site-specific saved cards and package volume
   assert.match(html, /MeliCalcEngine\.resolveHandoffBand\(card\.rows,weight\.weight,card\.boundary\)/);
   assert.match(html, /setBuyerShippingQuote\(match\.amount,card\.currency\)/);
 });
+
+test('official category fee lookup accepts zero-percent rates and retries failed lookups', () => {
+  assert.match(html, /Number\.isFinite\(quote\.rate\)&&quote\.rate>=0&&quote\.rate<100/);
+  assert.match(html, /!v\?\.error&&Number\.isFinite\(rate\)&&rate>=0&&rate<100/);
+  assert.match(html, /if\(!officialCatCache\.has\(k\)&&fetchedFor===k\)fetchedFor=''/);
+  const zero = engine.resolveCategoryCommission({
+    mode: 'standard', site: 'MX', fulfillment: 'direct', plan: 'Classic',
+    rootCategory: 'Electronics, Audio and Video', customRate: null, liveRate: 0
+  });
+  assert.equal(zero.rate, 0);
+  assert.equal(zero.source, 'live');
+});
+
+test('saved exact store commission takes precedence over official and category reference rates', () => {
+  const custom = engine.resolveCategoryCommission({
+    mode: 'standard', site: 'MX', fulfillment: 'direct', plan: 'Premium',
+    rootCategory: 'Clothing and Accessories', customRate: 14.25, liveRate: 17.5
+  });
+  assert.equal(custom.rate, 14.25);
+  assert.equal(custom.source, 'custom');
+  const live = engine.resolveCategoryCommission({
+    mode: 'standard', site: 'MX', fulfillment: 'direct', plan: 'Premium',
+    rootCategory: 'Clothing and Accessories', customRate: null, liveRate: 17.5
+  });
+  assert.equal(live.rate, 17.5);
+  assert.equal(live.source, 'live');
+});
