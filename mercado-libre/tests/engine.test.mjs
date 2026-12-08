@@ -270,6 +270,29 @@ test('direct shipping reverse pricing prioritizes actual platform shipping_cost 
   assert.match(html, /const ratesReady = fullyManaged \? true/);
 });
 
+test('net-proceeds profit uses unit economics and deducts platform tail freight only once', () => {
+  const quote = engine.reverseNetToListingPrice({
+    netProceeds:38.50, commissionPct:10, discountPct:0, localRate:5.6,
+    minUsd:0, useOfficialFee:false, manualFixedUsd:0,
+    usePairedFreight:false, flatFreightUsd:6.50, miscUsd:0
+  });
+  assert.ok(quote);
+  assert.equal(quote.listingPrice,50);
+  const unit = engine.computeUnitEconomics({
+    salePrice:quote.salePrice, costUsd:20, commissionPct:10,
+    fixedFeeUsd:quote.fixedFeeUsd, shippingUsd:quote.shippingUsd,
+    storageUsd:0, taxRatePct:0, withholdingUsd:0,
+    otherFixedUsd:0, returnLossUsd:0, nonAdVarPct:0
+  });
+  assert.equal(unit.preAdProfit,18.50);
+  assert.equal(quote.netProceeds-20,18.50);
+  assert.notEqual(quote.netProceeds-20-quote.shippingUsd,unit.preAdProfit);
+  assert.match(html, /const netProfitUnit = cost != null && extra != null && activeReturnLoss != null/);
+  assert.match(html, /shippingUsd:netReverse\.shippingUsd/);
+  assert.match(html, /const netProfitEst = netProfitUnit\?\.preAdProfit \?\? null/);
+  assert.doesNotMatch(html, /netReverse\.netProceeds[^;]*-\s*\(shipping\s*\?\?\s*0\)/);
+});
+
 test('actual ad spend is deducted once from campaign contribution profit', () => {
   const unit = engine.computeUnitEconomics({
     salePrice:100, costUsd:30, commissionPct:10, fixedFeeUsd:0,
