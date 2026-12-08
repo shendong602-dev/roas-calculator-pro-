@@ -729,7 +729,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <label style="grid-column:1/-1">买家运费档位（币种使用上方选择）<textarea id="buyerRateRows" rows="4" spellcheck="false" placeholder="每行：重量上限(g) 买家支付运费金额\n例如：500  35\n1000  48\n2000  65"></textarea></label>
     <div class="inline" style="grid-column:1/-1"><button type="button" id="buyerRateSave" class="primary">保存当前站点买家运费档位</button><button type="button" id="buyerRateClear">清除当前站点档位</button></div>
     <p class="small" id="buyerRateStatus" role="status" style="grid-column:1/-1;margin:0">尚未配置当前站点买家运费档位。未配置时可手动填写结账页实际金额，不会虚构运费。</p>
-    <p class="small" id="buyerRateEditorNote" style="grid-column:1/-1;margin:0">费率表按站点分别保存。请使用买家实际支付金额（receiver.cost）建立档位；卖家承担金额（senders.cost）不能填在这里。重量档估算仅作为测算值，实际结账金额可能受平台物流规则和优惠影响。</p>
+    <p class="small" id="buyerRateEditorNote" style="grid-column:1/-1;margin:0">费率表按站点分别保存。请使用买家实际支付金额（receiver.cost）建立档位；卖家承担金额（senders.cost）不能填在这里。此金额独立展示；缺少实际平台 shipping_cost 时，可作为平台尾程运费估算进入利润核算。重量档估算仅作为测算值，实际结账金额可能受平台物流规则和优惠影响。</p>
   </div>
 </details>
 <label id="buyerPaysShippingField" style="grid-column:1/-1;display:flex;align-items:center;gap:8px"><input id="buyerPaysShipping" type="checkbox" checked style="width:auto"> 买家承担美客多配送运费（买家支付金额可作为平台尾程运费估算，默认开启）</label>
@@ -2445,7 +2445,7 @@ function syncBuyerShippingCard() {
   }
   if($('buyerShippingUse').value!=='auto'){
     clearBuyerShippingQuote();
-    text('buyerRateStatus',card?'当前使用手动填写的买家结账运费；重量档已保存，可随时切回自动估算。':'当前手动填写买家结账页实际支付金额。');
+    text('buyerRateStatus',card?'当前使用手动填写的买家结账运费；重量档已保存，可随时切回自动估算。此金额独立展示；缺少平台 shipping_cost 时，可作为尾程估算。':'当前手动填写买家结账页实际支付金额。此金额独立展示；缺少平台 shipping_cost 时，可作为尾程估算。');
     return;
   }
   if(!card){
