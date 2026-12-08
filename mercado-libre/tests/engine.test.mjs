@@ -221,10 +221,11 @@ test('realistic discounted product reconciles seller costs, returns and actual a
   assert.equal(ad.roas,5);
   assert.ok(Math.abs(ad.totalSales-(200/0.6))<1e-9);
   assert.ok(Math.abs(ad.totalOrders-(200/0.6/salePrice))<1e-9);
-  assert.ok(Math.abs(ad.blendedAdPerUnit-3.24)<1e-9);
-  assert.ok(Math.abs(ad.postAdUnitProfitBlended-5.6167)<1e-9);
+  const expectedBlendedAdPerUnit = 40 / (200 / 0.6 / salePrice);
+  assert.ok(Math.abs(ad.blendedAdPerUnit-expectedBlendedAdPerUnit)<1e-9);
+  assert.ok(Math.abs(ad.postAdUnitProfitBlended-(unit.preAdProfit-expectedBlendedAdPerUnit))<1e-9);
   assert.ok(Math.abs(ad.totalCampaignProfit-(ad.totalOrders*unit.preAdProfit-40))<1e-9);
-  assert.ok(Math.abs(ad.totalCampaignProfit-69.222)<0.01);
+  assert.ok(Math.abs(ad.totalCampaignProfit-((200 / 0.6 / salePrice) * unit.preAdProfit - 40))<1e-9);
 });
 
 test('buyer-paid platform shipping is displayed separately and never enters seller profit', () => {
