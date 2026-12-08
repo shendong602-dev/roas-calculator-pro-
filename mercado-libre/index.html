@@ -64,7 +64,7 @@ select{appearance:none;padding-right:29px;background-image:linear-gradient(45deg
 .result{position:sticky;top:22px;max-height:calc(100dvh - 44px);overflow:auto;scrollbar-width:thin}.hero{background:var(--navy);border-color:var(--navy);color:#f5f7fd;padding:23px}
 .hero .head{padding-bottom:13px;border-bottom:1px solid #38465f}.hero p{margin:0;color:#c8d3e4}.headline{font-size:clamp(38px,5vw,64px);line-height:1.13;color:var(--gold);font-weight:780;letter-spacing:-.055em;font-variant-numeric:tabular-nums;margin:4px 0 11px}
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:12px;border-top:1px solid #38465f}.metric{padding:9px 0;color:#c8d3e4;font-size:14px}.metric strong{display:block;color:white;font-size:23px;font-variant-numeric:tabular-nums}
-.metric strong.negative{color:#ffb0a8}.status{font-size:14px}.status:empty{display:none}.hero .quote-context{margin-top:10px;padding:10px 12px;background:var(--panel);border-radius:9px;font-size:14px;overflow-wrap:anywhere}
+.metric strong.negative{color:#ff9b95}.metric strong.positive{color:#86efac}.status{font-size:14px}.status:empty{display:none}.hero .quote-context{margin-top:10px;padding:10px 12px;background:var(--panel);border-radius:9px;font-size:14px;overflow-wrap:anywhere}
 details.card summary{cursor:pointer;font-weight:750}details .grid{margin-top:14px}.result dl{margin:10px 0 0}.result dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.result dt,.result dd{margin:0}.result dd{font-weight:650;text-align:right}
 #settings,#sources{scroll-margin-top:24px}
 @media(max-width:1020px){:root{--rail:173px}.rail{padding-inline:13px}.workspace{padding-inline:20px}.layout{gap:13px}.card{padding:17px}.weight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -3875,7 +3875,7 @@ function update() {
     ' · 保本 ' + usd(breakEven) + ' · 目标价净利 ' + usd(targetProfit);
   quoteResult = target == null ? null : {target,summary,context};
   text('quoteContext',context);
-  $('profit').classList.toggle('negative',profit != null && profit < 0);
+  $('profit').classList.toggle('negative',profit != null && profit < 0); $('profit').classList.toggle('positive',profit != null && profit > 0);
   text('margin',profit == null || !sales ? '—' : (profit / sales * 100).toFixed(1) + '%');
   // Auto reverse-calculate buyer-facing listing price from Net Proceeds!
   const isNetReverseMode = !fullyManaged && full;
@@ -4313,7 +4313,7 @@ function update() {
       text('targetGuide', (revDiscUsd > 0.005 ? '活动前标价 ' + usd(netReverse.listingPrice) + ' · 卖家承担活动优惠 ' + usd(revDiscUsd) + '（' + revDiscPct + '%）· 折后成交价 ' + usd(netReverse.salePrice) + ' · ' : '') + (revDiscUsd > 0.005 ? '实收净结算 ' + usd(netReverse.achievedNet) : '平台到账额 ' + usd(netReverse.netProceeds)) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 平台尾程物流费 ' + usd(netReverse.shippingUsd) + freightSourceNote + (netReverse.taxUsd > 0.005 ? ' · 税费 ' + usd(netReverse.taxUsd) : '') + (netReverse.adCostUsd > 0.005 ? ' · 预留广告费 ' + usd(netReverse.adCostUsd) : '') + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
       if (netProfitEst != null) {
         text('profit', usd(netProfitEst));
-        $('profit').classList.toggle('negative', netProfitEst < 0);
+        $('profit').classList.toggle('negative', netProfitEst < 0); $('profit').classList.toggle('positive', netProfitEst > 0);
         text('margin', netMarginOnListing);
         if (fx) text('profitCny', '¥' + (netProfitEst * fx).toFixed(2));
       }
@@ -4719,7 +4719,7 @@ function updateRoasPanel(ctx) {
     : (postMarginPct != null ? (useStaticGlobalAd ? '按全局静态广告费率估算 · 净利率 ' : '综合净利率 ') + postMarginPct.toFixed(1) + '%' : '广告前毛利率 ' + (unit.preAdMargin * 100).toFixed(1) + '%'));
   const hasActiveAdInput = zeroSalesAdBurn || ad.blendedAdPerUnit != null || (number('adSpend') != null && number('adSpend') > 0) || useStaticGlobalAd;
   text('heroAdProfit', zeroSalesAdBurn ? usd(-ad.spend) : (hasActiveAdInput && postUnit != null ? usd(postUnit) : '未填广告预算'));
-  $('heroAdProfit').classList.toggle('negative', zeroSalesAdBurn || (hasActiveAdInput && postUnit != null && postUnit < 0));
+  $('heroAdProfit').classList.toggle('negative', zeroSalesAdBurn || (hasActiveAdInput && postUnit != null && postUnit < 0)); $('heroAdProfit').classList.toggle('positive', !zeroSalesAdBurn && hasActiveAdInput && postUnit != null && postUnit > 0);
   text('adUnitOut', zeroSalesAdBurn ? usd(ad.spend) + '（0成交全损）' : (effectiveAdPerUnit != null ? usd(effectiveAdPerUnit) + (useStaticGlobalAd ? '（全局估算）' : '') : '—'));
   text('postAdProfitOut', zeroSalesAdBurn ? usd(-ad.spend) : (postUnit != null ? usd(postUnit) : usd(unit.preAdProfit)));
   if (ctx.fx && (zeroSalesAdBurn || postUnit != null)) {
