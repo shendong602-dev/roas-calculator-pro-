@@ -2859,9 +2859,11 @@ function renderOfficialFeePanel({site, rule, info, netReverse, commissionPct, ca
     const total = netReverse.commissionUsd + netReverse.shippingUsd + netReverse.fixedFeeUsd + (netReverse.miscUsd || 0);
     set('officialFeeTotal', usd(total));
     set('officialFeeTotalMeta', '佣金 + 菜鸟运费 + 固定单件费 + 其他平台加项');
-    set('officialFeeStatus', category?.source === 'live' || category?.source === 'official_br'
+    const officialCommission = category?.source === 'live' || category?.source === 'official_br';
+    const accountCommission = category?.source === 'custom' || (!category && number('commission') != null);
+    set('officialFeeStatus', officialCommission
       ? '官方佣金 + 官方运费表'
-      : '官方运费表 + 佣金参考');
+      : accountCommission ? '官方运费表 + 店铺佣金' : '官方运费表 + 佣金参考');
     set('officialFeeNote', '刊登前核算：运费来自美客多中国直发公开费表，佣金按上方来源标识计算。该结果不是已成交订单的实际扣费；已刊登商品可通过官方商品详情 net_proceeds.additional_concepts 核对 shipping_cost 与 sale_fee。');
   } else {
     set('officialFeeShipping', '待匹配');
