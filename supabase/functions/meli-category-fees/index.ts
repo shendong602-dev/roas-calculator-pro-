@@ -1,6 +1,6 @@
 // Public read-only adapter for the fee shown in the Global Selling category selector.
 const webOrigin = "https://shendong602-dev.github.io";
-const publicSites = new Set(["MLM", "MLC", "MCO", "MLA"]);
+const publicSites = new Set(["MLM", "MLB", "MLC", "MCO", "MLA"]);
 const headers = {
   "access-control-allow-origin": webOrigin,
   "access-control-allow-methods": "GET, OPTIONS",
