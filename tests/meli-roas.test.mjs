@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import vm from 'node:vm';
 
 const html = fs.readFileSync(new URL('../mercado-libre/index.html', import.meta.url), 'utf8');
 
@@ -459,3 +458,152 @@ assert.ok(html.includes('- (shipping ?? 0) - activeReturnLoss'), 'Net Proceeds h
 assert.ok(html.includes("otherFixedUsd:(other??0)+((isNetReverseMode&&netReverse)?(netReverse.miscUsd||0):0)"), 'ROAS panel must include bridgeMisc in Net Proceeds mode');
 assert.ok(html.includes("label: '退货损失'"), 'Unit economics bar chart must render the returnLossUsd segment');
 console.log('ALL 23 TEST SUITES PASSED (Net Proceeds return-loss, bridgeMisc ROAS sync & unit chart verified).');
+
+// Test 24: Quick spec parser unit tests.
+const spec1 = E.parseQuickSpec('25*18*6cm 320g');
+assert.equal(JSON.stringify(spec1), JSON.stringify({ grams: 320, length: 25, width: 18, height: 6 }), 'parseQuickSpec must parse L*W*Hcm + g');
+const spec2 = E.parseQuickSpec('0.45kg 20x15x8');
+assert.equal(JSON.stringify(spec2), JSON.stringify({ grams: 450, length: 20, width: 15, height: 8 }), 'parseQuickSpec must convert kg to g');
+const spec3 = E.parseQuickSpec('250×180×60mm 450克');
+assert.equal(JSON.stringify(spec3), JSON.stringify({ grams: 450, length: 25, width: 18, height: 6 }), 'parseQuickSpec must convert mm to cm and 克 to g');
+assert.strictEqual(E.parseQuickSpec('hello world'), null, 'parseQuickSpec must return null on invalid text');
+console.log('ALL 24 TEST SUITES PASSED (quick spec parser verified).');
+
+// Test 25: Real end-to-end DOM smoke test executing update(), five-site comparison, batch SKU pricing & tier alert.
+import vm from 'node:vm';
+{
+  const mainScriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(mainScriptMatch, 'Main script block must exist');
+  const mainScript = mainScriptMatch[1];
+
+  // Collect all IDs and default values from HTML
+  const elemMap = new Map();
+  function makeEl(id = '', tag = 'div') {
+    const el = {
+      id, tagName: tag.toUpperCase(), _val: '', get value() { return this._val; }, set value(v) { this._val = v == null ? '' : String(v); }, textContent: '', innerHTML: '',
+      hidden: false, disabled: false, checked: false, open: false, className: '',
+      href: '', title: '', dataset: {}, style: {},
+      validity: { valid: true },
+      selectedOptions: [{ textContent: '墨西哥' }],
+      options: [],
+      get valueAsNumber() { const n = Number(this.value); return this.value === '' ? NaN : n; },
+      classList: {
+        _set: new Set(),
+        add(...a) { a.forEach(x => this._set.add(x)); },
+        remove(...a) { a.forEach(x => this._set.delete(x)); },
+        toggle(x, f) { if (f === undefined) { this._set.has(x) ? this._set.delete(x) : this._set.add(x); } else { f ? this._set.add(x) : this._set.delete(x); } },
+        contains(x) { return this._set.has(x); }
+      },
+      addEventListener() {},
+      removeEventListener() {},
+      setAttribute(k, v) { this[k] = v; },
+      getAttribute(k) { return this[k] ?? null; },
+      focus() {},
+      click() {},
+      append(...nodes) { this._children = (this._children || []).concat(nodes); },
+      replaceChildren(...nodes) { this._children = nodes; },
+      after() {},
+      add(opt) { this.options.push(opt); },
+      closest() { return null; },
+      querySelector() { return makeEl('', 'div'); },
+      querySelectorAll() { return []; },
+      getBoundingClientRect() { return { left: 0, right: 100, top: 0, bottom: 100 }; },
+      parentElement: { after() {}, classList: { toggle() {}, add() {}, remove() {} } }
+    };
+    return el;
+  }
+
+  // Pre-populate all IDs found in HTML with sensible defaults
+  for (const m of html.matchAll(/\bid="([^"]+)"/g)) {
+    if (!elemMap.has(m[1])) elemMap.set(m[1], makeEl(m[1]));
+  }
+  // Set defaults matching HTML
+  const defaults = {
+    site: 'MX', fulfillment: 'direct', fx: '7.0', local: '19.6817',
+    cost: '35', inbound: '0', pricingBasis: 'net', price: '12',
+    goalType: 'amount', goal: '5', goalMargin: '20',
+    grams: '515', length: '', width: '', height: '', weightRule: 'mx', bill: '',
+    catPlan: 'Classic', catRootFilter: '', catQuery: '', catPick: '',
+    commissionMode: 'manual', commission: '16', fixedMode: 'official', thresholdBasis: 'sale',
+    fixed: '0', discount: '0', withholding: '0', taxRate: '0',
+    other: '0', intl: '0', variable: '0', minimum: '0', globalRateMode: 'apply',
+    returnRatePct: '5', returnLossPerReturn: '',
+    bridgeNet: '12', bridgeFixedMode: 'official', bridgeFreight: 'cainiao', bridgeMisc: '0',
+    adInputMode: 'budget', adSpend: '100', adRoasInput: '5', adSharePct: '100',
+    published: 'draft', singleBand: 'unknown', freightMode: 'single',
+    batchSite: 'MX', batchPlan: 'Classic', batchGoalMode: 'margin',
+    batchGoalVal: '20', batchDiscount: '0', batchCommission: '16',
+    batchInput: '无线蓝牙耳机\t36\t180\t12\t9\t4\t16\t22\n保温杯\t24\t360\t22\t8\t8\t15\t25'
+  };
+  for (const [k, v] of Object.entries(defaults)) {
+    if (elemMap.has(k)) elemMap.get(k).value = v;
+  }
+  if (elemMap.has('quickEstToggle')) elemMap.get('quickEstToggle').checked = true;
+
+  const store = new Map();
+  const sandbox = {
+    console, Math, Number, String, Boolean, Array, Object, Set, Map, Date, JSON, RegExp, Error, Promise,
+    Intl, URL, Blob, Uint8Array, parseFloat, parseInt, isFinite, isNaN,
+    setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {}, matchMedia: () => ({ matches: false }), crypto: { randomUUID: () => 'test-uuid' },
+    atob: s => Buffer.from(s, 'base64').toString('binary'),
+    Option: function(t, v) { return { textContent: t, value: v }; },
+    localStorage: {
+      getItem: k => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: k => store.delete(k)
+    },
+    location: { origin: 'http://localhost', hash: '#calculator', href: 'http://localhost/mercado-libre/' },
+    navigator: { clipboard: { writeText: async () => {} } },
+    fetch: async () => ({ ok: false, status: 503, json: async () => ({}) }),
+    AbortSignal: { timeout: () => ({}) },
+    document: {
+      body: makeEl('body', 'body'),
+      getElementById: id => elemMap.get(id) ?? null,
+      querySelector: sel => {
+        const m = sel.match(/\[data-mode="([^"]+)"\]/);
+        if (m) return { textContent: m[1] };
+        return makeEl('', 'div');
+      },
+      querySelectorAll: () => [],
+      createElement: tag => makeEl('', tag),
+      addEventListener() {}
+    },
+    window: { addEventListener() {}, location: { origin: 'http://localhost', hash: '#calculator' } }
+  };
+  sandbox.globalThis = sandbox;
+  sandbox.self = sandbox;
+
+  // Run script inside VM (skipping async loadCatalogue/refreshRates side effects)
+  vm.createContext(sandbox);
+  vm.runInContext(mainScript + '\n;globalThis.__testExports = { update, computeMultiSiteComparison, runBatchSkuPricing };', sandbox);
+
+  // 1) Execute update() in Net Proceeds mode with returnRatePct=5% and grams=515g
+  sandbox.__testExports.update();
+  const targetText = elemMap.get('target').textContent;
+  const profitText = elemMap.get('profit').textContent;
+  const alertHtml = elemMap.get('tierAlertPill').innerHTML;
+  assert.ok(targetText.startsWith('$'), 'update() in Net Proceeds mode must compute a valid USD listing price, got: ' + targetText);
+  assert.ok(profitText.startsWith('$') || profitText.startsWith('-$'), 'update() must compute a valid USD net profit, got: ' + profitText);
+  assert.ok(!elemMap.get('tierAlertPill').hidden && alertHtml.includes('卡重量档提醒'), '515g weight must trigger upfront weight-tier trimming alert');
+
+  // 2) Execute update() in Gross Listing mode
+  elemMap.get('pricingBasis').value = 'gross';
+  elemMap.get('price').value = '28';
+  sandbox.__testExports.update();
+  assert.ok(elemMap.get('target').textContent.startsWith('$'), 'update() in gross mode must compute a valid suggested listing price');
+
+  // 3) Execute Five-Site Sync Comparison
+  elemMap.get('pricingBasis').value = 'net';
+  elemMap.get('price').value = '12';
+  const multi = sandbox.__testExports.computeMultiSiteComparison();
+  assert.strictEqual(multi.length, 5, 'Five-site comparison must return all 5 DTC countries');
+  for (const row of multi) {
+    assert.ok(!row.error && row.listingPrice > 12, `Five-site comparison for ${row.site} must produce a valid listing price`);
+  }
+
+  // 4) Execute Multi-SKU Batch Pricing
+  const batch = sandbox.__testExports.runBatchSkuPricing();
+  assert.strictEqual(batch.length, 2, 'Batch pricing must process both pasted SKUs');
+  assert.ok(batch.every(r => !r.error && r.listingPrice > 0 && r.profitUsd > 0), 'All valid batch SKUs must yield positive listing price and profit');
+}
+console.log('ALL 25 TEST SUITES PASSED (real DOM update() smoke test, 5-site comparison, batch SKU & tier alert verified).');
