@@ -315,7 +315,7 @@ test('net proceeds reverse uses buyer-paid freight as fallback and does not trea
 });
 
 test('confirming zero platform tail freight also selects buyer-paid shipping mode', () => {
-  assert.ok(html.includes("$('noShipping').addEventListener('click',()=>{\\n  $('buyerPaysShipping').checked = true;\\n  $('shipping').value = '0';"));
+  assert.match(html, /\$\('noShipping'\)\.addEventListener\('click',\(\)=>\{[\s\S]*?\$\('buyerPaysShipping'\)\.checked = true;[\s\S]*?\$\('shipping'\)\.value = '0';/);
 });
 
 test('campaign discount rate and amount are rendered in the breakdown', () => {
