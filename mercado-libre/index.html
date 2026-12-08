@@ -1745,7 +1745,7 @@ function renderGlobalActiveBar() {
   const p = globalPreferences;
   const items = [];
   items.push((mode === 'full' ? '全托管佣金 0%' : '本店默认佣金 ' + defaultCommissionForMode(mode) + '%'));
-  if (p.autoFreight) items.push('菜鸟运费自动匹配');
+  if (p.autoFreight) items.push('已配置运费表自动匹配');
   if (p.autoFixed) items.push('公开单件费自动套用');
   if (p.defaultTax > 0) items.push('税率 ' + p.defaultTax + '%');
   if (p.settlement + p.ads + p.returns > 0) items.push('全局费率 ' + (p.settlement + p.ads + p.returns).toFixed(1) + '%');
@@ -2466,8 +2466,9 @@ function freightMatch(card, input=null) {
     return {error:note,note,...weightInfo};
   }
   const upper=band.row[0];
+  const upperText = upper == null ? '最高无限档' : '≤ ' + upper.toLocaleString() + ' g 档';
   const note=(weightInfo.basis==='volumetric'?'实重与体积重取大，体积重 '+Number(weightInfo.volumetricGrams.toFixed(1))+' g':'按'+(weightInfo.basis==='platform'?'平台计费重':'打包实重')+'计费')+
-    '，计费重 '+Number(weightInfo.weight.toFixed(1))+' g，命中 ≤ '+upper.toLocaleString()+' g 档。';
+    '，计费重 '+Number(weightInfo.weight.toFixed(1))+' g，命中 '+upperText+'。';
   return {...weightInfo,...band,upper,note};
 }
 function amountToUsd(amount,currency,site) {
@@ -2528,7 +2529,7 @@ function syncFreightCard() {
   setFreightQuote('firstLegCny',amount.toFixed(2));
   $('noShipping').disabled=false;
   status.textContent='中国境内交运费用：¥'+amount.toFixed(2)+'。物流商：'+card.name+'。'+match.note+
-    (match.next?' 下一档上限 '+match.next[0].toLocaleString()+' g，费用 ¥'+Number(match.next[1]).toFixed(2)+'。':'');
+    (match.next?' 下一档'+(match.next[0]==null?'（最高无限档）':'上限 '+match.next[0].toLocaleString()+' g')+'，费用 ¥'+Number(match.next[1]).toFixed(2)+'。':'');
 }
 
 const buyerShippingRateKey='meli-buyer-shipping-rate-cards-v1';
@@ -2988,9 +2989,7 @@ function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
   text('weightResult', '当前计费重 ' + Number(info.weight.toFixed(1)) + ' g（' + info.weightBasis + '）' +
     (info.actualGrams > 0 ? ' · 实重 ' + Number(info.actualGrams.toFixed(1)) + ' g' : '') +
     (info.volGrams > 0 ? ' · 体积重 ' + Number(info.volGrams.toFixed(1)) + ' g' : '') + warnSuffix);
-  text('weightTierDesc', (quickTailFreight != null
-    ? '当前已优先使用首页手填运费 ' + usd(quickTailFreight) + '（清空手填框即自动套用下方菜鸟档位）。'
-    : '以下为 ' + rule.name + '站菜鸟公开卖家运费参考档位（按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 查表，仅作重量跳档参考，不会静默替代买家运费或自动扣入利润）。') + warnSuffix);
+  text('weightTierDesc', '以下为 ' + rule.name + '站菜鸟公开卖家运费参考档位（按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 查表，仅作重量跳档参考，不会静默替代买家运费或自动扣入利润）。' + warnSuffix);
 
   const rows = [];
   if (info.prev) {
@@ -3139,7 +3138,7 @@ function update() {
     : '填写最终包装实重和长宽高，用于计算计费重量和匹配买家运费档位。';
   text('weightResult',weightResultText+sizeNote);
   const quoteHint = fullyManaged ? '平台全托管履约配送由美客多管理，不重复扣除。' :
-    '优先填写平台实际 shipping_cost；若暂时没有实际扣费数据，勾选买家承担运费后，可用买家支付金额作为平台尾程运费估算。整段物流报价只计一次。';
+    '卖家实际承担运费请填平台 shipping_cost / senders.cost（无承担时填 0）；买家支付运费仅独立展示，不自动计入卖家成本。';
   text('shipNote',quoteHint + (mxFull ?
     ' 官网墨西哥 Full 说明中，订单达到 MXN 299 时由卖家承担运费，适用信誉折扣。' : ''));
 
@@ -3421,7 +3420,8 @@ function update() {
   }
   const weightLimit = number('weightLimit');
   if (weightLimit != null) {
-    const actualWeight = measured ?? estimated;
+    const estimatedWeight = handoffInfo?.weight ?? cainiaoAuto?.weight ?? packageValues[0] ?? null;
+    const actualWeight = measured ?? estimatedWeight;
     if (actualWeight == null) advice('还缺可比较的计费重','填入平台报价计费重，或补齐包装实重、三边与渠道体积重除数。',true);
     else {
       const left = weightLimit - actualWeight;
@@ -3553,7 +3553,7 @@ function update() {
       : !Number.isFinite(reverseCommissionPct)
         ? '请先获取或填写有效的商品类目佣金率。'
         : netReverseShipping == null
-          ? '请填写平台实际 shipping_cost；如暂时没有，可填写买家支付运费作为尾程估算，或确认平台没有额外扣费。'
+          ? '请填写卖家实际承担的平台 shipping_cost（若由买家全额承担，请勾选「买家承担运费」或填 0）。'
           : '当前条件无法倒推出有效售价，请检查站点费用参数。';
     text('targetGuide', reverseBlockReason);
     text('mainShipping', netReverseShipping==null?'待填写平台物流扣费':usd(netReverseShipping));
@@ -3649,7 +3649,7 @@ function renderQuickNetStrip(bridge, rule, local) {
   text('quickNetLocal', bridge.estimate != null && local ? '约 ' + asLocal(bridge.estimate * local, rule.currency) : '');
   text('quickNetDetail', bridge.estimate != null
     ? '净收益 ' + usd(bridge.net) + ' ＋ 销售费 ' + usd(bridge.fee) + ' ＋ 运费 ' + usd(bridge.shipping)
-    : '补齐佣金扣点与运费（或点击自动套用菜鸟运费）即可直出前台标价');
+    : '补齐佣金扣点与卖家实付运费（买家承担可填 0）即可直出前台标价');
 }
 
 function runInputValidation({fx, local, buy, inbound, discount, commission, variable, taxRate, retained, full}) {
@@ -4683,7 +4683,7 @@ function updateOzonStyleChrome(rule, selectedCategory, commission, profit, targe
   const curDefComm = defaultCommissionForMode(mode);
   const totalVar = curDefComm + p.settlement + p.ads + p.returns + p.defaultTax;
   if ($('prefSummaryStrip')) {
-    text('prefSummaryStrip', '分店铺默认佣金：普通跨境 ' + p.defaultCommission + '% · FTI ' + p.ftiCommission + '% · 半托管 ' + p.semiCommission + '% · 本土 ' + p.localCommission + '% · 全托管 0%（当前模式默认 ' + curDefComm + '%）。有后台手填、导入或适用官方类目费率时，优先使用对应费率。默认总变动费率 ' + totalVar.toFixed(1) + '%（含佣金、收款、广告、税费与退货）。');
+    text('prefSummaryStrip', '分店铺默认佣金：普通跨境 ' + p.defaultCommission + '% · FTI ' + p.ftiCommission + '% · 半托管 ' + p.semiCommission + '% · 全托管 0%（当前模式默认 ' + curDefComm + '%）。有后台手填、导入或适用官方类目费率时，优先使用对应费率。默认总变动费率 ' + totalVar.toFixed(1) + '%（含佣金、收款、广告、税费与退货）。');
   }
   // Keep tab visibility consistent after update() toggles hidden flags
   setWorkTab(activeWorkTab);
