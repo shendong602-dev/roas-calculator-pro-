@@ -710,6 +710,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 </div>
 <div class="grid" style="margin-top:13px">
 <label><span id="shippingLabel">卖家实付尾程 / 全程运费</span><input id="shipping" type="number" min="0" step="any" placeholder="确认无额外扣费时填 0"></label>
+<label id="buyerShippingInputField">买家支付给美客多的运费 · 与上方报价币种一致<input id="buyerShippingPaid" type="number" min="0" step="any" placeholder="填写买家结账页实际支付金额；未知可留空"></label>
 <label>运费报价币种<select id="currency"><option value="USD">USD · 美元</option><option value="CNY">CNY · 人民币</option><option value="local" id="localOption">MXN · 站点币种</option></select></label>
 </div>
 <div class="inline inline-actions"><button type="button" id="noShipping">确认卖家承担运费为 0</button></div>
@@ -857,6 +858,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div id="commissionLine"><dt>类目佣金</dt><dd id="commissionOut">—</dd></div>
 <div id="fixedLine"><dt>低价单件费</dt><dd id="fixedOut">—</dd></div>
 <div><dt id="shippingOutLabel">卖家承担物流</dt><dd id="shippingOut">—</dd></div>
+<div id="buyerShippingLine"><dt id="buyerShippingLabel">买家支付给美客多的运费（独立展示，不计入卖家利润）</dt><dd id="buyerShippingOut">—</dd></div>
 <div><dt id="costOutLabel">商品、贴标与入仓</dt><dd id="costOut">—</dd></div>
 <div id="storageLine" hidden><dt>墨西哥 Full 仓储及处理</dt><dd id="storageOut">—</dd></div>
 <div><dt>税费（站点税率 + 代扣）</dt><dd id="taxOut">—</dd></div>
@@ -2635,6 +2637,10 @@ function update() {
     lowCeiling != null && (feeBasis === 'listing' ? listing : sale) > lowCeiling ? 0 : fixed;
   const actualFixed = feeAtPrice(listPrice,sales);
   const shipping = freightAt(listPrice == null ? null : Math.round(listPrice * 100));
+  const buyerShippingInput = optNumber('buyerShippingPaid', null);
+  const buyerShippingUsd = buyerShippingInput == null ? null :
+    (useLocal ? (local > 0 ? buyerShippingInput / local : null) :
+      useCny ? (fx > 0 ? buyerShippingInput / fx : null) : buyerShippingInput);
   const returnRateInput = $('returnRatePct').value.trim();
   const returnRatePct = returnRateInput === '' ? 0 : number('returnRatePct');
   const returnLossInput = $('returnLossPerReturn').value.trim();
@@ -2668,6 +2674,7 @@ function update() {
   text('breakEvenLabel',full ? '保本净结算额' : '保本标价');
   text('breakEven',usd(breakEven));
   text('mainShipping',usd(shipping));
+  text('buyerShippingOut', buyerShippingInput == null ? '未填写' : (buyerShippingUsd == null ? '汇率无效' : usd(buyerShippingUsd) + (qcode ? '（' + buyerShippingInput.toFixed(2) + ' ' + qcode + '）' : '')));
   text('targetLocalLabel',full ? '建议净收益折合当地币' : '建议标价折合当地币');
   text('targetLocal',asLocal(target != null && local ? target * local : null,rule.currency));
   hide('targetGuide',target == null);
@@ -2689,7 +2696,8 @@ function update() {
   text('margin',profit == null || !sales ? '—' : (profit / sales * 100).toFixed(1) + '%');
   text('sales',usd(sales)); text('discountAmount',listPrice!=null&&sales!=null?usd(Math.max(0,listPrice-sales)):'—'); text('fixedOut',usd(actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
   text('commissionOut',usd(sales == null || commission == null ? null : sales * commission / 100));
-  text('mainShippingLabel', buyerPaysShipping ? '平台承担尾程' : (full ? '买家承担运费' : '卖家承担物流')); text('shippingOutLabel', buyerPaysShipping ? '平台承担尾程（卖家仅付头程+贴标）' : (full ? '买家承担运费（计入前台价）' : '卖家承担物流')); text('shippingOut', buyerPaysShipping ? '$0.00（平台承担）' : usd(shipping)); text('costOutLabel', buyerPaysShipping ? '采购、头程与贴标入仓' : '商品、贴标与入仓'); text('costOut',usd(cost));
+  text('mainShippingLabel', buyerPaysShipping ? '平台承担尾程' : '卖家承担物流');
+  text('buyerShippingLabel', '买家支付给美客多的运费（独立记录，不计入卖家利润）'); text('shippingOutLabel', buyerPaysShipping ? '平台承担尾程（卖家仅付头程+贴标）' : (full ? '买家承担运费（计入前台价）' : '卖家承担物流')); text('shippingOut', buyerPaysShipping ? '$0.00（平台承担）' : usd(shipping)); text('costOutLabel', buyerPaysShipping ? '采购、头程与贴标入仓' : '商品、贴标与入仓'); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
   text('extraOut', usd(other == null || variableNonAd == null || sales == null ? null : other + sales * variableNonAd / 100));
