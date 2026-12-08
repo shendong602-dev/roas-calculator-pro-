@@ -366,7 +366,7 @@ assert.equal(br550Quote.upper, 550);
 near(br550Quote.low, 5.47, 1e-6, 'Displayed BR 550g pill low rate');
 near(br550Quote.high, 11.73, 1e-6, 'Displayed BR 550g pill high rate');
 
-packageInputs.useMeliApiActual = true;
+packageInputs.useMeliApiActual = false;
 packageInputs.meliItemId = 'MLB1234567890';
 const apiPackageContext = makePackageContext({
   item: { id: 'MLB1234567890', site_id: 'MLB' },
