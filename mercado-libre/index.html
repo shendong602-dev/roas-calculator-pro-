@@ -2870,7 +2870,7 @@ function update() {
     : null;
   const reverseCommissionPct = rawCommission;
   const importedPlatformShipping = number('bridgeShip');
-  const manualNetShipping = buyerPaysShipping ? 0 : inDollars(number('shipping'));
+  const manualNetShipping = buyerPaysShipping ? null : inDollars(number('shipping'));
   const netReverseShipping = importedPlatformShipping != null ? importedPlatformShipping : manualNetShipping;
   const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&netReverseShipping!=null
     ? MeliCalcEngine.reverseNetToListingPrice({
@@ -3586,7 +3586,9 @@ function computeMultiSiteComparison() {
   const ftiDisc = number('ftiDiscountPct') ?? 0;
   const shipInput = number('shipping');
   const shipCurrency = $('currency').value;
-  const manualShippingUsd = buyerPays ? 0 : amountToUsd(shipInput,shipCurrency,currentSite);
+  const manualShippingUsd = isNet && !fullManaged
+    ? (number('bridgeShip') ?? (buyerPays ? null : amountToUsd(shipInput,shipCurrency,currentSite)))
+    : (buyerPays ? 0 : amountToUsd(shipInput,shipCurrency,currentSite));
   const weightInput = {
     actualGrams:number('grams'),
     dimensionsCm:['length','width','height'].map(number),
@@ -3616,8 +3618,8 @@ function computeMultiSiteComparison() {
       results.push({site,rule,localRate,commPct,firstLegCny,error:firstLegError});
       continue;
     }
-    if(!buyerPays && manualShippingUsd==null){
-      results.push({site,rule,localRate,commPct,firstLegCny,error:'卖家承担尾程时，请填写平台实际尾程运费。'});
+    if(manualShippingUsd==null){
+      results.push({site,rule,localRate,commPct,firstLegCny,error:isNet?'净结算倒推需要平台实际 shipping_cost；请填入费用明细或明确填 0。':'卖家承担尾程时，请填写平台实际尾程运费。'});
       continue;
     }
     const shippingUsd = manualShippingUsd ?? 0;
