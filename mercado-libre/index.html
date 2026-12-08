@@ -467,7 +467,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <label class="quick-est-check"><input type="checkbox" id="quickEstToggle" checked><span>缺项时使用官方公开规则与本店已配置运价档快速估算</span></label>
   <p class="small">佣金优先使用已绑定的官方细类费率或本店保存的实际扣点；国内交运费用不单独计算，统一计入贴标与入仓，不会把拉美末端配送费冒充国内交货费。</p>
 </div>
-<div class="grid" style="margin-top:10px"><label id="catRootFilterField">商品大类（选后自动联动细类并拉取官网佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用本店默认佣金）</option></select></label><label id="catPlanField">刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label><label>搜索官方细类（中/英文）<input id="catQuery" type="search" placeholder="如 耳机、手机、T恤、headphones"></label><label>官方细分类目（直连美客多官网查实时佣金）<select id="catPick"><option value="">先选商品大类或输入关键词搜索</option></select></label></div><div class="ref-comm-box" id="refCommBox">
+<div class="grid" style="margin-top:10px"><label id="catRootFilterField">商品品类（按所选店铺与站点自动带出佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用当前店铺默认佣金）</option></select></label><label id="catPlanField">刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label></div><div class="ref-comm-box" id="refCommBox">
   <strong id="refCommTitle">参考佣金 16%</strong>
   <p class="small" id="refCommSub">来源：参数设置默认佣金。选择适用品类或手动覆盖佣金后，将优先使用对应费率。</p>
 </div>
@@ -582,9 +582,12 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 
 </section>
 <section class="card" id="categoryCard"><div class="head"><h2>2. 官网品类佣金与站点税费接入</h2><div class="inline"><button type="button" id="btnFetchOfficialCat" style="padding:5px 10px;font-size:12.5px">拉取官网实时佣金</button><a class="small" id="officialCatLinkDynamic" style="margin:0;align-self:center" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">打开本站官网佣金页</a></div></div>
-<div class="inline" style="margin-top:8px">
-  <button type="button" id="btnPredictCat" class="primary">官网智能预测细类</button>
-  <span class="small" style="margin:0;align-self:center">已在顶部主卡直接支持大类筛选、关键词搜索与官网实时细类佣金接入。</span>
+<div class="grid">
+  <label>输入商品标题 / 关键词<input id="catQuery" type="search" placeholder="如 耳机、wireless headphones、audifonos、CBT3518"></label>
+  <div class="inline" style="align-self:end">
+    <button type="button" id="btnPredictCat" class="primary">官网智能预测类目</button>
+  </div>
+  <label class="full-width">选择官方品类路径（选完自动显示平台佣金）<select id="catPick"><option value="">输入关键词、点智能预测，或选上方一级大类</option></select></label>
 </div>
 <div class="predict-pills" id="predictResults" hidden></div>
 <div class="fti-bar" id="ftiBar" hidden>
@@ -1452,9 +1455,15 @@ const MeliCalcEngine = (function () {
         };
       }
       if (mode === 'semi') {
-        return { rate: base, source: 'group_ref', estimated: true, plan, premiumBlocked, label: '墨西哥半托管大类估算（估算，以店铺后台实际扣点为准）' };
+        const semiDefault = getStoreDefaultCommission('semi', site, plan);
+        return { rate: semiDefault, source: 'site_estimate', estimated: true, plan, premiumBlocked, label: '半托管协议参考扣点（以店铺后台合同扣点为准）' };
       }
       return { rate: base, source: 'group_ref', estimated: true, plan, premiumBlocked, label: '墨西哥大类估算基准（估算，非官网实时细类费率）' };
+    }
+    if (mode === 'semi') {
+      const semiRate = getStoreDefaultCommission('semi', site, plan);
+      const siteName = SITE_RULES[site]?.name || site;
+      return { rate: semiRate, source: 'site_estimate', estimated: true, plan, premiumBlocked, label: siteName + '半托管参考扣点（以店铺后台合同扣点为准）' };
     }
     const sitePair = SITE_ESTIMATED_COMMISSIONS[site];
     if (!sitePair) return null;
@@ -2346,8 +2355,10 @@ function switchProfile(next,selection) {
   restore({...retained,...Object.fromEntries(Object.entries(previous).filter(([id])=>!sharedFields.has(id))),...selection});
   chooseMode(next);
   activeRoute = route();
-  if (!$('commission').value) $('commission').value = String(defaultCommissionForMode(next));
+  fetchedFor = '';
+  if (!previous.commission) $('commission').value = next === 'full' ? '0' : ($('catPick').value && ['standard','fti'].includes(next) ? '' : String(defaultCommissionForMode(next)));
   if ((next === 'fti' || next === 'semi') && !previous.pricingBasis) $('pricingBasis').value = 'net';
+  populateRootFilter();
   renderGlobalActiveBar();
   text('actionNote','');
   applyRates();
@@ -3385,7 +3396,7 @@ function update() {
   const netAvailable = (crossBorder && logistics === 'direct') || mode === 'semi';
   const full = fullyManaged || (netAvailable && $('pricingBasis').value === 'net');
   hide('pricingBasisField',!netAvailable);
-  hide('publishedField',!fullyManaged); if($('cardAdvanced') && fullyManaged) $('cardAdvanced').open = true;
+  hide('publishedField',!fullyManaged); hide('catRootFilterField',fullyManaged); hide('catPlanField',fullyManaged); hide('refCommBox',fullyManaged); if($('cardAdvanced') && fullyManaged) $('cardAdvanced').open = true;
   hide('catRootFilterField',fullyManaged);
   hide('catPlanField',fullyManaged);
   hide('batchPayerField',fullyManaged);
