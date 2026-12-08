@@ -287,7 +287,8 @@ async function itemSnapshot(ctx: { connection: any; accessToken: string }, itemI
       original_price: detail.original_price ?? null,
       currency_id: detail.currency_id,
       seller_id: detail.seller_id,
-      listing_type_id: detail.listing_type_id
+      listing_type_id: detail.listing_type_id,
+      user_product_id: detail.user_product_id ?? detail.parent_user_product_id ?? null
     },
     net_proceeds: detail.net_proceeds ?? null,
     sale_fee: saleFee,
@@ -303,8 +304,11 @@ async function itemSnapshot(ctx: { connection: any; accessToken: string }, itemI
     } : null,
     shipping_error: shippingError,
     billable_weight: shipping?.billable_weight ?? null,
-    shipping_fee: Number.isFinite(shipping?.shipping_fee) ? shipping.shipping_fee : netShipping,
-    shipping_currency: shipping?.currency_id ?? detail?.net_proceeds?.currency_id ?? detail?.currency_id ?? "USD",
+    shipping_options_cost: Number.isFinite(shipping?.shipping_fee) ? shipping.shipping_fee : null,
+    shipping_options_currency: shipping?.currency_id ?? null,
+    shipping_fee: netShipping != null ? netShipping : (Number.isFinite(shipping?.shipping_fee) ? shipping.shipping_fee : null),
+    shipping_cost_source: netShipping != null ? "net_proceeds.additional_concepts.shipping_cost" : "shipping_options/cost fallback",
+    shipping_currency: netShipping != null ? (detail?.net_proceeds?.currency_id ?? detail?.currency_id ?? "USD") : (shipping?.currency_id ?? detail?.currency_id ?? "USD"),
     net_currency: detail?.net_proceeds?.currency_id ?? detail?.currency_id ?? "USD"
   };
 }
