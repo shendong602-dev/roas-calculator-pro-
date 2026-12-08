@@ -482,9 +482,9 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="net" selected>按净收益核算 · 自动倒推前台价</option><option value="gross">按前台标价正向核算</option></select></label>
 <label id="netTargetModeField">净结算额口径<select id="netTargetMode"><option value="auto" selected>自动计算（随成本、费用与目标利润实时联动）</option><option value="manual">手动固定（锁定下方输入的净结算额）</option></select></label>
 <label><span id="priceLabel">当前标价 · USD</span><input id="price" type="number" min=".01" step="any" placeholder="填后显示当前利润"></label>
-<label id="goalTypeField">定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
-<label id="goalAmountField">目标单件利润 · USD<input id="goal" type="number" step="any" value="0"></label>
-<label id="goalMarginField" hidden>目标净利润率 %<input id="goalMargin" type="number" max="99.99" step="any" value="15"></label>
+<label id="goalTypeField">定价目标<select id="goalType"><option value="margin" selected>净利润率 · %（推荐）</option><option value="amount">每件赚多少 · USD</option></select></label>
+<label id="goalAmountField" hidden>目标单件利润 · USD<input id="goal" type="number" step="any" value="0"></label>
+<label id="goalMarginField">目标净利润率 %<input id="goalMargin" type="number" max="99.99" step="any" value="20"></label>
 <label id="returnRateField">退货率 · %（选填，退货按商品全损计）<input id="returnRatePct" type="number" min="0" max="100" step="any" value="" placeholder="选填，如 5（留空按 0%）"></label>
 
 <label id="publishedField" hidden>全托管商品状态<select id="published"><option value="draft">准备刊登</option><option value="live">已刊登，请校验净收益</option></select></label>
@@ -551,7 +551,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div class="grid">
 <label id="commissionModeField">佣金口径<select id="commissionMode"><option value="manual">店铺实际扣点</option><option value="Classic">公开巴西 Classic</option><option value="Premium">公开巴西 Premium</option></select></label>
 <label id="commissionField"><span id="commissionLabel">类目扣点 %</span><input id="commission" type="number" min="0" max="99.99" step="any" placeholder="查询后输入"></label>
-<label id="fixedModeField">低价单件费<select id="fixedMode"><option value="manual">手填后台单件费</option><option value="official">使用官网公开档</option></select></label>
+<label id="fixedModeField">低价单件费<select id="fixedMode"><option value="official" selected>使用官网公开档</option><option value="manual">手填后台单件费</option></select></label>
 <label id="thresholdBasisField" hidden>低价档使用哪种价格<select id="thresholdBasis"><option value="sale">折后成交价</option><option value="listing">活动前标价</option></select></label>
 <label id="fixedField">单件费 · USD<input id="fixed" type="number" min="0" step="any" placeholder="确认免收时填 0"></label>
 <label id="localField" hidden><span id="localLabel">当地币 / 1 USD</span><input id="local" type="number" min=".0001" step="any" placeholder="使用平台汇率"></label>
@@ -1928,7 +1928,7 @@ function applyGlobalDefaultsToForm(force = false) {
   if (p.autoFreight && mode === 'standard' && $('fulfillment').value === 'direct' && (force || !$('shipping').value)) {
     $('cnMode').value = 'official';
   }
-  if (p.autoFixed && mode === 'standard' && rules[$('site').value]?.fee != null && (force || !$('fixed').value)) {
+  if (p.autoFixed && (mode === 'standard' || mode === 'fti') && rules[$('site').value]?.fee != null && (force || !$('fixed').value)) {
     $('fixedMode').value = 'official';
   }
 }
@@ -2301,15 +2301,33 @@ function restore(data) {
 // One-time migration: re-apply the direct-shipping buyer-paid default for older drafts.
 // v3 is intentional because earlier versions could mark migration complete with the
 // buyer-paid checkbox still off after a missing-selector lookup.
-const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v4';
+const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v5';
 function migrateBuyerShippingPreference() {
   let migrated = false;
   try { migrated = localStorage.getItem(buyerShippingPreferenceMigrationKey) === '1'; } catch {}
   if (migrated) return;
   const logisticsInput = $('fulfillment');
   const buyerShippingInput = $('buyerPaysShipping');
-  if ((mode === 'standard' || mode === 'fti') && logisticsInput?.value === 'direct' && buyerShippingInput) {
-    buyerShippingInput.checked = false;
+  const fixedModeInput = $('fixedMode');
+  if ((mode === 'standard' || mode === 'fti') && logisticsInput?.value === 'direct') {
+    if (buyerShippingInput) buyerShippingInput.checked = false;
+    if (fixedModeInput) fixedModeInput.value = 'official';
+  }
+  if (typeof drafts === 'object' && drafts) {
+    let touched = false;
+    for (const [k, val] of Object.entries(drafts)) {
+      if (!val || typeof val !== 'object') continue;
+      if (/^(standard|fti)\|[^|]+\|direct\|/.test(k)) {
+        val.buyerPaysShipping = false;
+        val.fixedMode = 'official';
+        touched = true;
+      } else if (k === 'current' && val.values && (val.mode === 'standard' || val.mode === 'fti')) {
+        val.values.buyerPaysShipping = false;
+        val.values.fixedMode = 'official';
+        touched = true;
+      }
+    }
+    if (touched && typeof saveLocal === 'function') saveLocal(draftKey, drafts);
   }
   try { localStorage.setItem(buyerShippingPreferenceMigrationKey, '1'); } catch {}
 }

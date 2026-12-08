@@ -326,7 +326,7 @@ test('actual ad spend is deducted once from campaign contribution profit', () =>
 });
 
 test('legacy direct-shipping drafts migrate once to official IDS seller-included freight without overwriting later choices', () => {
-  const migration = html.match(/const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v4';([\s\S]*?)\nfunction chooseMode/);
+  const migration = html.match(/const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v5';([\s\S]*?)\nfunction chooseMode/);
   assert.ok(migration, 'one-time official IDS freight preference migration must exist');
   const storage = new Map();
   const box = {checked:true};
@@ -335,10 +335,10 @@ test('legacy direct-shipping drafts migrate once to official IDS seller-included
     localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
     $(id){return id==='fulfillment'?{value:'direct'}:box;}
   };
-  vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-official-ids-freight-default-v4';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
+  vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-official-ids-freight-default-v5';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
   sandbox.runMigration();
   assert.equal(box.checked,false);
-  assert.equal(storage.get('meli-official-ids-freight-default-v4'),'1');
+  assert.equal(storage.get('meli-official-ids-freight-default-v5'),'1');
   box.checked=true;
   sandbox.runMigration();
   assert.equal(box.checked,true,'after migration a seller may deliberately switch to buyer-paid ($0 seller shipping)');
@@ -350,7 +350,7 @@ test('startup applies official IDS freight default after restoring legacy saved 
   const firstUpdateAt = html.indexOf('update();', migrationAt);
   assert.ok(restoreAt >= 0 && migrationAt > restoreAt && firstUpdateAt > migrationAt,
     'migration must run after restoring the saved draft and before the first calculation');
-  assert.match(html, /const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v4'/);
+  assert.match(html, /const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v5'/);
 });
 
 test('net proceeds reverse uses official IDS piecewise freight or platform shipping_cost and never double-counts buyer freight', () => {
@@ -1429,4 +1429,42 @@ test('volumetric weight rules, negative goalValue in solveAutoNetPricing, and fi
   assert.match(html, /const batchVolRule=getActiveVolumetricRule\(\)/);
   assert.match(html, /const batchShipStart=batchIdsAuto\?firstFreightCent\(/);
   assert.match(html, /const solvedAuto = MeliCalcEngine\.solveAutoNetPricing\(/);
+});
+
+test('Brazil FTI 300g official net+margin pricing includes BRL 9.6 fixed fee and $3.68 IDS international shipping ($12.89, not $3.29)', () => {
+  // Reproduces screenshot scenario: BR FTI IDS, cost 10+2=12 CNY / 6.6797 = $1.7965, 300g ($3.68 low / $10.12 high),
+  // BRL/USD 5.7726, Classic 12.5%, target margin 30%, return rate 5%.
+  const res = engine.solveAutoNetPricing({
+    costUsd: 12 / 6.6797,
+    otherFixedUsd: 0,
+    withholdingUsd: 0,
+    commissionPct: 12.5,
+    taxRatePct: 0,
+    discountPct: 0,
+    nonAdVarPct: 0,
+    adRatePct: 0,
+    returnRatePct: 5,
+    goalType: 'margin',
+    goalValue: 30,
+    localRate: 5.7726,
+    minUsd: 3,
+    useOfficialFee: true,
+    feeThresholdLocal: 79,
+    feeAmountLocal: 9.6,
+    manualFixedUsd: 0,
+    usePairedFreight: true,
+    freightGateLocal: 79,
+    lowFreightUsd: 3.68,
+    highFreightUsd: 10.12,
+    shippingUsd: 3.68,
+    miscUsd: 0
+  });
+  assert.ok(res);
+  assert.equal(res.shippingUsd, 3.68);
+  assert.ok(Math.abs(res.fixedFeeUsd - 9.6 / 5.7726) < 0.01);
+  assert.ok(Math.abs(res.listingPrice - 12.89) <= 0.02, `expected ~$12.89, got ${res.listingPrice}`);
+  assert.ok(res.listingPrice * 5.7726 < 79, 'stays below BRL 79 low-price gate');
+  // Defaults in HTML must be net + margin + official fixed fee
+  assert.match(html, /<option value="margin" selected>净利润率 · %（推荐）<\/option>/);
+  assert.match(html, /<option value="official" selected>使用官网公开档<\/option>/);
 });
