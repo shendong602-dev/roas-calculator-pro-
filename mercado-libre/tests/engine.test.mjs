@@ -286,7 +286,7 @@ test('legacy direct-shipping drafts migrate once to buyer-paid freight without o
   const sandbox = {
     mode:'standard',
     localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
-    $(id){return id==='logistics'?{value:'direct'}:box;}
+    $(id){return id==='fulfillment'?{value:'direct'}:box;}
   };
   vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-buyer-shipping-default-migrated-v2';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
   sandbox.runMigration();
