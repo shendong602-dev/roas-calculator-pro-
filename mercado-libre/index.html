@@ -502,7 +502,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>高 · cm<input id="height" type="number" min=".01" step="any"></label>
 </div>
 <div class="grid" style="margin-top:13px">
-<label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">美客多官方包裹体积公式 · ÷5000</option><option value="cainiao6000">菜鸟 / 国际航空常用抛重 · ÷6000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数（非官方）</option></select></label>
+<label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">跨境直邮 CBT 官方公式 · ÷5000</option><option value="cainiao6000">墨西哥/阿根廷海外仓 & 菜鸟航空 · ÷6000</option><option value="cl4000">智利海外仓 / 本土官方公式 · ÷4000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数</option></select></label>
 <label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
 <label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
 
@@ -2471,8 +2471,27 @@ function onPlanOrSiteCommissionChange() {
 }
 $('catPlan').addEventListener('input', onPlanOrSiteCommissionChange);
 $('catPlan').addEventListener('change', onPlanOrSiteCommissionChange);
+function syncDefaultWeightRuleForRoute() {
+  const wr = $('weightRule');
+  if (!wr || wr.dataset.userPicked === '1') return;
+  const s = $('site').value, f = $('fulfillment')?.value || 'direct';
+  if (f === 'warehouse' && s === 'CL') wr.value = 'cl4000';
+  else if (f === 'warehouse' && (s === 'MX' || s === 'AR')) wr.value = 'cainiao6000';
+  else wr.value = 'mx';
+}
+$('weightRule').addEventListener('change', () => {
+  $('weightRule').dataset.userPicked = '1';
+  update();
+  remember();
+});
+$('fulfillment').addEventListener('change', () => {
+  $('weightRule').dataset.userPicked = '';
+  syncDefaultWeightRuleForRoute();
+});
 $('site').addEventListener('change', () => {
   syncPlanAvailabilityForSite($('site').value);
+  $('weightRule').dataset.userPicked = '';
+  syncDefaultWeightRuleForRoute();
   fetchedFor = '';
   syncDefaultCommissionForPlan(false);
   requestCategory();
@@ -3032,7 +3051,7 @@ function lookupCainiaoAutoFreight(site) {
   if (isUnderSide) warnings.push('美客多官方刊登要求每边 ≥ 3cm');
   if (isUnderVol) warnings.push('美客多官方刊登要求 长×宽×高÷5000 > 0.02');
   const ruleVal = $('weightRule')?.value || 'mx';
-  const div = ruleVal === 'mx' ? 5000 : ruleVal === 'cainiao6000' ? 6000 : ruleVal === 'custom' ? number('divisor') : null;
+  const div = ruleVal === 'mx' ? 5000 : ruleVal === 'cainiao6000' ? 6000 : ruleVal === 'cl4000' ? 4000 : ruleVal === 'custom' ? number('divisor') : null;
   const volGrams = hasSides && div > 0 ? sides.reduce((a,b) => a*b, 1) / div * 1000 : null;
   let w = null, weightBasis = '';
   if (bill != null && bill > 0) { w = bill; weightBasis = '平台计费重'; }
@@ -3228,8 +3247,8 @@ function update() {
   const packageValues = ['grams','length','width','height'].map(number);
   const complete = packageValues.every(n => n != null);
   const dimensionsComplete = packageValues.slice(1).every(n => n != null && n > 0);
-  hide('weightRuleField',true);
-  hide('divisorField',true);
+  hide('weightRuleField',false);
+  hide('divisorField',$('weightRule').value !== 'custom');
   const measured = number('bill');
   const sizeCheck = complete && mxFull;
   const oversized = sizeCheck && (packageValues[0] > 25000 || Math.max(...packageValues.slice(1)) > 48);
@@ -4490,7 +4509,9 @@ function runBatchSkuPricing() {
   const commissionRaw=String($('batchCommission')?.value??'').trim();
   const defaultComm=fullManaged?0:(commissionRaw===''?(commInfo?.rate??defaultCommissionForMode(mode, plan, site)):Number(commissionRaw));
   const batchBuyerCard=getBuyerShippingCard(site, mode, $('fulfillment')?.value || 'direct');
-  const batchDivisor=(batchBuyerCard?.rule==='dim'&&Number.isFinite(batchBuyerCard?.divisor)&&batchBuyerCard.divisor>0)?batchBuyerCard.divisor:5000;
+  const wrVal=$('weightRule')?.value||'mx';
+  const uiDiv=wrVal==='cainiao6000'?6000:wrVal==='cl4000'?4000:wrVal==='custom'?(number('divisor')||5000):5000;
+  const batchDivisor=(batchBuyerCard?.rule==='dim'&&Number.isFinite(batchBuyerCard?.divisor)&&batchBuyerCard.divisor>0)?batchBuyerCard.divisor:uiDiv;
   if(!Number.isFinite(defaultComm)||defaultComm<0||defaultComm>=100){
     text('batchStatus','默认佣金必须在 0% 到 99.99% 之间。');if(exportBtn)exportBtn.disabled=true;lastBatchRows=[];return [];
   }
