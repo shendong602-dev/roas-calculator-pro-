@@ -474,3 +474,22 @@ near(apiAnchoredReverse.miscUsd, 1, 1e-8, 'API other concepts');
 near(apiAnchoredReverse.achievedNet, 50, 0.02, 'API anchored reverse must achieve target Net Proceeds');
 assert.ok(apiAnchoredReverse.listingPrice > apiAnchoredReverse.salePrice, 'Seller-funded discount must gross up the listing price');
 console.log('ALL 20 TEST SUITES PASSED (API actual sale_fee/shipping_cost anchor, fallback guard, detailed fee rows and package validation).');
+
+
+// Test 21: Every China-direct target country must retain its own official rate table.
+const countryTableStart = html.indexOf('const officialFreightData=');
+const countryTableEnd = html.indexOf(';', countryTableStart) + 1;
+const allCountryTablesContext = {};
+vm.runInNewContext('this.data = (' + html.slice(countryTableStart + 'const officialFreightData='.length, countryTableEnd - 1) + ');', allCountryTablesContext);
+for (const code of ['MX', 'BR', 'CL', 'CO', 'AR']) {
+  const card = allCountryTablesContext.data[code];
+  assert.ok(card && card.id && Array.isArray(card.rows) && card.rows.length > 0, code + ' must have its own published China-direct rate table');
+  const limits = card.rows.map(row => row[0]).filter(Number.isFinite);
+  assert.ok(limits.length > 0, code + ' must expose weight bands');
+  for (let i = 1; i < limits.length; i++) assert.ok(limits[i] > limits[i - 1], code + ' weight bands must be strictly increasing');
+  const quote = E.resolveWeightTier(card.rows, 220, [20, 15, 10], null);
+  assert.equal(quote.basis, 'volumetric', code + ' must use official volumetric weight when it exceeds actual weight');
+  near(quote.weight, 600, 1e-6, code + ' volumetric weight uses L×W×H/5000');
+}
+assert.ok(html.includes('id="officialFeeShippingLabel"'), 'Freight provenance must be visible in the reverse-price breakdown');
+console.log('ALL 21 TEST SUITES PASSED (MX/BR/CL/CO/AR country tables and official volumetric weight).');
