@@ -1546,10 +1546,13 @@ test('official subcategory picker renders Chinese translations and supports Chin
   assert.match(html, /fillCategoryChoices\(\$\('catPick'\)\.value\)/);
 });
 
-test('heroBuyerPrice shows calculated buyer checkout price in all non-full store modes and subcategories translate to Chinese', () => {
-  assert.match(html, /text\('heroBuyerPrice', fullyManaged \? '平台定价' : \(buyerCheckoutUsd != null \? usd\(buyerCheckoutUsd\) : '—'\)\);/);
+test('store mode switching preserves net auto-calc, subcategories translate to Chinese, and advice cards use severity styling', () => {
+  assert.doesNotMatch(html, /id="heroBuyerPrice"/);
+  assert.doesNotMatch(html, /id="heroBuyerLocal"/);
   assert.match(html, /if \(next !== mode\) switchProfile\(next,\{site:\$\('site'\)\.value,fulfillment:'direct',pricingBasis:'net'\}\);/);
   assert.match(html, /bathroom:'浴室'/);
   assert.match(html, /mattresses:'床垫'/);
   assert.match(html, /pillows:'枕头'/);
+  assert.match(html, /function classifyAdviceTone\(title, alert\)/);
+  assert.match(html, /advice-row\.is-danger/);
 });

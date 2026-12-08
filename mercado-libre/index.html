@@ -163,7 +163,7 @@ input,select { background-color: #fafcf8; border-color: #cfdccd; }
 .bridge-output #bridgeLocal:empty,.bridge-output p:empty{display:none}.bridge-example{margin-top:12px;font-size:14px}.bridge-example summary{cursor:pointer;color:#254774}.bridge-example p{margin:7px 0 0}
 .weight-rate-card{padding:16px;border:1px solid var(--line,#dbe1e5);border-radius:14px;margin:12px 0;background:var(--field,#fafbfc)}.weight-rate-card h3{font-size:1rem;margin:0}.weight-rate-card .head{align-items:center;margin:0}.weight-rate-card .head summary{cursor:pointer;font-size:.82rem;font-weight:700}.weight-rate-card .small{margin:8px 0}.weight-rate-card textarea{font:inherit;width:100%;border:1px solid var(--line,#ced4de);border-radius:8px;margin-top:6px;padding:9px;resize:vertical;background:white;color:#182c3a}.weight-rate-card .grid{margin:12px 0}.weight-rate-card [data-freight-editor]:disabled{opacity:.75}.weight-rate-card .weight-card-sources{margin-bottom:0}.weight-rate-card .weight-rate-warn{color:#904500}.weight-rate-card #weightRateSave{margin-top:8px}
 
-.bridge-method,.price-reference,.freight-planning{margin:14px 0}.price-reference summary,.bridge-example summary{cursor:pointer;font-weight:650}.price-reference .grid,.freight-fields,.bridge-method + div{margin-top:10px}.bridge-summary{background:#e9f5d5;border-color:#cedfb8}.bridge-summary div{display:flex;align-items:center;justify-content:space-between;gap:12px}.bridge-summary strong{font-size:24px}.bridge-summary p{margin:4px 0}.bridge-summary a{font-size:14px}.advice-row{border-top:1px solid var(--line);padding:12px 0}.advice-row:first-child{margin-top:10px}.advice-row p{font-size:14px;margin:4px 0;color:var(--muted)}.advice-row.attention strong{color:#805416}
+.bridge-method,.price-reference,.freight-planning{margin:14px 0}.price-reference summary,.bridge-example summary{cursor:pointer;font-weight:650}.price-reference .grid,.freight-fields,.bridge-method + div{margin-top:10px}.bridge-summary{background:#e9f5d5;border-color:#cedfb8}.bridge-summary div{display:flex;align-items:center;justify-content:space-between;gap:12px}.bridge-summary strong{font-size:24px}.bridge-summary p{margin:4px 0}.bridge-summary a{font-size:14px}#marketAdvice h2,#opsPanel h2{display:flex;align-items:center;gap:8px;margin-bottom:14px}#bandAdvice,#quoteDiagnosis{display:grid;gap:10px;margin-top:8px}.advice-row{position:relative;border:1px solid #d9e5dc;border-left:4px solid #3b7a57;border-radius:12px;padding:13px 15px;background:#f7fbf8;transition:transform .12s ease,box-shadow .12s ease}.advice-row:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(17,41,30,.06)}.advice-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}.advice-row strong{font-size:14.5px;line-height:1.35;color:#143325}.advice-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap}.advice-row p{font-size:13.5px;line-height:1.58;margin:0;color:#41564b}.advice-row.is-danger{border-color:#f3c6c6;border-left-color:#c92a2a;background:linear-gradient(135deg,#fff5f5 0%,#fffafa 100%)}.advice-row.is-danger strong{color:#9b1c1c}.advice-row.is-danger .advice-badge{background:#fee2e2;color:#9b1c1c}.advice-row.is-warn,.advice-row.attention{border-color:#f2d7a7;border-left-color:#d97706;background:linear-gradient(135deg,#fffaf0 0%,#fffdf7 100%)}.advice-row.is-warn strong,.advice-row.attention strong{color:#92400e}.advice-row.is-warn .advice-badge,.advice-row.attention .advice-badge{background:#fef3c7;color:#92400e}.advice-row.is-good{border-color:#bce3cb;border-left-color:#15803d;background:linear-gradient(135deg,#f0fdf4 0%,#f7fef9 100%)}.advice-row.is-good strong{color:#166534}.advice-row.is-good .advice-badge{background:#dcfce7;color:#166534}.advice-row.is-info{border-color:#cbdcf0;border-left-color:#2563eb;background:linear-gradient(135deg,#f4f8ff 0%,#f9fbff 100%)}.advice-row.is-info strong{color:#1e40af}.advice-row.is-info .advice-badge{background:#dbeafe;color:#1e40af}
 .bridge-site{margin-bottom:12px}textarea{width:100%;border:1px solid var(--line);background:#fafcf8;border-radius:8px;padding:9px;color:var(--ink);font:inherit;resize:vertical}.price-reference button{margin:6px 0}.bridge-output{background:#edf5e8}
 .quick-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.quick-tools a{background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:14px;font-weight:650;text-decoration:none}.quick-tools a:hover{background:var(--surface);text-decoration:underline}.prefs-card{max-width:none}@media(min-width:1100px){.prefs .prefs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
@@ -856,8 +856,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div class="tier-alert-pill" id="tierAlertPill" hidden></div>
 <p id="status" class="status"></p>
 <div class="metrics">
-<div class="metric"><span id="heroBuyerPriceLabel">买家下单价（前台成交价）</span><strong id="heroBuyerPrice">—</strong></div>
-<div class="metric"><span id="heroBuyerLocalLabel">买家下单当地币</span><strong id="heroBuyerLocal">—</strong></div>
 <div class="metric">当前单件净利润<strong id="profit">—</strong></div>
 <div class="metric">当前净利润率<strong id="margin">—</strong></div>
 <div class="metric" ><span id="breakEvenLabel">保本标价</span><strong id="breakEven">—</strong></div>
@@ -2475,20 +2473,34 @@ function solveFreightBands({required,retained,factor,minimum,feeStart,shipStart,
   }
   return null;
 }
+function classifyAdviceTone(title, alert) {
+  if (/亏损|不可投放/.test(title)) return { cls: 'is-danger', badge: '高危预警', rank: 0 };
+  if (alert || /防跳档|慎投广|薄利|差 |超尺寸|合规|靠近/.test(title)) return { cls: 'is-warn', badge: '重点提醒', rank: 1 };
+  if (/降档机会|健康|适合放量|达标/.test(title)) return { cls: 'is-good', badge: '优化机会', rank: 2 };
+  return { cls: 'is-info', badge: '规则提示', rank: 3 };
+}
 function renderAdvice(messages) {
   const panel = $('bandAdvice');
-  const items = messages.map(({title,description,alert})=>{
+  const enriched = messages.map(m => ({ ...m, tone: classifyAdviceTone(m.title || '', m.alert) }))
+    .sort((a, b) => a.tone.rank - b.tone.rank);
+  const items = enriched.map(({title, description, alert, tone}) => {
     const row = document.createElement('div');
-    row.className = alert ? 'advice-row attention' : 'advice-row';
+    row.className = 'advice-row ' + tone.cls + (alert ? ' attention' : '');
+    const head = document.createElement('div');
+    head.className = 'advice-row-head';
     const heading = document.createElement('strong');
     heading.textContent = title;
+    const badge = document.createElement('span');
+    badge.className = 'advice-badge';
+    badge.textContent = tone.badge;
+    head.append(heading, badge);
     const body = document.createElement('p');
     body.textContent = description;
-    row.append(heading,body);
+    row.append(head, body);
     return row;
   });
   panel.replaceChildren(...items);
-  hide('marketAdvice',items.length === 0);
+  hide('marketAdvice', items.length === 0);
 }
 
 function netRateEstimate(net,{site,local,standard,logistics}){
@@ -4285,15 +4297,6 @@ function update() {
     $('copyQuote').disabled = true;
     $('saveQuote').disabled = true;
   }
-
-  const buyerCheckoutUsd = (isNetReverseMode && netReverse)
-    ? netReverse.salePrice
-    : (fullyManaged ? null : (sales ?? targetSales));
-  const buyerCheckoutLocal = buyerCheckoutUsd != null && local > 0 ? buyerCheckoutUsd * local : null;
-  text('heroBuyerPriceLabel', fullyManaged ? '前台售价（全托管由平台定价）' : (displayDiscountPct > 0 ? '买家下单价（折后成交价）' : '买家下单价（前台售价）'));
-  text('heroBuyerPrice', fullyManaged ? '平台定价' : (buyerCheckoutUsd != null ? usd(buyerCheckoutUsd) : '—'));
-  text('heroBuyerLocalLabel', fullyManaged ? '买家下单当地币' : ('买家下单价（' + rule.currency + '）'));
-  text('heroBuyerLocal', fullyManaged ? '平台定价' : (buyerCheckoutLocal != null ? asLocal(buyerCheckoutLocal, rule.currency) : '—'));
 
   updateRoasPanel({
     site,rule,fx,local,full,
