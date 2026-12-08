@@ -2046,10 +2046,12 @@ function renderAdvice(messages) {
 }
 
 function netRateEstimate(net,{site,local,standard,logistics}){
- const rule=rules[site], pct=categoryInfo()?.rate??number('bridgePercent'), autoFee=$('bridgeFixedMode').value==='official';
+ const rule=rules[site], label=categoryInfo(), exact=label&&(label.source==='custom'||label.source==='live');
+ const pct=exact?label.rate:(number('bridgePercent')??label?.rate), autoFee=$('bridgeFixedMode').value==='official';
  const cn=standard&&logistics==='direct', manualFreight=number('bridgeShipFlat'), manualFee=number('bridgeFlat'), misc=number('bridgeMisc');
  hide('bridgeFlatWrap',autoFee);hide('bridgeShipFlatWrap',false);
- const label=categoryInfo(); $('bridgePercent').disabled=Boolean(label);text('bridgePercentLabel',label?'已套用品类扣点 '+label.rate+'%':'销售佣金 %');
+ $('bridgePercent').disabled=Boolean(exact);
+ text('bridgePercentLabel',exact?'已套用精确/官网细类扣点 '+label.rate+'%':label?'参考扣点 '+label.rate+'%（可填写店铺实际扣点）':'销售佣金 %');
  const feeOK=cn&&rule.fee!=null&&rule.threshold!=null&&local>0;
  const missing=[];
  if(!(net>0))missing.push('目标净收益');
@@ -2563,7 +2565,8 @@ function update() {
   const feeBasis = $('thresholdBasis').value;
   hide('fees',fullyManaged); hide('commissionLine',fullyManaged); hide('fixedLine',fullyManaged);
   hide('intlField',full); hide('minimumField',full);
-  hide('commissionField',selectedCategory!=null || publicCommission !== 'manual');
+  const hasExactCommission = selectedCategory && (selectedCategory.source === 'custom' || selectedCategory.source === 'live');
+  hide('commissionField',Boolean(hasExactCommission) || publicCommission !== 'manual');
   hide('fixedField',useTiers); hide('localField',!useTiers);
   hide('commissionModeField',!publicSchedule || site !== 'BR');
   hide('fixedModeField',!publicSchedule || rule.fee == null);
@@ -2632,8 +2635,11 @@ function update() {
   const variable = combinedVariableRate(skuVarRate), accountMin = full ? 0 : optNumber('minimum', 0);
   const minimum = accountMin == null ? null : Math.max(accountMin,full ? 0 : publishedMin ?? 0);
   const discount = full ? 0 : optNumber('discount', 0);
-  const rawCommission = selectedCategory ? selectedCategory.rate : publicCommission === 'manual' ? (number('commission') ?? ($('quickEstToggle')?.checked ? defaultCommissionForMode(mode) : null)) :
-    site === 'BR' ? (publicCommission === 'Classic' ? 12.5 : 16.5) : null;
+  const rawCommission = selectedCategory && selectedCategory.source !== 'group_ref' && selectedCategory.source !== 'official_br'
+    ? selectedCategory.rate
+    : publicCommission !== 'manual' && site === 'BR'
+      ? (publicCommission === 'Classic' ? 12.5 : 16.5)
+      : (number('commission') ?? selectedCategory?.rate ?? ($('quickEstToggle')?.checked ? defaultCommissionForMode(mode) : null));
   const commission = full ? 0 : rawCommission;
   const rawUseTiers = !fullyManaged && publicSchedule && $('fixedMode').value === 'official';
   const fixed = full ? 0 : useTiers ? (local && rule.fee != null ? rule.fee / local : null) : number('fixed');
