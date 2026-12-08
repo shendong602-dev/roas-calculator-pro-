@@ -313,7 +313,7 @@ async function getAdMetrics(ctx: { connection: any; accessToken: string }, itemI
   if (!validItemId(itemId)) throw new Error("item_id_invalid");
   if (!validDate(dateFrom) || !validDate(dateTo) || dateTo < dateFrom) throw new Error("ad_dates_invalid");
   const days = (Date.parse(dateTo + "T00:00:00Z") - Date.parse(dateFrom + "T00:00:00Z")) / 86400000;
-  if (days > 92) throw new Error("ad_period_max_93_days");
+  if (days > 89) throw new Error("ad_period_max_90_days");
   const site = siteFromItemId(itemId);
   const advertisersResponse = await meliRequest(ctx, "/advertising/advertisers?product_id=PADS");
   const advertisers = Array.isArray(advertisersResponse)
@@ -332,8 +332,34 @@ async function getAdMetrics(ctx: { connection: any; accessToken: string }, itemI
     { headers: { "api-version": "2" } }
   );
   const groups = Array.isArray(groupsResponse?.results) ? groupsResponse.results : [];
+  const exactGroups = groups.filter((group: any) =>
+    String(group.ad_group_type || "").toUpperCase() === "ITEM" &&
+    String(group.ad_group_external_id || "") === itemId
+  );
+  if (!exactGroups.length) {
+    return {
+      source: "Mercado Libre Product Ads API",
+      fetched_at: nowIso(),
+      site_id: site,
+      currency_id: siteCurrencies[site],
+      advertiser_id: advertiserId,
+      item_id: itemId,
+      date_from: dateFrom,
+      date_to: dateTo,
+      exact_item_metrics: false,
+      ad_group_count: 0,
+      related_ad_groups: groups.map((group: any) => ({
+        id: group.id,
+        ad_group_type: group.ad_group_type,
+        ad_group_external_id: group.ad_group_external_id,
+        title: group.title
+      })),
+      metrics: null,
+      note: "Only FAMILY/CATALOG or non-exact groups were found. Their metrics must not be assigned to a single item."
+    };
+  }
   const metricNames = "CLICKS,PRINTS,COST,CPC,CTR,DIRECT_AMOUNT,INDIRECT_AMOUNT,TOTAL_AMOUNT,DIRECT_UNITS_QUANTITY,INDIRECT_UNITS_QUANTITY,UNITS_QUANTITY,ADVERTISING_ITEMS_QUANTITY,ORGANIC_UNITS_QUANTITY,ORGANIC_UNITS_AMOUNT,ACOS,TACOS,ROAS";
-  const details = await Promise.all(groups.map(async (group: any) => {
+  const details = await Promise.all(exactGroups.map(async (group: any) => {
     const query = new URLSearchParams({ date_from: dateFrom, date_to: dateTo, metrics: metricNames });
     const detail = await meliRequest(ctx,
       "/marketplace/advertising/" + site + "/product_ads/ad_groups/" + encodeURIComponent(String(group.id)) + "?" + query.toString(),
@@ -357,6 +383,8 @@ async function getAdMetrics(ctx: { connection: any; accessToken: string }, itemI
     item_id: itemId,
     date_from: dateFrom,
     date_to: dateTo,
+    exact_item_metrics: true,
+    metrics_updated_note: "Product Ads metrics are updated around 10:00 AM GMT-3.",
     ad_group_count: details.length,
     metrics: {
       clicks: sum("clicks"),
