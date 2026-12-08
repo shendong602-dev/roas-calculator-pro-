@@ -2150,7 +2150,9 @@ async function requestCategory(){
   const id=$('catPick').value,k=catKey(),data=catalogue.find(r=>r[0]===id);
   const siteId={MX:'MLM',BR:'MLB',CO:'MCO',CL:'MLC',AR:'MLA'}[$('site').value];
   const lookupEligible = mode === 'semi' || ((mode === 'standard' || mode === 'fti') && $('fulfillment').value === 'direct');
-  if(!id||!data||!siteId||(siteId==='MLA'&&$('catPlan').value==='Premium')||!lookupEligible||categoryInfo()||fetchedFor===k)return;
+  const existing=categoryInfo();
+  const hasExactRate=existing && (existing.source==='custom'||existing.source==='live');
+  if(!id||!data||!siteId||!lookupEligible||hasExactRate||fetchedFor===k)return;
   fetchedFor=k;catBusy=k;showCategory();
   const plan=$('catPlan').value.toLowerCase();
   try {
@@ -3073,85 +3075,6 @@ function commissionSourceDescription(category, rate, publicCommission) {
   if ($('quickEstToggle')?.checked) return '参数设置中的默认佣金参考值';
   return '未取得可用佣金费率';
 }
-
-function renderOfficialFeePanel({site,rule,info,netReverse,netReverseEstimate,commissionPct,category,publicCommission,useOfficialFreight,local}) {
-  const eligible=(mode==='standard'||mode==='fti')&&$('fulfillment').value==='direct'&&$('pricingBasis').value==='net';
-  hide('officialFeePanel',!eligible);
-  if(!eligible)return;
-  const set=(id,value)=>text(id,value==null||value===''?'—':String(value));
-  const hasWeight=Boolean(info&&!info.error);
-  const freightLink=$('officialFreightSourceLink');
-  if(freightLink){
-    freightLink.href=hasWeight?'https://global-selling.mercadolibre.com/help/'+info.card.id:'https://global-selling.mercadolibre.com/listings/cost-calculator';
-    freightLink.textContent=hasWeight?'本站菜鸟官方运费表 ↗':'美客多官方运费计算器 ↗';
-  }
-  const commissionLink=$('officialCommissionSourceLink');
-  if(commissionLink)commissionLink.href='https://global-selling.mercadolibre.com/landing/selling-fee?country='+rule.countrySlug;
-
-  set('officialFeeCommission',Number.isFinite(commissionPct)?commissionPct.toFixed(2)+'%':'未获取');
-  set('officialFeeCommissionMeta',commissionSourceDescription(category,commissionPct,publicCommission)+
-    (netReverse?' · 佣金金额 '+usd(netReverse.commissionUsd):''));
-
-  if(hasWeight){
-    const upper=info.upper!=null?'≤ '+info.upper.toLocaleString()+' g':'> 15,000 g';
-    set('officialFeeWeight',Number(info.weight.toFixed(1)).toLocaleString('zh-CN')+' g');
-    set('officialFeeWeightMeta',info.weightBasis+
-      (info.volWeight!=null?' · 体积重 '+Number(info.volWeight.toFixed(1)).toLocaleString('zh-CN')+' g':'')+
-      ' · 命中 '+upper);
-  }else{
-    set('officialFeeWeight','待填写');
-    set('officialFeeWeightMeta',info?.error||'填入打包实重或长宽高');
-  }
-
-  const reverseReady=Boolean(netReverse&&hasWeight&&useOfficialFreight);
-  if(reverseReady){
-    set('officialFeeShippingLabel','买家承担运费（菜鸟公开费表）');
-    set('officialFeeShipping',usd(netReverse.shippingUsd));
-    set('officialFeeFreightBand',netReverse.hitHighFreight?'高价档':'低价档');
-    set('officialFeeFreightBandMeta','门槛 '+info.card.gate.toLocaleString()+' '+rule.currency+
-        ' · 折后成交价 '+(local>0?asLocal(netReverse.salePrice*local,rule.currency):usd(netReverse.salePrice))+
-        (Math.abs(netReverse.salePrice*local-info.card.gate)<0.01?' · 门槛边界':''));
-    set('officialFeeFixed',usd(netReverse.fixedFeeUsd));
-    set('officialFeeFixedMeta',netReverse.fixedFeeUsd>0?'按站点低价单件费规则计入':'当前倒推售价未触发固定单件费');
-    set('officialFeeListingPrice',usd(netReverse.listingPrice));
-    set('officialFeeListingPriceMeta','活动前前台刊登标价');
-    set('officialFeeSalePrice',usd(netReverse.salePrice));
-    set('officialFeeSalePriceMeta','活动折扣后实际成交价');
-    set('officialFeeDiscount',usd(Math.max(0,netReverse.listingPrice-netReverse.salePrice)));
-    set('officialFeeDiscountMeta','卖家承担折扣金额');
-    set('officialFeeNetProceeds',usd(netReverse.netProceeds));
-    set('officialFeeNetProceedsMeta','倒推目标卖家净结算额');
-    set('officialFeeCommissionAmount',usd(netReverse.commissionUsd));
-    set('officialFeeCommissionAmountMeta','按 '+(Number.isFinite(commissionPct)?commissionPct.toFixed(2):'—')+'% 计算');
-    set('officialFeeMisc',usd(netReverse.miscUsd||0));
-    set('officialFeeMiscMeta','手动其他平台加项');
-    const total=netReverse.commissionUsd+netReverse.shippingUsd+netReverse.fixedFeeUsd+(netReverse.miscUsd||0);
-    set('officialFeeTotal',usd(total));
-    set('officialFeeTotalMeta','佣金 + 运费 + 固定单件费 + 其他平台费用');
-    set('officialFeeAchievedNet',usd(netReverse.achievedNet));
-    set('officialFeeAchievedNetMeta','倒推结果与目标净结算额的差额 '+usd(netReverse.achievedNet-netReverse.netProceeds));
-    const officialCommission=category?.source==='live'||category?.source==='official_br';
-    const accountCommission=category?.source==='custom'||(!category&&number('commission')!=null);
-    set('officialFeeStatus',officialCommission?'官方佣金 + 官方运费表':
-      accountCommission?'官方运费表 + 店铺佣金':'官方运费表 + 佣金参考');
-    set('officialFeeNote','运费来自各站公开费表，重量按包裹校验/体积规则计算；佣金按上方来源标识计算。');
-  }else{
-    set('officialFeeShipping','待匹配');
-    set('officialFeeFreightBand','待计算');
-    set('officialFeeFreightBandMeta','需要有效的目标净收益与运费重量档');
-    set('officialFeeFixed','—');
-    set('officialFeeFixedMeta','等待计算');
-    for(const id of ['officialFeeListingPrice','officialFeeSalePrice','officialFeeDiscount','officialFeeNetProceeds','officialFeeCommissionAmount','officialFeeMisc','officialFeeTotal','officialFeeAchievedNet'])set(id,'—');
-    for(const id of ['officialFeeListingPriceMeta','officialFeeSalePriceMeta','officialFeeDiscountMeta','officialFeeNetProceedsMeta','officialFeeCommissionAmountMeta','officialFeeMiscMeta','officialFeeTotalMeta','officialFeeAchievedNetMeta'])set(id,'等待计算');
-    set('officialFeeStatus',!hasWeight?'等待重量/尺寸':!Number.isFinite(commissionPct)?'等待佣金费率':'等待目标净收益');
-    set('officialFeeNote',!hasWeight
-      ?info?.error||'填入打包实重和完整尺寸。'
-      :!Number.isFinite(commissionPct)
-        ?'请选择商品细分类目并查询官方佣金，或手动填写已知佣金率。'
-        :'输入目标净收益后，系统将倒推出售价并自动匹配低价/高价运费档。');
-  }
-}
-
 
 function renderQuickNetStrip(bridge, rule, local) {
   const qNet = ($('pricingBasis').value === 'net') ? number('price') : null;
