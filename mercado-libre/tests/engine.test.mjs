@@ -265,6 +265,29 @@ test('actual ad spend is deducted once from campaign contribution profit', () =>
   assert.ok(Math.abs(ad.totalCampaignProfit-(ad.totalOrders*60-30))<1e-9);
 });
 
+test('legacy direct-shipping drafts migrate once to buyer-paid freight without overwriting later choices', () => {
+  const migration = html.match(/const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v1';([\s\S]*?)\nfunction chooseMode/);
+  assert.ok(migration, 'one-time freight preference migration must exist');
+  const storage = new Map();
+  const box = {checked:false};
+  const sandbox = {
+    mode:'standard',
+    localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
+    $(id){return id==='logistics'?{value:'direct'}:box;}
+  };
+  vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-buyer-shipping-default-migrated-v1';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
+  sandbox.runMigration();
+  assert.equal(box.checked,true);
+  assert.equal(storage.get('meli-buyer-shipping-default-migrated-v1'),'1');
+  box.checked=false;
+  sandbox.runMigration();
+  assert.equal(box.checked,false,'after migration a seller may deliberately switch to seller-paid freight');
+});
+
+test('confirming zero seller freight also selects buyer-paid shipping mode', () => {
+  assert.match(html, /\\$\\('noShipping'\\)\\.addEventListener\\('click',\\(\\)=>\\{\\s*\\$\\('buyerPaysShipping'\\)\\.checked = true;\\s*\\$\\('shipping'\\)\\.value = '0';/);
+});
+
 test('campaign discount rate and amount are rendered in the breakdown', () => {
   assert.match(html, /id="discountRateOut"/);
   assert.match(html, /text\('discountRateOut',displayDiscountPct/);
