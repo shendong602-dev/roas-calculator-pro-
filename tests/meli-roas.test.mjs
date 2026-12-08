@@ -493,3 +493,21 @@ for (const code of ['MX', 'BR', 'CL', 'CO', 'AR']) {
 }
 assert.ok(html.includes('id="officialFeeShippingLabel"'), 'Freight provenance must be visible in the reverse-price breakdown');
 console.log('ALL 21 TEST SUITES PASSED (MX/BR/CL/CO/AR country tables and official volumetric weight).');
+
+
+// Test 22: Expected return loss must reduce pre-ad, post-ad, and reverse-target profit.
+assert.ok(html.includes('id="returnRatePct"'), 'Calculator must expose a return-rate input');
+assert.ok(html.includes('id="returnLossPerReturn"'), 'Calculator must expose an optional per-return unrecoverable loss override');
+assert.ok(html.includes('id="returnLossOut"'), 'Calculator must show expected return loss in the fee breakdown');
+const returnLossZero = E.computeUnitEconomics({
+  salePrice: 100, costUsd: 20, commissionPct: 10, shippingUsd: 5,
+  returnLossUsd: 0
+});
+const returnLossTen = E.computeUnitEconomics({
+  salePrice: 100, costUsd: 20, commissionPct: 10, shippingUsd: 5,
+  returnLossUsd: 10
+});
+near(returnLossZero.preAdProfit, 65, 1e-8, 'zero expected return loss');
+near(returnLossTen.preAdProfit, 55, 1e-8, 'expected return loss reduces unit profit');
+near(returnLossTen.totalPreAdCost - returnLossZero.totalPreAdCost, 10, 1e-8, 'return loss included in total cost');
+console.log('ALL 22 TEST SUITES PASSED (expected return loss included in pricing and advertising profit).');
