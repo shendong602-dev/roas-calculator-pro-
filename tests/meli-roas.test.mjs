@@ -426,7 +426,7 @@ console.log('ALL 20 TEST SUITES PASSED (expected return loss included in pricing
 
 
 // Test 21: Net Proceeds input synchronization regression (main field <-> bridge field).
-assert.ok(html.includes("const bridgeNetInputVal = number('bridgeNet');"), 'Reverse pricing must read the bridge Net Proceeds value as a fallback');
+assert.ok(html.includes("const bridgeNetInputVal = readPositiveTarget('bridgeNet');"), 'Reverse pricing must read the bridge Net Proceeds value as a fallback');
 assert.ok(html.includes("(priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null)"), 'A positive value in either Net Proceeds field must activate reverse pricing');
 assert.ok(html.includes("$('bridgeNet').addEventListener('input'"), 'Editing the bridge Net Proceeds field must synchronize the main pricing field');
 assert.ok(html.includes("$('price').addEventListener('input'"), 'Editing the main Net Proceeds field must synchronize the bridge field');
@@ -444,3 +444,11 @@ const brNetRegression = E.reverseNetToListingPrice({
 assert.ok(brNetRegression && brNetRegression.listingPrice > 5, 'BRL net proceeds input must produce a valid reverse listing price');
 near(brNetRegression.achievedNet, 5, 0.01, 'BRL reverse pricing must meet the requested $5 net proceeds');
 console.log('ALL 21 TEST SUITES PASSED (Net Proceeds input synchronization and BRL reverse-price regression).');
+
+// Test 22: Guard against shipping TDZ crash in update() and verify ROAS goal wiring.
+const shippingDeclIdx = html.indexOf('const shipping = freightAt(');
+const returnLossRefIdx = html.indexOf('const returnLossPerReturn =');
+assert.ok(shippingDeclIdx > 0 && returnLossRefIdx > shippingDeclIdx, 'shipping must be initialized before returnLossPerReturn to avoid ReferenceError TDZ crash');
+assert.ok(html.includes("goalType:$('goalType').value"), 'updateRoasPanel must pass goalType so target ACOS/ROAS remain active');
+assert.ok(html.includes('goalValue:goal'), 'updateRoasPanel must pass goalValue so target ACOS/ROAS remain active');
+console.log('ALL 22 TEST SUITES PASSED (shipping TDZ crash fix and ROAS goal wiring verified).');

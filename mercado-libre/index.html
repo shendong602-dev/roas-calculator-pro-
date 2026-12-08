@@ -780,6 +780,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <a id="officialCommissionSourceLink" href="https://global-selling.mercadolibre.com/landing/selling-fee" target="_blank" rel="noopener">美客多官方佣金页 ↗</a>
   </div>
   <p class="official-fee-note" id="officialFeeNote">商品费用按各站公开费表、类目佣金及包装重量尺寸规则核算。</p>
+</div>
 </section>
 <section class="card" id="marketAdvice" hidden><h2>跳档与运营建议</h2><div id="bandAdvice"></div></section>
 <section class="card" id="opsPanel" hidden><h2>报价诊断</h2><div id="quoteDiagnosis"></div></section>
@@ -1558,7 +1559,7 @@ let fxKey = '';
 let rateSource = 'public';
 const hostedRates = location.origin === 'https://shendong602-dev.github.io';
 const ratesEndpoint = 'https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/meli-exchange-rates';
-const ratesAnon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJkcGljZGFvdmxjdm5hZ3Zocm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MjM1NDAsImV4cCI6MjEwODk5OTU0MH0.qFUqctGmdimixgNo01US5p76_3lNmw_ciLjioejWT5w';
+const ratesAnon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRwaWNkYW92bGN2bmFndmhyZm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MjM1NDAsImV4cCI6MjEwODk5OTU0MH0.qFUqctGmdimixgNo01US5p76_3lNmw_ciLjioejWT5w';
 let checkedHostedRates = false;
 let lastAttempt = 0;
 const rateTime = new Intl.DateTimeFormat('zh-CN',{
@@ -2481,24 +2482,25 @@ function update() {
     return flatFreight;
   };
   const cost = fx && buy != null && inbound != null ? (buy + inbound) / fx : null;
-  const returnRateInput = $('returnRatePct').value.trim();
-  const returnRatePct = returnRateInput === '' ? 0 : number('returnRatePct');
-  const returnLossInput = $('returnLossPerReturn').value.trim();
-  const returnLossOverride = returnLossInput === '' ? null : number('returnLossPerReturn');
-  const returnLossPerReturn = returnLossInput !== '' && returnLossOverride == null ? null :
-    returnLossOverride ?? (cost != null && shipping != null ? cost + shipping + (storage ?? 0) : null);
-  const expectedReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
-    (returnLossPerReturn == null ? null : returnLossPerReturn * returnRatePct / 100);
-  const retained = commission != null && variable != null ? 1 - (commission + variable + taxRate) / 100 : 0;
-  const ready = [cost,extra,fixed,discount,expectedReturnLoss].every(n => n != null) && retained > 0;
-  const ratesReady = paired ? shipStart != null && lowFreight != null && highFreight != null :
-    flatFreight != null && (quoteScope === 'unknown' || shipStart != null);
   const listPrice = price == null ? null : cents(price);
   const sales = listPrice == null || discount == null ? null : cents(listPrice * factor);
   const feeAtPrice = (listing,sale) => fixed == null || sale == null ? null :
     lowCeiling != null && (feeBasis === 'listing' ? listing : sale) > lowCeiling ? 0 : fixed;
   const actualFixed = feeAtPrice(listPrice,sales);
   const shipping = freightAt(listPrice == null ? null : Math.round(listPrice * 100));
+  const returnRateInput = $('returnRatePct').value.trim();
+  const returnRatePct = returnRateInput === '' ? 0 : number('returnRatePct');
+  const returnLossInput = $('returnLossPerReturn').value.trim();
+  const returnLossOverride = returnLossInput === '' ? null : number('returnLossPerReturn');
+  const estimatedReturnShipping = shipping ?? flatFreight ?? highFreight ?? lowFreight;
+  const returnLossPerReturn = returnLossInput !== '' && returnLossOverride == null ? null :
+    returnLossOverride ?? (cost != null && estimatedReturnShipping != null ? cost + estimatedReturnShipping + (storage ?? 0) : null);
+  const expectedReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
+    (returnLossPerReturn == null ? null : returnLossPerReturn * returnRatePct / 100);
+  const retained = commission != null && variable != null ? 1 - (commission + variable + taxRate) / 100 : 0;
+  const ready = [cost,extra,fixed,discount,expectedReturnLoss].every(n => n != null) && retained > 0;
+  const ratesReady = paired ? shipStart != null && lowFreight != null && highFreight != null :
+    flatFreight != null && (quoteScope === 'unknown' || shipStart != null);
   const profitAt = listingCent => {
     const delivery = freightAt(listingCent);
     if (!ready || delivery == null || listingCent == null) return null;
@@ -2757,7 +2759,7 @@ function update() {
     text('targetLocalLabel', '倒推前台价折合当地币');
     text('targetLocal', '—');
     hide('targetGuide', false);
-    const reverseBlockReason = !(price > 0)
+    const reverseBlockReason = !(activeNetTarget > 0)
       ? '请先输入目标 Net Proceeds（平台净结算额）。'
       : pkgInfoForNet.error
         ? pkgInfoForNet.error
@@ -2793,6 +2795,9 @@ function update() {
     otherFixedUsd:other??0,
     returnLossUsd:expectedReturnLoss,
     nonAdVarPct:variableNonAd??0,
+    goalType:$('goalType').value,
+    goalValue:goal,
+    baseProfit:profit
   });
 }
 
