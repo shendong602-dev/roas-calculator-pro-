@@ -484,7 +484,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
 
 </div>
-<p id="weightResult" class="small" aria-live="polite">根据打包实重、长宽高或平台 billable_weight 计算计费重量；买家运费和卖家国内交运费分别估算。</p>
+<p id="weightResult" class="small" aria-live="polite">根据打包实重、长宽高或平台 billable_weight 计算计费重量，用于买家运费重量档匹配。</p>
 
 
   
@@ -669,8 +669,8 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 </section>
 <section class="card" id="packageQuoteCard">
 <div class="head"><h2>物流报价与自定义运价表</h2><a class="small" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">查官方运费</a></div>
-<label id="cainiaoOption" class="bridge-method">物流报价来源<select id="cnMode"><option value="account">使用账户报价或我的运价表</option><option value="official">中国直发 · 菜鸟官网重量运价</option></select></label>
-<div class="weight-rate-card" id="weightRateCard">
+<label id="cainiaoOption" class="bridge-method" hidden>物流报价来源<select id="cnMode"><option value="account">使用账户报价或我的运价表</option><option value="official">中国直发 · 菜鸟官网重量运价</option></select></label>
+<div class="weight-rate-card" id="weightRateCard" hidden>
 <div class="head"><h3>按重量自动算运费</h3><details id="weightRatesDetails"><summary>设置运价表</summary></details></div>
 <p class="small" id="weightRateStatus" aria-live="polite"></p>
 <label id="weightRateUseField" hidden>本次物流报价<select id="weightRateUse"><option value="auto">自动匹配我的运价表</option><option value="manual">这次单独填报价</option></select></label>
@@ -693,7 +693,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 </div>
 <div class="grid" style="margin-top:13px">
 <label id="shippingField"><span id="shippingLabel">卖家实付尾程 / 全程运费</span><input id="shipping" type="number" min="0" step="any" placeholder="确认无额外扣费时填 0"></label>
-<label id="buyerShippingInputField">买家支付给美客多的运费<input id="buyerShippingPaid" type="number" min="0" step="any" placeholder="手动填写实际买家运费，或使用下方重量档自动估算"></label>
+<label id="buyerShippingInputField">买家支付给美客多的运费<input id="buyerShippingPaid" type="number" min="0" step="any" placeholder="手动填写实际买家运费，或使用当前站点重量档估算"></label>
 <label id="buyerShippingCurrencyField">买家运费币种<select id="buyerShippingCurrency"><option value="USD">USD · 美元</option><option value="MXN">MXN · 墨西哥比索</option><option value="BRL">BRL · 巴西雷亚尔</option><option value="CLP">CLP · 智利比索</option><option value="COP">COP · 哥伦比亚比索</option><option value="ARS">ARS · 阿根廷比索</option></select></label>
 <label id="buyerShippingUseField">买家运费来源<select id="buyerShippingUse"><option value="manual">手动填写结账实际金额</option><option value="auto">按当前站点重量档估算</option></select></label>
 <details id="buyerShippingRateCard" style="grid-column:1/-1" class="sub-block">
@@ -706,7 +706,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <label style="grid-column:1/-1">买家运费档位（币种使用上方选择）<textarea id="buyerRateRows" rows="4" spellcheck="false" placeholder="每行：重量上限(g) 买家支付运费金额\n例如：500  35\n1000  48\n2000  65"></textarea></label>
     <div class="inline" style="grid-column:1/-1"><button type="button" id="buyerRateSave" class="primary">保存当前站点买家运费档位</button><button type="button" id="buyerRateClear">清除当前站点档位</button></div>
     <p class="small" id="buyerRateStatus" role="status" style="grid-column:1/-1;margin:0">尚未配置当前站点买家运费档位。未配置时可手动填写结账页实际金额，不会虚构运费。</p>
-    <p class="small" id="buyerRateEditorNote" style="grid-column:1/-1;margin:0">费率表按站点分别保存。请使用买家实际支付金额（receiver.cost）建立档位；卖家承担金额（senders.cost）不能填在这里。实际结账运费还可能受邮编、物流服务和平台优惠影响。</p>
+    <p class="small" id="buyerRateEditorNote" style="grid-column:1/-1;margin:0">费率表按站点分别保存。请使用买家实际支付金额（receiver.cost）建立档位；卖家承担金额（senders.cost）不能填在这里。重量档估算仅作为测算值，实际结账金额可能受平台物流规则和优惠影响。</p>
   </div>
 </details>
 <label id="buyerPaysShippingField" style="grid-column:1/-1;display:flex;align-items:center;gap:8px"><input id="buyerPaysShipping" type="checkbox" checked style="width:auto"> 买家承担美客多配送运费，卖家不承担尾程运费（默认开启）</label>
@@ -2704,7 +2704,7 @@ function update() {
   text('salesLabel',full ? (fullyManaged ? 'global_net_proceeds（平台净收益）' : '平台净结算额') : '折后成交价');
   text('shippingLabel',full ? '净结算之外的物流费' : '卖家实付尾程 / 全程运费');
   text('modeNote',full ? (fullyManaged ?
-    '全托管按 global_net_proceeds（卖家期望每笔交易获得的净收入）核算；美客多管理买家售价及跨境履约配送。卖家实际发生的中国境内交运费用仍单独计入成本。发布后该值的调整受平台规则限制。' :
+    '全托管按 global_net_proceeds（卖家期望每笔交易获得的净收入）核算；美客多管理买家售价及跨境履约配送。中国境内交运费用已包含在贴标与入仓成本中，不再单独扣除。发布后该值的调整受平台规则限制。' :
     (mode === 'standard' && logistics === 'direct'
       ? '你填写的是平台净结算额，不是商品利润。倒推时只使用实际佣金、平台费用明细中的 shipping_cost 和其他已核实费用；国内交运费用已计入贴标与入仓成本，不再单独扣除。'
       : '按后台净收益核算。平台已计入净收益的佣金和物流不重复扣除；国内交运费用已计入贴标与入仓成本，不再单独计入。')) :
@@ -2735,7 +2735,7 @@ function update() {
   const weightResultText=handoffInfo
     ? (handoffInfo.note||handoffInfo.error||'等待重量档位')+
       (handoffInfo.volumetricGrams!=null?' · 物流商体积重 '+Number(handoffInfo.volumetricGrams.toFixed(1)).toLocaleString('zh-CN')+' g':'')
-    : '填写最终包装实重和长宽高；配置物流商体积系数与重量档位后，自动显示送东莞交货点费用。';
+    : '填写最终包装实重和长宽高，用于计算计费重量和匹配买家运费档位。';
   text('weightResult',weightResultText+sizeNote);
   const quoteHint = full ? '仅填实际由卖家额外承担的物流费用。' :
     logistics === 'warehouse' && crossBorder ? '填卖家实付尾程。另计的海外仓头程可填在其他费用。' :
@@ -2912,7 +2912,7 @@ function update() {
   text('buyerShippingLabel', '买家支付给美客多的运费（单独显示，不作为卖家收入）');
   text('shippingOutLabel', fullyManaged ? '平台履约物流' : (isNetReverseMode ? '平台费用明细 shipping_cost' : (buyerPaysShipping ? '卖家承担尾程运费' : '卖家承担物流')));
   text('shippingOut', fullyManaged ? '由美客多负责，不从 global_net_proceeds 重复扣除' : (isNetReverseMode ? (netReverse?usd(netReverse.shippingUsd):'待填写平台 shipping_cost') : (buyerPaysShipping ? '$0.00（平台配送费用未计入卖家尾程）' : usd(shipping))));
-  text('costOutLabel', '采购、国内交运与贴标入仓'); text('costOut',usd(cost));
+  text('costOutLabel', '采购成本 + 贴标与入仓'); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
   text('extraOut', usd(other == null || variableNonAd == null || sales == null ? null : other + sales * variableNonAd / 100));
