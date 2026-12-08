@@ -765,14 +765,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>全局费用<select id="globalRateMode"><option value="apply">应用当前浏览器设定</option><option value="skip">仅算此商品的费用</option></select></label><label>商品专属费率 %<input id="variable" type="number" min="0" max="99.99" step="any" value="0"></label>
 <label id="minimumField">店铺最低刊登价 · USD<input id="minimum" type="number" min="0" step="any" value="0"></label>
 </div><p class="small applied-defaults" id="globalRateSummary"></p><p class="small"><a href="#preferences" data-view>调整全局参数</a></p><p class="small">代扣税费填本单实际由卖家承担、且尚未计入结算的金额；站点税率 % 按成交价计提（默认 0%，避免与平台已扣税重复）。按比例计提的费用另填，避免重复计入。<a href="https://global-selling.mercadolibre.com/devsite/en_us/seller-campaign/taxes-withholdings-and-reconciliation" target="_blank" rel="noopener">官方税费与对账说明</a></p></details>
-<details class="card" id="storageCard" hidden><summary>墨西哥 Full 仓储</summary>
-<div class="grid">
-<label id="storageTierField">后台商品尺寸档<select id="storageTier"><option value="">暂不套用公开日费</option><option value="0.0006">小件 · $0.0006 / 天</option><option value="0.0022">中件 · $0.0022 / 天</option><option value="0.005">大件 · $0.0050 / 天</option><option value="0.0276">超大或重件 · $0.0276 / 天</option></select></label>
-<label id="storageDaysField" hidden>计费仓储天数<input id="storageDays" type="number" min="0" step="1" value="0"></label>
-<label>库龄、退仓或弃置分摊 · USD<input id="storageExtra" type="number" min="0" step="any" value="0"></label>
-</div>
-<p class="small" id="storageNote">选后台确认的尺寸档，日费计入利润。库龄费、退仓及弃置按后台预计总额折算到单件。</p>
-<p class="small"><a href="https://global-selling.mercadolibre.com/landing/pricing" target="_blank" rel="noopener">官方日费表</a> · <a href="https://global-selling.mercadolibre.com/learning-center/news/what-are-my-costs-to-operate-with-full-in-mexico" target="_blank" rel="noopener">墨西哥 Full 计费说明</a></p></details>
 <section class="card" id="multiSiteCard" hidden>
   <div class="head">
     <h2>五站同步比价（MX / BR / CL / CO / AR）</h2>
@@ -883,7 +875,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div><dt id="shippingOutLabel">卖家承担物流</dt><dd id="shippingOut">—</dd></div>
 <div id="buyerShippingLine"><dt id="buyerShippingLabel">买家支付给美客多的运费（独立展示，不作为卖家收入；可作为尾程运费估算）</dt><dd id="buyerShippingOut">—</dd></div>
 <div><dt id="costOutLabel">商品、贴标与入仓</dt><dd id="costOut">—</dd></div>
-<div id="storageLine" hidden><dt>墨西哥 Full 仓储及处理</dt><dd id="storageOut">—</dd></div>
 <div><dt>税费（站点税率 + 代扣）</dt><dd id="taxOut">—</dd></div>
 <div><dt>其他固定与比例费用</dt><dd id="extraOut">—</dd></div>
 <div><dt>退货预期损失（按退货率计提）</dt><dd id="returnLossOut">—</dd></div>
@@ -1953,7 +1944,7 @@ function migrateBuyerShippingPreference() {
   let migrated = false;
   try { migrated = localStorage.getItem(buyerShippingPreferenceMigrationKey) === '1'; } catch {}
   if (migrated) return;
-  const logisticsInput = $('logistics');
+  const logisticsInput = $('fulfillment');
   const buyerShippingInput = $('buyerPaysShipping');
   if ((mode === 'standard' || mode === 'fti') && logisticsInput?.value === 'direct' && buyerShippingInput) {
     buyerShippingInput.checked = true;
@@ -2741,19 +2732,7 @@ function update() {
   const autoStorage = mxFull && standard;
   const publishedMin = standard ? (logistics === 'direct' ? rule.directMin :
     logistics === 'warehouse' ? rule.warehouseMin : undefined) : undefined;
-  hide('storageCard',!mxFull);
-  hide('storageLine',!mxFull);
-  hide('storageTierField',!autoStorage);
-  const storageRate = autoStorage ? Number($('storageTier').value) : 0;
-  hide('storageDaysField',!storageRate);
-  const storageDays = storageRate > 0 ? number('storageDays') : 0;
-  const storageExtra = mxFull ? optNumber('storageExtra', 0) : 0;
-  const storage = !mxFull ? 0 : storageDays == null || storageExtra == null ?
-    null : storageRate * storageDays + storageExtra;
-  text('storageOut',usd(storage));
-  text('storageNote',!autoStorage ? 'FTI 跨境VIP店请填后台实际仓储和处理费的单件分摊。' : storageRate && storageDays != null ?
-    '预计日费合计 ' + usd(storageRate * storageDays) + '。库龄费、退仓及弃置按后台报价另行分摊。' :
-    '选后台确认的尺寸档，日费计入利润。库龄费、退仓及弃置按后台预计总额折算到单件。');
+  const storage = 0;
   const publicSchedule = standard && (logistics === 'direct' || (logistics === 'warehouse' && rule.warehouseMin));
   const useTiers = !full && publicSchedule && $('fixedMode').value === 'official';
   const marginMode = $('goalType').value === 'margin';
@@ -4142,8 +4121,6 @@ function setWorkTab(tab) {
   hide('batchSkuCard', tab !== 'batch');
   hide('packageQuoteCard', tab !== 'advanced');
   hide('settings', tab !== 'advanced');
-  const mxFull = (mode === 'standard' || mode === 'fti') && $('site').value === 'MX' && $('fulfillment').value === 'warehouse';
-  hide('storageCard', tab !== 'advanced' || !mxFull);
   if (tab === 'batch') renderMultiSiteComparison();
 }
 
