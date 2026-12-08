@@ -3584,8 +3584,9 @@ function update() {
   if (netReverse) {
     // Update Quick Net Strip & Bridge Summary & Hero Card when in Net Proceeds mode!
     hide('quickNetStrip', false);
-    text('quickNetOut', usd(netReverse.listingPrice));
-    text('quickNetLocal', netReverse.localListingPrice ? '约 ' + asLocal(netReverse.localListingPrice, rule.currency) : '');
+    const hasRevDisc = Math.max(0, netReverse.listingPrice - netReverse.salePrice) > 0.005;
+    text('quickNetOut', usd(hasRevDisc ? netReverse.salePrice : netReverse.listingPrice));
+    text('quickNetLocal', (hasRevDisc ? netReverse.localSalePrice : netReverse.localListingPrice) ? '约 ' + asLocal(hasRevDisc ? netReverse.localSalePrice : netReverse.localListingPrice, rule.currency) + (hasRevDisc ? '（原价 ' + usd(netReverse.listingPrice) + '）' : '') : '');
     const revDiscUsd = Math.max(0, netReverse.listingPrice - netReverse.salePrice);
     const revDiscPct = number('discount') ?? 0;
     text('quickNetDetail', '目标到账额 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 平台物流扣费 shipping_cost ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd || 0) > 0 ? ' ＋ 其他平台费 ' + usd(netReverse.miscUsd) : '') + (revDiscUsd > 0.005 ? ' ＋ 卖家承担活动折扣(' + revDiscPct + '%) ' + usd(revDiscUsd) + '（折后成交 ' + usd(netReverse.salePrice) + '）' : ''));
@@ -3606,10 +3607,15 @@ function update() {
       text('fixedOut',usd(netReverse.fixedFeeUsd));
       text('shippingOutLabel','卖家实付尾程运费（senders.cost / shipping_cost，计入卖家成本）');
       text('shippingOut',usd(netReverse.shippingUsd)+freightSourceNote);
-      text('targetLabel', revDiscUsd > 0.005 ? ('日常前台标价（' + revDiscPct + '% 商品折扣后成交 ' + usd(netReverse.salePrice) + '，实收净结算 ' + usd(netReverse.achievedNet) + '）') : ('自动倒推前台售价（按到账额 ' + usd(netReverse.netProceeds) + '）'));
-      text('target', usd(netReverse.listingPrice));
-      text('targetLocalLabel', '倒推前台价折合当地币');
-      text('targetLocal', netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '—');
+      text('targetLabel', revDiscUsd > 0.005 ? ('活动后商品售价（日常原价 ' + usd(netReverse.listingPrice) + ' · ' + revDiscPct + '% 折扣 · 实收净结算 ' + usd(netReverse.achievedNet) + '）') : ('自动倒推前台售价（按到账额 ' + usd(netReverse.netProceeds) + '）'));
+      text('target', usd(revDiscUsd > 0.005 ? netReverse.salePrice : netReverse.listingPrice));
+      text('targetLocalLabel', revDiscUsd > 0.005 ? '折后售价折合当地币' : '倒推前台价折合当地币');
+      const targetLocalVal = revDiscUsd > 0.005 ? netReverse.localSalePrice : netReverse.localListingPrice;
+      text('targetLocal', targetLocalVal ? asLocal(targetLocalVal, rule.currency) : '—');
+      if (revDiscUsd > 0.005) {
+        text('heroSaleLabel', '日常活动前原价');
+        text('heroSalePrice', usd(netReverse.listingPrice));
+      }
       hide('targetGuide', false);
       const netProfitUnit = cost != null && extra != null && activeReturnLoss != null &&
         variableNonAd != null && taxRate != null
