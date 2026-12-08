@@ -342,13 +342,12 @@ const packageEnd = html.indexOf(String.fromCharCode(10) + 'function netRateEstim
 assert.ok(packageStart >= 0 && packageEnd > packageStart, 'Production packageQuote must be extractable');
 const packageCode = html.slice(packageStart, packageEnd);
 let packageInputs = { grams: 500, length: 10, width: 10, height: 10, weightRule: 'mx', divisor: null, bill: null };
-const makePackageContext = snapshot => ({
+const makePackageContext = () => ({
   officialFreightData: freightContext.data,
   rules: { BR: { siteId: 'MLB' } },
-  meliApiSnapshot: snapshot,
   number: id => packageInputs[id] == null ? null : packageInputs[id],
   $: id => id === 'weightRule' ? { value: packageInputs.weightRule } :
-    id === 'meliItemId' ? { value: packageInputs.meliItemId } : null,
+    null,
   usd: value => '$' + Number(value).toFixed(2)
 });
 const packageContext = makePackageContext(null);
@@ -376,7 +375,7 @@ packageInputs.height = 3;
 assert.ok(packageContext.packageQuote('BR').error.includes('0.02'));
 console.log('ALL 18 TEST SUITES PASSED (exact BR freight tier and official volume validation).');
 
-// Test 21: Every China-direct target country must retain its own official rate table.
+// Test 19: Every China-direct target country must retain its own official rate table.
 const countryTableStart = html.indexOf('const officialFreightData=');
 const countryTableEnd = html.indexOf(';', countryTableStart) + 1;
 const allCountryTablesContext = {};
@@ -394,10 +393,10 @@ for (const code of ['MX', 'BR', 'CL', 'CO', 'AR']) {
 assert.ok(html.includes('id="officialFeeShippingLabel"'), 'Freight provenance must be visible in the reverse-price breakdown');
 assert.ok(html.includes('if(!card||!Array.isArray(card.rows)||!card.rows.length)return {card,error:'), 'Sites without a published official China-direct rate card must fail safely instead of borrowing another country rate');
 assert.ok(html.includes('美客多官方 Direct-to-Consumer 目前支持墨西哥、巴西、智利、哥伦比亚和阿根廷，暂不支持乌拉圭站'), 'Uruguay must be identified as unsupported for official DTC shipping');
-console.log('ALL 21 TEST SUITES PASSED (MX/BR/CL/CO/AR country tables and official volumetric weight).');
+console.log('ALL 19 TEST SUITES PASSED (MX/BR/CL/CO/AR country tables and official volumetric weight).');
 
 
-// Test 22: Expected return loss must reduce pre-ad and post-ad profit.
+// Test 20: Expected return loss must reduce pre-ad and post-ad profit.
 assert.ok(html.includes('id="returnRatePct"'), 'Calculator must expose a return-rate input');
 assert.ok(html.includes('id="returnLossPerReturn"'), 'Calculator must expose an optional per-return unrecoverable loss override');
 assert.ok(html.includes('id="returnLossOut"'), 'Calculator must show expected return loss in the fee breakdown');
@@ -417,4 +416,4 @@ near(returnLossTen.preAdProfit, 55, 1e-8, 'expected return loss reduces unit pro
 near(returnLossTen.totalPreAdCost - returnLossZero.totalPreAdCost, 10, 1e-8, 'return loss included in total cost');
 const returnLossAd = E.computeAdMetrics(returnLossTen, { mode: 'actual', adSpend: 0, adSales: 0, adSharePct: 100 });
 near(returnLossAd.postAdUnitProfitBlended, 55, 1e-8, 'post-ad unit profit retains expected return loss');
-console.log('ALL 22 TEST SUITES PASSED (expected return loss included in pricing and advertising profit).');
+console.log('ALL 20 TEST SUITES PASSED (expected return loss included in pricing and advertising profit).');
