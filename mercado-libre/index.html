@@ -1,6 +1,28 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <head><title>美客多 ROAS Calculator Pro｜定价与广告投产计算器</title>
+<link rel="preconnect" href="https://dpicdaovlcvnagvhrfow.supabase.co" crossorigin>
+<script data-preflight>
+(function(){
+  if (location.origin !== "https://shendong602-dev.github.io") return;
+  try {
+    var k = "meli-hosted-browser-v1", ck = "meli-activated-cache-v1";
+    var t = localStorage.getItem(k);
+    if (!t || !/^[0-9a-f]{64}$/.test(t)) {
+      t = Array.from(crypto.getRandomValues(new Uint8Array(32)), function(v){ return v.toString(16).padStart(2, "0"); }).join("");
+      localStorage.setItem(k, t);
+    }
+    window.__meliPreflightToken = t;
+    window.__meliPreflightActivated = (localStorage.getItem(ck) === t);
+    window.__meliPreflightPromise = fetch("https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/lotmi-access", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "status", browser: t }),
+      signal: AbortSignal.timeout(12000)
+    });
+  } catch (e) {}
+})();
+</script>
 <style>
 :root{color-scheme:light;--paper:#f5f6f8;--ink:#17233b;--navy:#17243b;--panel:#202e48;--muted:#526176;--line:#dce2eb;--gold:#ffd96d;--white:#fff;--rail:220px}
 *{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
@@ -388,6 +410,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <button type="submit" id="gateRedeemBtn">激活并进入</button>
     </form>
     <p class="g-err" id="gateError" role="alert" hidden></p>
+    <button type="button" id="gateRetryBtn" hidden style="margin-top:8px;width:100%">重新连接授权服务</button>
         <div class="dev-prestige"><div class="dev-prestige-top"><span class="dev-prestige-title wx-rainbow">✦ 跨境智算 · 创始人亲研</span><span class="dev-prestige-badge">亿级大卖操盘手</span></div><div class="dev-wx-row"><span>联系开发者本人</span><span class="dev-wx-pill" data-wx-qr><button type="button" class="wx-btn" data-wx-qr title="点击查看微信二维码" style="text-decoration:none"><span class="wx-rainbow">yueshen0413</span></button><span class="dev-scan-tag">扫码</span></span></div></div>
     <p class="g-muted"><strong>免费试用 3 次。激活码三个计算器均可选用，但每码仅核销 1 次、仅解锁当前计算器（不跨端共用）；三个计算器都要使用需分别激活 1 次（共 3 个码）。</strong></p>
     <p class="g-muted">授权无到期日，使用次数不限。请用常用浏览器的普通窗口激活，并保留本站数据。<a href="./rules/">查看完整试用与激活规则</a></p>
@@ -4302,21 +4325,21 @@ refreshRates();
 (function initMeliAccessGate() {
   const accessEndpoint = 'https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/lotmi-access';
   const browserKey = 'meli-hosted-browser-v1';
+  const activatedCacheKey = 'meli-activated-cache-v1';
   const isHostedProd = location.origin === 'https://shendong602-dev.github.io';
-  const gate = $('meliAccessGate');
   const statusEl = $('gateStatus');
   const trialBtn = $('gateTrialBtn');
   const redeemBtn = $('gateRedeemBtn');
+  const retryBtn = $('gateRetryBtn');
   const errEl = $('gateError');
   const badge = $('accessBadge');
   let browserToken = '';
   let remaining = 0;
   let busy = false;
+  let optimisticUnlocked = false;
 
-  hide('meliAccessGate', false);
-
-  // Strict anti-piracy lock: offline file:// or mirrored domains can NEVER unlock
   if (!isHostedProd) {
+    hide('meliAccessGate', false);
     statusEl.textContent = '请通过官方正版线上地址访问并激活使用。';
     trialBtn.disabled = true;
     redeemBtn.disabled = true;
@@ -4325,9 +4348,20 @@ refreshRates();
     return;
   }
 
+  function lockBack() {
+    optimisticUnlocked = false;
+    try { localStorage.removeItem(activatedCacheKey); } catch {}
+    document.body.classList.add('access-locked');
+    hide('meliAccessGate', false);
+  }
+
   function renderGate() {
     trialBtn.disabled = busy || remaining <= 0;
     redeemBtn.disabled = busy;
+    if (!busy) {
+      trialBtn.textContent = '开始免费试用';
+      redeemBtn.textContent = '激活并进入';
+    }
     statusEl.textContent = remaining > 0
       ? '剩余免费试用 ' + remaining + ' 次。每次点击可进入一次。'
       : '免费试用已用完，请输入激活码解锁美客多计算器（每个计算器需单独激活）。';
@@ -4336,19 +4370,16 @@ refreshRates();
   function unlock(result) {
     document.body.classList.remove('access-locked');
     hide('meliAccessGate', true);
+    if (result.activated) {
+      try { localStorage.setItem(activatedCacheKey, browserToken); } catch {}
+    }
     if (badge) {
       badge.textContent = result.activated ? '已激活 · 永久授权' : '免费试用 ' + Math.max(1, 3 - (result.remaining ?? 0)) + '/3';
       badge.hidden = false;
     }
   }
 
-  async function callAccess(action, code) {
-    const res = await fetch(accessEndpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, browser: browserToken, code }),
-      signal: AbortSignal.timeout(12000)
-    });
+  async function parseAccessResponse(res, action) {
     const raw = await res.text();
     let data = null;
     try { data = raw ? JSON.parse(raw) : null; } catch {}
@@ -4362,10 +4393,23 @@ refreshRates();
     return data;
   }
 
+  async function callAccess(action, code, preflightPromise) {
+    const res = preflightPromise ? await preflightPromise : await fetch(accessEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, browser: browserToken, code }),
+      signal: AbortSignal.timeout(12000)
+    });
+    return parseAccessResponse(res, action);
+  }
+
   async function enter(action, code) {
     if (busy || !browserToken) return;
     busy = true;
     errEl.hidden = true;
+    if (retryBtn) retryBtn.hidden = true;
+    if (action === 'trial') trialBtn.textContent = '正在进入…';
+    if (action === 'redeem') redeemBtn.textContent = '正在验证激活码…';
     renderGate();
     try {
       const result = await callAccess(action, code);
@@ -4374,36 +4418,64 @@ refreshRates();
     } catch (e) {
       busy = false;
       renderGate();
-      errEl.textContent = e.message;
+      errEl.textContent = e.name === 'TimeoutError' || e.name === 'AbortError'
+        ? '连接授权服务超时，请稍候点击重试。'
+        : e.message;
       errEl.hidden = false;
+      if (retryBtn) retryBtn.hidden = false;
     }
   }
 
+  function checkStatus(usePreflight = false) {
+    errEl.hidden = true;
+    if (retryBtn) retryBtn.hidden = true;
+    if (!optimisticUnlocked) statusEl.textContent = '正在连接授权服务…';
+    const preflight = usePreflight && window.__meliPreflightToken === browserToken ? window.__meliPreflightPromise : null;
+    if (usePreflight) window.__meliPreflightPromise = null;
+    callAccess('status', undefined, preflight).then(result => {
+      if (result.activated) { unlock(result); return; }
+      if (optimisticUnlocked) lockBack();
+      remaining = result.remaining ?? 0;
+      renderGate();
+    }).catch(e => {
+      if (optimisticUnlocked) return;
+      hide('meliAccessGate', false);
+      statusEl.textContent = '试用状态读取失败，请检查网络后重试。';
+      trialBtn.disabled = true;
+      redeemBtn.disabled = false;
+      errEl.textContent = e.name === 'TimeoutError' || e.name === 'AbortError'
+        ? '连接授权服务超时（12 秒）。可点下方按钮重试，或直接输入已有激活码。'
+        : e.message;
+      errEl.hidden = false;
+      if (retryBtn) retryBtn.hidden = false;
+    });
+  }
+
   trialBtn.addEventListener('click', () => enter('trial'));
-  $('gateActivationForm').addEventListener('submit', e => { e.preventDefault(); const raw = ($('gateCode').value || '').trim(); if (!raw) { errEl.textContent = '请输入激活码，如需购买正版激活码请联系微信 yueshen0413'; errEl.hidden = false; $('gateCode').focus(); return; } if (!/^LM[0-9A-F]{32}$/.test(raw.toUpperCase().replace(/[-\s]/g, ''))) { errEl.textContent = '激活码错误，请购买正版激活码'; errEl.hidden = false; $('gateCode').focus(); return; } enter('redeem', raw); });
+  retryBtn?.addEventListener('click', () => checkStatus(false));
+  $('gateActivationForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const raw = ($('gateCode').value || '').trim();
+    if (!raw) { errEl.textContent = '请输入激活码，如需购买正版激活码请联系微信 yueshen0413'; errEl.hidden = false; $('gateCode').focus(); return; }
+    if (!/^LM[0-9A-F]{32}$/.test(raw.toUpperCase().replace(/[-\s]/g, ''))) { errEl.textContent = '激活码错误，请购买正版激活码'; errEl.hidden = false; $('gateCode').focus(); return; }
+    enter('redeem', raw);
+  });
 
   try {
-    browserToken = localStorage.getItem(browserKey);
+    browserToken = window.__meliPreflightToken || localStorage.getItem(browserKey);
     if (!browserToken || !/^[0-9a-f]{64}$/.test(browserToken)) {
       browserToken = Array.from(crypto.getRandomValues(new Uint8Array(32)), v => v.toString(16).padStart(2, '0')).join('');
       localStorage.setItem(browserKey, browserToken);
     }
-    callAccess('status').then(result => {
-      if (result.activated) { unlock(result); return; }
-      remaining = result.remaining ?? 0;
-      renderGate();
-    }).catch(e => {
-      // If the status request fails, keep code redemption available.
-      // Trial remains disabled until the server confirms remaining uses.
-      statusEl.textContent = '试用状态读取失败，请检查网络后刷新重试。';
-      trialBtn.disabled = true;
-      redeemBtn.disabled = false;
-      errEl.textContent = e.name === 'TimeoutError' || e.name === 'AbortError'
-        ? '连接授权服务超时（12 秒）。请刷新页面重试；已有激活码仍可尝试激活。'
-        : e.message;
-      errEl.hidden = false;
-    });
+    if (localStorage.getItem(activatedCacheKey) === browserToken) {
+      optimisticUnlocked = true;
+      unlock({ activated: true });
+    } else {
+      hide('meliAccessGate', false);
+    }
+    checkStatus(true);
   } catch {
+    hide('meliAccessGate', false);
     statusEl.textContent = '请允许保存网站数据后重新打开。';
     redeemBtn.disabled = true;
   }
