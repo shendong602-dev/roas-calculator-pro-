@@ -4457,7 +4457,8 @@ refreshRates();
     const res = await fetch(accessEndpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, browser: browserToken, code })
+      body: JSON.stringify({ action, browser: browserToken, code }),
+      signal: AbortSignal.timeout(12000)
     });
     const raw = await res.text();
     let data = null;
@@ -4503,9 +4504,14 @@ refreshRates();
       remaining = result.remaining ?? 0;
       renderGate();
     }).catch(e => {
-      statusEl.textContent = '试用状态暂不可用。';
-      redeemBtn.disabled = true;
-      errEl.textContent = e.message;
+      // If the status request fails, keep code redemption available.
+      // Trial remains disabled until the server confirms remaining uses.
+      statusEl.textContent = '试用状态读取失败，请检查网络后刷新重试。';
+      trialBtn.disabled = true;
+      redeemBtn.disabled = false;
+      errEl.textContent = e.name === 'TimeoutError' || e.name === 'AbortError'
+        ? '连接授权服务超时（12 秒）。请刷新页面重试；已有激活码仍可尝试激活。'
+        : e.message;
       errEl.hidden = false;
     });
   } catch {
