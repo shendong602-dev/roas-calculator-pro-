@@ -228,27 +228,40 @@ test('realistic discounted product reconciles seller costs, returns and actual a
   assert.ok(Math.abs(ad.totalCampaignProfit-((200 / 0.6 / salePrice) * unit.preAdProfit - 40))<1e-9);
 });
 
-test('buyer-paid platform shipping is displayed separately and never enters seller profit', () => {
+test('buyer-paid freight is used as a platform tail-cost fallback without double counting', () => {
+  const resolve = engine.resolvePlatformTailFreight;
+  assert.equal(typeof resolve, 'function');
+  const buyerFallback = resolve({buyerPaidShippingUsd:6.50,buyerPaysShipping:true});
+  assert.deepEqual(
+    {amount:buyerFallback.amount,source:buyerFallback.source,estimated:buyerFallback.estimated},
+    {amount:6.50,source:'buyer_paid_fallback',estimated:true}
+  );
+  assert.equal(resolve({platformShippingUsd:4.25,manualShippingUsd:3.50,buyerPaidShippingUsd:6.50,buyerPaysShipping:true}).amount,4.25);
+  assert.equal(resolve({manualShippingUsd:3.50,buyerPaidShippingUsd:6.50,buyerPaysShipping:true}).amount,3.50);
+  assert.equal(resolve({manualShippingUsd:0,buyerPaidShippingUsd:6.50,buyerPaysShipping:true}).amount,0);
+  assert.equal(resolve({buyerPaidShippingUsd:6.50,buyerPaysShipping:false}).amount,null);
+  assert.equal(resolve({buyerPaidShippingUsd:6.50,buyerPaysShipping:true,fullyManaged:true}).amount,0);
+
   const unit = engine.computeUnitEconomics({
     salePrice:50, costUsd:20, commissionPct:10, fixedFeeUsd:0,
-    shippingUsd:0, storageUsd:0, taxRatePct:0, withholdingUsd:0,
+    shippingUsd:buyerFallback.amount, storageUsd:0, taxRatePct:0, withholdingUsd:0,
     otherFixedUsd:0, returnLossUsd:0, nonAdVarPct:0
   });
-  const buyerPaidShipping = 6.50;
-  assert.equal(unit.shippingUsd,0);
-  assert.equal(unit.preAdProfit,25);
-  assert.equal(buyerPaidShipping,6.50);
-  // The buyer-paid shipping value is intentionally not part of the unit
-  // economics payload; the UI's seller freight resolver returns zero.
-  assert.match(html, /const quote = \(full \|\| buyerPaysShipping\) \? 0 : number\('shipping'\)/);
-  assert.match(html, /if \(buyerPaysShipping\) return 0/);
+  assert.equal(unit.shippingUsd,6.50);
+  assert.equal(unit.preAdProfit,18.50);
   assert.match(html, /buyerShippingOut/);
+  assert.match(html, /buyerPaidShippingUsd: buyerShippingUsd/);
+  assert.match(html, /平台尾程物流费（计入利润）/);
 });
 
-test('direct shipping with buyer-paid freight defaults seller shipping_cost to zero', () => {
-  assert.match(html, /const manualNetShipping = buyerPaysShipping \? 0 : inDollars\(number\('shipping'\)\)/);
-  assert.match(html, /const netReverseShipping = importedPlatformShipping != null \? importedPlatformShipping : manualNetShipping/);
-  assert.match(html, /if \(buyerPaysShipping\) return 0/);
+test('direct shipping reverse pricing prioritizes actual platform shipping_cost then buyer-paid fallback', () => {
+  assert.match(html, /const netReverseFreightResolution = MeliCalcEngine\.resolvePlatformTailFreight\(/);
+  assert.match(html, /platformShippingUsd: importedPlatformShipping/);
+  assert.match(html, /manualShippingUsd: inDollars\(number\('shipping'\)\)/);
+  assert.match(html, /buyerPaidShippingUsd: buyerShippingUsd/);
+  assert.match(html, /const netReverseShipping = netReverseFreightResolution\.amount/);
+  assert.match(html, /const flatFreightResolution = resolveTailFreight\(quote\)/);
+  assert.match(html, /const ratesReady = fullyManaged \? true/);
 });
 
 test('actual ad spend is deducted once from campaign contribution profit', () => {
@@ -293,13 +306,15 @@ test('startup applies buyer-paid default after restoring legacy saved drafts', (
   assert.match(html, /const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v2'/);
 });
 
-test('net proceeds reverse uses zero seller freight when buyer-paid delivery is selected', () => {
-  assert.match(html, /const manualNetShipping = buyerPaysShipping \? 0 : inDollars\(number\('shipping'\)\)/);
-  assert.match(html, /const netReverseShipping = importedPlatformShipping != null \? importedPlatformShipping : manualNetShipping/);
+test('net proceeds reverse uses buyer-paid freight as fallback and does not treat buyer-paid as zero freight', () => {
+  assert.match(html, /const netReverseFreightResolution = MeliCalcEngine\.resolvePlatformTailFreight\(/);
+  assert.match(html, /const netReverseShipping = netReverseFreightResolution\.amount/);
   assert.match(html, /const buyerPaysShipping = mode === 'semi' \|\| mode === 'full' \|\| \$\('buyerPaysShipping'\)\.checked/);
+  assert.doesNotMatch(html, /const manualNetShipping = buyerPaysShipping \? 0/);
+  assert.doesNotMatch(html, /if \(buyerPaysShipping\) return 0/);
 });
 
-test('confirming zero seller freight also selects buyer-paid shipping mode', () => {
+test('confirming zero platform tail freight also selects buyer-paid shipping mode', () => {
   assert.ok(html.includes("$('noShipping').addEventListener('click',()=>{\\n  $('buyerPaysShipping').checked = true;\\n  $('shipping').value = '0';"));
 });
 
@@ -537,16 +552,18 @@ test('package dimensions remain available for buyer shipping weight calculations
   assert.match(html, /buyerShippingRateKey='meli-buyer-shipping-rate-cards-v1'/);
 });
 
-test('buyer-paid marketplace shipping is displayed separately and never added to seller profit', () => {
+test('buyer-paid marketplace freight stays separate from revenue and can estimate platform tail cost', () => {
   assert.match(html, /text\('buyerShippingOut',[\s\S]*?buyerShippingUsd/);
-  assert.match(html, /买家支付给美客多的运费（单独显示，不作为卖家收入）/);
+  assert.match(html, /买家支付给美客多的运费（独立展示；缺少实际 shipping_cost 时可作尾程估算）/);
   assert.match(html, /buyerShippingAutoSnapshot/);
   assert.match(html, /function syncBuyerShippingCard\(\)/);
+  assert.match(html, /此金额单独展示、不作为卖家收入；缺少实际 shipping_cost 时/);
   const update = html.match(/function update\(\) \{([\s\S]*?)\n\}\n\nfunction /);
   assert.ok(update);
   assert.match(update[1], /const buyerShippingUsd = buyerShippingInput == null/);
+  assert.match(update[1], /buyerPaidShippingUsd: buyerShippingUsd/);
   assert.match(update[1], /text\('buyerShippingOut'/);
-  assert.doesNotMatch(update[1], /cost\s*\+\s*buyerShippingUsd|buyerShippingUsd\s*\+\s*cost|shipping\s*\+\s*buyerShippingUsd/);
+  assert.doesNotMatch(update[1], /sales\s*\+\s*buyerShippingUsd|buyerShippingUsd\s*\+\s*sales/);
 });
 
 test('buyer shipping estimator uses site-specific saved cards and package volumetric divisor', () => {
