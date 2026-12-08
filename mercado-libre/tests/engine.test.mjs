@@ -340,3 +340,23 @@ test('package dimensions remain available for buyer shipping weight calculations
   for (const id of ['grams','length','width','height','bill','buyerShippingPaid']) assert.match(html,new RegExp('id="'+id+'"'));
   assert.match(html, /buyerShippingRateKey='meli-buyer-shipping-rate-cards-v1'/);
 });
+
+test('buyer-paid marketplace shipping is displayed separately and never added to seller profit', () => {
+  assert.match(html, /text\('buyerShippingOut',[\s\S]*?buyerShippingUsd/);
+  assert.match(html, /买家支付给美客多的运费（单独显示，不作为卖家收入）/);
+  assert.match(html, /buyerShippingAutoSnapshot/);
+  assert.match(html, /function syncBuyerShippingCard\(\)/);
+  const update = html.match(/function update\(\) \{([\s\S]*?)\n\}\n\nfunction /);
+  assert.ok(update);
+  assert.match(update[1], /const buyerShippingUsd = buyerShippingInput == null/);
+  assert.match(update[1], /text\('buyerShippingOut'/);
+  assert.doesNotMatch(update[1], /cost\s*\+\s*buyerShippingUsd|buyerShippingUsd\s*\+\s*cost|shipping\s*\+\s*buyerShippingUsd/);
+});
+
+test('buyer shipping estimator uses site-specific saved cards and package volumetric divisor', () => {
+  assert.match(html, /const buyerShippingCards=readSaved\(buyerShippingRateKey,\{\}\)/);
+  assert.match(html, /const site=\$\('site'\)\.value, card=buyerShippingCards\[site\]/);
+  assert.match(html, /MeliCalcEngine\.resolveHandoffWeight\(\{/);
+  assert.match(html, /MeliCalcEngine\.resolveHandoffBand\(card\.rows,weight\.weight,card\.boundary\)/);
+  assert.match(html, /setBuyerShippingQuote\(match\.amount,card\.currency\)/);
+});
