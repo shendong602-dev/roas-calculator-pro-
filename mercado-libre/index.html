@@ -793,7 +793,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <button type="button" id="batchClearBtn">清空</button>
     </div>
   </div>
-  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(选填), 目标值(选填), 全托管 global_net_proceeds(USD，仅全托管必填)</strong>。批量运费使用当前模式/站点已配置的东莞交货点重量档；未配置时使用主计算器手填的国内段费用。</p>
+  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(选填), 目标值(仅正向模式), 平台净结算额/global_net_proceeds(USD，净结算/全托管必填), 平台 shipping_cost(USD，净结算模式可选)</strong>。批量运费使用共用的东莞交货点重量档；未配置时使用主计算器手填的国内段费用。</p>
   <div class="batch-toolbar">
     <label>跨境尾程承担<select id="batchPayer" data-transient><option value="buyer_platform">买家/平台承担（卖家仅付国内送仓）</option><option value="seller_cainiao">卖家另承担平台尾程费用</option></select></label>
     <label>测算站点<select id="batchSite" data-transient><option value="MX">墨西哥 (MX)</option><option value="BR">巴西 (BR)</option><option value="CL">智利 (CL)</option><option value="CO">哥伦比亚 (CO)</option><option value="AR">阿根廷 (AR)</option></select></label>
@@ -3752,7 +3752,8 @@ function runBatchSkuPricing() {
   const fx=number('fx')??fxData?.rates?.CNY??fallbackFxData.rates.CNY;
   const localRate=fxData?.rates?.[rule.currency]??fallbackFxData.rates[rule.currency];
   const fullManaged=mode==='full';
-  const batchBuyerPays=fullManaged||$('batchPayer')?.value==='buyer_platform';
+  const netPricing=fullManaged||$('pricingBasis')?.value==='net';
+  const batchBuyerPays=fullManaged||mode==='semi'||$('batchPayer')?.value==='buyer_platform';
   const plan=$('batchPlan')?.value||'Classic';
   const rootCat=$('catRootFilter')?.value||'';
   const catId=$('catPick')?.value||'';
@@ -3781,9 +3782,10 @@ function runBatchSkuPricing() {
   const inboundCny=optNumber('inbound',0)??0;
   const rateCard=weightRateCards['dongguan-official-dropoff'];
   const autoRate=!!rateCard&&$('weightRateUse').value!=='manual';
-  const manualShipRaw=number('shipping');
-  const manualShipUsd=batchBuyerPays?0:amountToUsd(manualShipRaw,$('currency').value,$('site').value);
+  const globalPlatformShipping=number('bridgeShip');
+  const manualTailUsd=amountToUsd(number('shipping'),$('currency').value,$('site').value);
   const otherFixed=optNumber('other',0)??0;
+  const miscUsd=number('bridgeMisc')??0;
   const returnRatePct=optNumber('returnRatePct',0)??0;
   const returnLossOverride=$('returnLossPerReturn')?.value?.trim()?number('returnLossPerReturn'):null;
   const lines=raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
@@ -3797,7 +3799,8 @@ function runBatchSkuPricing() {
     const dimsRaw=[3,4,5].map(i=>parts[i]===''||parts[i]===undefined?null:Number(parts[i]));
     const commPct=fullManaged?0:(parts[6]!==undefined&&parts[6]!==''?Number(parts[6]):defaultComm);
     const goalVal=parts[7]!==undefined&&parts[7]!==''?Number(parts[7]):defaultGoal;
-    const netProceeds=fullManaged&&parts[8]!==undefined&&parts[8]!==''?Number(parts[8]):null;
+    const netProceeds=netPricing&&parts[8]!==undefined&&parts[8]!==''?Number(parts[8]):null;
+    const rowPlatformShipping=netPricing&&!fullManaged&&parts[9]!==undefined&&parts[9]!==''?Number(parts[9]):null;
     if(!Number.isFinite(costCny)||costCny<0){out.push({sku,error:'采购成本无效'});continue;}
     if(!Number.isFinite(grams)||grams<50){out.push({sku,error:'实重须 ≥ 50g'});continue;}
     if(dimsRaw.some(v=>v!=null&&(!Number.isFinite(v)||v<=0))){out.push({sku,error:'长宽高必须是正数'});continue;}
@@ -3805,9 +3808,9 @@ function runBatchSkuPricing() {
     const hasAllDims=dimsRaw.every(v=>v!=null);
     if(hasAnyDim&&!hasAllDims){out.push({sku,error:'长、宽、高必须全部填写，或全部留空'});continue;}
     if(!fullManaged&&(!Number.isFinite(commPct)||commPct<0||commPct>=100)){out.push({sku,error:'佣金须在 0% 到 99.99% 之间'});continue;}
-    if(!Number.isFinite(goalVal)||goalVal<0){out.push({sku,error:'目标值无效'});continue;}
-    if(fullManaged&&!(Number.isFinite(netProceeds)&&netProceeds>0)){out.push({sku,error:'全托管第 9 列必须填写 global_net_proceeds（USD）'});continue;}
-    if(!batchBuyerPays&&manualShipUsd==null){out.push({sku,error:'卖家承担尾程时，请填写有效的平台尾程运费'});continue;}
+    if(!netPricing&&(!Number.isFinite(goalVal)||goalVal<0)){out.push({sku,error:'目标值无效'});continue;}
+    if(netPricing&&!(Number.isFinite(netProceeds)&&netProceeds>0)){out.push({sku,error:'净结算/全托管模式第 9 列必须填写平台净结算额或 global_net_proceeds（USD）'});continue;}
+    if(rowPlatformShipping!=null&&(!Number.isFinite(rowPlatformShipping)||rowPlatformShipping<0)){out.push({sku,error:'平台 shipping_cost 必须为非负金额'});continue;}
     let handoff=null;
     if(autoRate){
       handoff=freightMatch(rateCard,{actualGrams:grams,dimensionsCm:dimsRaw.map(v=>v??null),platformBillableGrams:null});
@@ -3824,16 +3827,45 @@ function runBatchSkuPricing() {
         sku,billWeight,firstLegCny,shippingUsd:0,commPct:0,
         listingPrice:netProceeds,localPrice:null,currency:rule.currency,
         profitUsd,profitCny:profitUsd*fx,marginPct:profitUsd/netProceeds*100,beRoas:null,
-        statusNote:'全托管 global_net_proceeds · 不使用卖家刊登价/Classic/Premium 佣金',
+        statusNote:'全托管 global_net_proceeds · 平台管理买家售价、佣金和跨境配送',
         error:null
       });
       continue;
     }
     const useOfficialFee=mode==='standard'&&$('fixedMode').value==='official'&&rule.fee!=null&&localRate>0;
     const fixedUsd=useOfficialFee?rule.fee/localRate:(number('fixed')??0);
+    if(netPricing){
+      const platformShippingUsd=rowPlatformShipping??globalPlatformShipping??(batchBuyerPays?null:manualTailUsd);
+      if(platformShippingUsd==null){out.push({sku,billWeight,firstLegCny,commPct,error:'净结算倒推必须提供平台实际 shipping_cost（第 10 列或主页面费用明细；未知时不要假设为 0）'});continue;}
+      if(!Number.isFinite(platformShippingUsd)||platformShippingUsd<0){out.push({sku,billWeight,firstLegCny,commPct,error:'平台 shipping_cost 必须为非负金额'});continue;}
+      const rev=MeliCalcEngine.reverseNetToListingPrice({
+        netProceeds,commissionPct:commPct,discountPct,localRate,
+        minUsd:rule.directMin??0,useOfficialFee,
+        feeThresholdLocal:rule.threshold,feeAmountLocal:rule.fee,
+        manualFixedUsd:number('fixed')??0,usePairedFreight:false,
+        flatFreightUsd:platformShippingUsd,miscUsd
+      });
+      if(!rev){out.push({sku,billWeight,firstLegCny,shippingUsd:platformShippingUsd,commPct,error:'无法根据净结算额、佣金、活动折扣和平台运费倒推售价'});continue;}
+      const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+platformShippingUsd))*returnRatePct/100):0;
+      const unit=MeliCalcEngine.computeUnitEconomics({
+        salePrice:rev.salePrice,costUsd,commissionPct:commPct,fixedFeeUsd:rev.fixedFeeUsd,
+        shippingUsd:platformShippingUsd,storageUsd:0,taxRatePct:0,withholdingUsd:0,
+        otherFixedUsd:otherFixed+miscUsd,returnLossUsd:returnLoss,nonAdVarPct:0
+      });
+      out.push({
+        sku,billWeight,firstLegCny,shippingUsd:platformShippingUsd,commPct,
+        listingPrice:rev.listingPrice,localPrice:rev.localListingPrice,currency:rule.currency,
+        profitUsd:unit.preAdProfit,profitCny:unit.preAdProfit*fx,
+        marginPct:unit.preAdMargin*100,beRoas:unit.breakEvenRoas,
+        statusNote:'净结算倒推 · 卖家活动折扣 '+discountPct+'% · '+(handoff?.note||'国内段费用采用手填值')+' · 送东莞 ¥'+firstLegCny.toFixed(2),
+        error:null
+      });
+      continue;
+    }
+    if(!batchBuyerPays&&manualTailUsd==null){out.push({sku,billWeight,firstLegCny,commPct,error:'卖家承担尾程时，请填写有效的平台尾程运费'});continue;}
+    const shippingUsd=batchBuyerPays?0:manualTailUsd;
     const lowCeil=useOfficialFee&&rule.threshold!=null?Math.floor(rule.threshold/localRate*100+1e-9)/100:null;
     const feeStart=fixedFeeChangeCent(lowCeil,factor,'sale');
-    const shippingUsd=batchBuyerPays?0:manualShipUsd;
     const returnLossEstimate=returnRatePct>0?((returnLossOverride??(costUsd+shippingUsd))*returnRatePct/100):0;
     const solved=solveFreightBands({
       required:costUsd+otherFixed+returnLossEstimate+(goalMode==='margin'?0:goalVal),
