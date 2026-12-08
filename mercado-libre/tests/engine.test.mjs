@@ -1247,3 +1247,9 @@ test('weightRule and divisor stay fixed across site switches and do not auto-cha
   assert.ok(siteChangeBlock);
   assert.doesNotMatch(siteChangeBlock[0], /syncDefaultWeightRuleForRoute|weightRule/);
 });
+
+test('switching Classic <-> Premium and selecting root category immediately updates commission even after reload', () => {
+  assert.match(html, /'12\.5', '16\.5', '16', '20\.5'/);
+  assert.match(html, /function onPlanOrSiteCommissionChange\(\) \{[\s\S]*?syncDefaultCommissionForPlan\(true\)/);
+  assert.match(html, /\$\('catRootFilter'\)\.addEventListener\('change',[\s\S]*?syncDefaultCommissionForPlan\(true\)/);
+});

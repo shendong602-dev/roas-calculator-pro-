@@ -1837,13 +1837,19 @@ function syncDefaultCommissionForPlan(force = false) {
   const autoCandidates = new Set([
     '', lastAutoCommission,
     String(globalPreferences.defaultCommission),
+    String(Number((globalPreferences.defaultCommission + 4.5).toFixed(2))),
     String(globalPreferences.ftiCommission),
+    String(Number((globalPreferences.ftiCommission + 4.5).toFixed(2))),
     String(globalPreferences.semiCommission),
+    String(Number((globalPreferences.semiCommission + 4.5).toFixed(2))),
     String(globalPreferences.localCommission),
-    '12.5', '16.5'
+    String(Number((globalPreferences.localCommission + 4.5).toFixed(2))),
+    '12.5', '16.5', '16', '20.5'
   ]);
   if (force || autoCandidates.has(cur)) {
-    const next = String(defaultCommissionForMode(mode));
+    const catInfo = typeof categoryInfo === 'function' ? categoryInfo() : null;
+    const rate = catInfo && Number.isFinite(catInfo.rate) ? catInfo.rate : defaultCommissionForMode(mode);
+    const next = String(rate);
     el.value = next;
     lastAutoCommission = next;
   }
@@ -2569,7 +2575,7 @@ function onPlanOrSiteCommissionChange() {
   syncPlanAvailabilityForSite($('site').value);
   $('catOverride').value = '';
   fetchedFor = '';
-  syncDefaultCommissionForPlan(false);
+  syncDefaultCommissionForPlan(true);
   requestCategory();
   update();
   remember();
@@ -4378,7 +4384,7 @@ $('demo').addEventListener('click',()=>{
   $('form').reset();
   chooseMode('standard');
   activeRoute = route();
-  const sample = {fx:6.6735,local:19.6817,pricingBasis:'net',netTargetMode:'auto',cost:45,inbound:5,grams:280,length:18,width:12,height:8,cnMode:'official',price:'',goal:4,quickNetUsd:'',bridgeNet:'',bridgeSource:'manual',bridgeMethod:'model',bridgeFreight:'cainiao',bridgePercent:16,bridgeFlat:0,commission:16,fixed:0,discount:5,taxRate:0,adInputMode:'budget',adSpend:300,adRoasInput:6,adSharePct:50,adTargetProfit:1200,adCpc:0.22,adCvr:7.5};
+  const sample = {fx:6.6735,local:19.6817,pricingBasis:'net',netTargetMode:'auto',cost:45,inbound:5,grams:280,length:18,width:12,height:8,cnMode:'official',price:'',goal:4,quickNetUsd:'',bridgeNet:'',bridgeSource:'manual',bridgeMethod:'model',bridgeFreight:'cainiao',bridgePercent:16,bridgeFlat:0,commission:16,fixed:0,discount:5,taxRate:0,adInputMode:'budget',adSpend:'',adRoasInput:6,adSharePct:50,adTargetProfit:1200,adCpc:0.22,adCvr:7.5};
   Object.entries(sample).forEach(([id,value])=>{ $(id).value=value; });
   update();
   text('modeNote','附件演示数据。实单请换成平台报价和店铺实际扣点。');
@@ -5142,6 +5148,7 @@ function updateOzonStyleChrome(rule, selectedCategory, commission, profit, targe
 
 $('catRootFilter').addEventListener('change', () => { $('catPick').value = '';
   fillCategoryChoices('');
+  syncDefaultCommissionForPlan(true);
   update();
   remember();
 });
