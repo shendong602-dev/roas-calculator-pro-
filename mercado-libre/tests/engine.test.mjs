@@ -405,5 +405,5 @@ test('buyer shipping saved cards are validated and malformed browser storage can
 });
 
 test('empty buyer shipping rate tables return a clear validation error', () => {
-  assert.match(html, /if\(!source\)throw new Error\('请至少填写一档重量和对应运费。'\)/);
+  assert.match(html, /if\s*\(!source\)\s*throw new Error\('请至少填写一档重量和对应运费。'\)/);
 });
