@@ -3665,7 +3665,6 @@ function computeMultiSiteComparison() {
   const fx = number('fx') ?? fxData?.rates?.CNY ?? fallbackFxData.rates.CNY;
   const buy = number('cost');
   const inbound = optNumber('inbound',0) ?? 0;
-  const manualFirstLeg = optNumber('firstLegCny',0) ?? 0;
   const discountPct = fullManaged ? 0 : (optNumber('discount',0) ?? 0);
   const factor = 1 - discountPct / 100;
   const goalType = $('goalType')?.value || 'amount';
@@ -3691,11 +3690,6 @@ function computeMultiSiteComparison() {
   const manualShippingUsd = isNet && !fullManaged
     ? (number('bridgeShip') ?? number('bridgeShipFlat') ?? (buyerPays ? null : amountToUsd(shipInput,shipCurrency,currentSite)))
     : (buyerPays ? 0 : amountToUsd(shipInput,shipCurrency,currentSite));
-  const weightInput = {
-    actualGrams:number('grams'),
-    dimensionsCm:['length','width','height'].map(number),
-    platformBillableGrams:number('bill')
-  };
   const results = [];
 
   for (const site of sites) {
@@ -3713,13 +3707,8 @@ function computeMultiSiteComparison() {
       liveRate,ftiDiscountPct:ftiDisc
     });
     const commPct = fullManaged ? 0 : (commInfo?.rate ?? (site===currentSite && manualComm!=null ? manualComm : defaultCommissionForMode(mode)));
-    const firstLegError = card && $('weightRateUse').value !== 'manual' && handoff && !handoff.row ? handoff.note : null;
-    if (firstLegError) {
-      results.push({site,rule,localRate,commPct,firstLegCny,error:firstLegError});
-      continue;
-    }
     if(manualShippingUsd==null){
-      results.push({site,rule,localRate,commPct,firstLegCny,error:isNet?'净结算倒推需要平台实际 shipping_cost；请填入费用明细或明确填 0。':'卖家承担尾程时，请填写平台实际尾程运费。'});
+      results.push({site,rule,localRate,commPct,error:isNet?'净结算倒推需要平台实际 shipping_cost；请填入费用明细或明确填 0。':'卖家承担尾程时，请填写平台实际尾程运费。'});
       continue;
     }
     const shippingUsd = manualShippingUsd ?? 0;
@@ -3921,7 +3910,7 @@ function runBatchSkuPricing() {
     const billWeight=grams;
     const firstLegCny=0;
     const costUsd=fx>0?(costCny+inboundCny)/fx:null;
-    if(costUsd==null){out.push({sku,billWeight,firstLegCny,error:'人民币汇率无效'});continue;}
+    if(costUsd==null){out.push({sku,billWeight,error:'人民币汇率无效'});continue;}
     if(fullManaged){
       const returnLoss=returnRatePct>0?((returnLossOverride??costUsd)*returnRatePct/100):0;
       const unit=MeliCalcEngine.computeUnitEconomics({
@@ -3952,7 +3941,7 @@ function runBatchSkuPricing() {
         manualFixedUsd:number('fixed')??0,usePairedFreight:false,
         flatFreightUsd:platformShippingUsd,miscUsd
       });
-      if(!rev){out.push({sku,billWeight,firstLegCny,shippingUsd:platformShippingUsd,commPct,error:'无法根据净结算额、佣金、活动折扣和平台运费倒推售价'});continue;}
+      if(!rev){out.push({sku,billWeight,shippingUsd:platformShippingUsd,commPct,error:'无法根据净结算额、佣金、活动折扣和平台运费倒推售价'});continue;}
       const returnLoss=returnRatePct>0?((returnLossOverride??(costUsd+platformShippingUsd))*returnRatePct/100):0;
       const unit=MeliCalcEngine.computeUnitEconomics({
         salePrice:rev.salePrice,costUsd,commissionPct:commPct,fixedFeeUsd:rev.fixedFeeUsd,
@@ -3960,7 +3949,7 @@ function runBatchSkuPricing() {
         otherFixedUsd:otherFixed+miscUsd,returnLossUsd:returnLoss,nonAdVarPct
       });
       out.push({
-        sku,billWeight,firstLegCny,shippingUsd:platformShippingUsd,commPct,
+        sku,billWeight,shippingUsd:platformShippingUsd,commPct,
         listingPrice:rev.listingPrice,localPrice:rev.localListingPrice,currency:rule.currency,
         profitUsd:unit.preAdProfit,profitCny:unit.preAdProfit*fx,
         marginPct:unit.preAdMargin*100,beRoas:unit.breakEvenRoas,
@@ -3969,7 +3958,7 @@ function runBatchSkuPricing() {
       });
       continue;
     }
-    if(!batchBuyerPays&&manualTailUsd==null){out.push({sku,billWeight,firstLegCny,commPct,error:'卖家承担尾程时，请填写有效的平台尾程运费'});continue;}
+    if(!batchBuyerPays&&manualTailUsd==null){out.push({sku,billWeight,commPct,error:'卖家承担尾程时，请填写有效的平台尾程运费'});continue;}
     const shippingUsd=batchBuyerPays?0:manualTailUsd;
     const lowCeil=useOfficialFee&&rule.threshold!=null?Math.floor(rule.threshold/localRate*100+1e-9)/100:null;
     const feeStart=fixedFeeChangeCent(lowCeil,factor,'sale');
@@ -3980,7 +3969,7 @@ function runBatchSkuPricing() {
       factor,minimum:rule.directMin??0,feeStart,shipStart:null,fee:fixedUsd,
       freightAt:()=>shippingUsd
     });
-    if(solved==null){out.push({sku,billWeight,firstLegCny,commPct,error:'目标利润率过高或费率超限'});continue;}
+    if(solved==null){out.push({sku,billWeight,commPct,error:'目标利润率过高或费率超限'});continue;}
     const salePrice=cents(solved*factor);
     const listingCent=Math.round(solved*100);
     const fixedFeeUsd=feeStart!=null&&listingCent<feeStart?fixedUsd:0;
@@ -4001,8 +3990,8 @@ function runBatchSkuPricing() {
   tbody.replaceChildren(...out.map(r=>{
     const tr=document.createElement('tr');if(r.error)tr.className='is-err';
     const cells=r.error
-      ? [r.sku,r.billWeight?Math.round(r.billWeight):'—',r.firstLegCny!=null?'¥'+Number(r.firstLegCny).toFixed(2):'—','—',r.commPct!=null?r.commPct+'%':'—','—','—','—','—','—',r.error]
-      : [r.sku,Number(r.billWeight.toFixed(1)),'¥'+r.firstLegCny.toFixed(2),fullManaged?'平台管理':usd(r.shippingUsd),fullManaged?'已包含在净收益':r.commPct.toFixed(1)+'%',fullManaged?'净收益 '+usd(r.listingPrice):usd(r.listingPrice),fullManaged?'—':asLocal(r.localPrice,r.currency),usd(r.profitUsd)+' / ¥'+r.profitCny.toFixed(1),r.marginPct.toFixed(1)+'%',r.beRoas!=null?r.beRoas.toFixed(2)+'×':'—',r.statusNote];
+      ? [r.sku,r.billWeight?Math.round(r.billWeight):'—','—','—',r.commPct!=null?r.commPct+'%':'—','—','—','—','—','—',r.error]
+      : [r.sku,Number(r.billWeight.toFixed(1)),fullManaged?'平台管理':usd(r.shippingUsd),fullManaged?'已包含在净收益':r.commPct.toFixed(1)+'%',fullManaged?'净收益 '+usd(r.listingPrice):usd(r.listingPrice),fullManaged?'—':asLocal(r.localPrice,r.currency),usd(r.profitUsd)+' / ¥'+r.profitCny.toFixed(1),r.marginPct.toFixed(1)+'%',r.beRoas!=null?r.beRoas.toFixed(2)+'×':'—',r.statusNote];
     cells.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(!r.error&&index===7)td.className=r.profitUsd>=0?'batch-pos':'batch-neg';tr.append(td);});
     return tr;
   }));
