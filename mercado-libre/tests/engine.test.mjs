@@ -189,6 +189,36 @@ test('multi-site and batch tools no longer use consumer Cainiao last-mile rate t
   assert.match(batch[1], /global_net_proceeds/);
 });
 
+test('net-proceeds result displays the seller discount amount and actual platform fee components', () => {
+  assert.match(html, /text\('discountAmount',usd\(revDiscUsd\)\)/);
+  assert.match(html, /text\('commissionOut',usd\(netReverse\.commissionUsd\)\)/);
+  assert.match(html, /text\('fixedOut',usd\(netReverse\.fixedFeeUsd\)\)/);
+  assert.match(html, /平台费用明细 shipping_cost/);
+  assert.match(html, /卖家承担活动折扣\(/);
+});
+
+test('Dongguan domestic handoff rate card is shared by all four models and five sites', () => {
+  assert.match(html, /key:'dongguan-official-dropoff'/);
+  assert.match(html, /weightRateCards\['dongguan-official-dropoff'\]/);
+  assert.match(html, /这张运价表由四种经营模式和五个站点共用/);
+  assert.match(html, /const firstLegCny = optNumber\('firstLegCny', 0\)/);
+});
+
+test('official public category lookup covers standard, FTI and semi-managed models', () => {
+  assert.match(html, /const lookupEligible = \['standard','fti','semi'\]\.includes\(mode\)/);
+  assert.match(html, /hasExactRate=existing && \(existing\.source==='custom'\|\|existing\.source==='live'\)/);
+  assert.match(html, /FTI 合同\/半托管实际扣点以店铺后台为准/);
+});
+
+test('batch net pricing requires per-SKU net proceeds and platform shipping cost', () => {
+  const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
+  assert.ok(batch);
+  assert.match(batch[1], /const netPricing=fullManaged\|\|\$\('pricingBasis'\)\?\.value==='net'/);
+  assert.match(batch[1], /parts\[8\]/);
+  assert.match(batch[1], /parts\[9\]/);
+  assert.match(batch[1], /platform shipping_cost/);
+});
+
 test('batch calculator accepts a real 0% commission and validates partial dimensions', () => {
   assert.match(html, /commissionRaw===''\?\(commInfo\?\.rate\?\?defaultCommissionForMode\(mode\)\):Number\(commissionRaw\)/);
   assert.match(html, /parts\[6\]!==undefined&&parts\[6\]!==''\?Number\(parts\[6\]\):defaultComm/);
