@@ -3851,6 +3851,12 @@ async function syncMeliAds(){
         return;
       }
     }
+    if(result.exact_item_metrics===false){
+      text('meliAdsApiStatus','没有可按单品核算的广告组');
+      const related=(result.related_ad_groups||[]).map(g=>(g.ad_group_type||'GROUP')+': '+(g.title||g.ad_group_external_id||g.id)).join('；');
+      text('meliAdsApiMessage',result.note||'当前商品只关联到 FAMILY/CATALOG 广告组，平台返回的是系列/目录级数据，不能直接摊到单个 SKU。'+(related?' 关联组：'+related:''));
+      return;
+    }
     const metrics=result.metrics||{};
     const site=$('site').value;
     const currency=result.currency_id||rules[site]?.currency;
@@ -3873,7 +3879,7 @@ async function syncMeliAds(){
     $('adSharePct').value=(adSalesUsd+organicSalesUsd)>0?(adSalesUsd/(adSalesUsd+organicSalesUsd)*100).toFixed(2):'100';
     meliAdsSnapshot=result;
     text('meliAdsApiStatus','同步成功 · '+result.ad_group_count+' 个广告组');
-    text('meliAdsApiMessage','官方 Product Ads：花费 '+meliApiMoney(metrics.cost,currency)+'，广告归因销售额 '+meliApiMoney(metrics.total_amount,currency)+'，自然销售额 '+meliApiMoney(metrics.organic_units_amount||0,currency)+'，点击 '+(metrics.clicks??0)+'。已按当前汇率折 USD 并填入实际广告复盘。');
+    text('meliAdsApiMessage','官方 Product Ads：花费 '+meliApiMoney(metrics.cost,currency)+'，广告归因销售额 '+meliApiMoney(metrics.total_amount,currency)+'，自然销售额 '+meliApiMoney(metrics.organic_units_amount||0,currency)+'，点击 '+(metrics.clicks??0)+'。已按当前汇率折 USD 并填入实际广告复盘。'+(result.metrics_updated_note?' '+result.metrics_updated_note:''));
     update();
   }catch(error){
     text('meliAdsApiStatus','广告 API 同步失败');
