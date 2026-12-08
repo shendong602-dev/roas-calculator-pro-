@@ -1140,7 +1140,10 @@ const MeliCalcEngine = (function () {
   }
 
   function resolveWeightTier(rows, actualGrams, dimsCm, billableGrams) {
+    const hasAnyDims = Array.isArray(dimsCm) && dimsCm.some(n => Number.isFinite(n) && n > 0);
     const hasDims = Array.isArray(dimsCm) && dimsCm.length === 3 && dimsCm.every(n => Number.isFinite(n) && n >= 3);
+    if (hasAnyDims && !hasDims) return null;
+    if (Number.isFinite(actualGrams) && actualGrams > 0 && actualGrams < 50) return null;
     const actualValid = Number.isFinite(actualGrams) && actualGrams >= 50;
     const volumeKg = hasDims ? (dimsCm[0] * dimsCm[1] * dimsCm[2]) / 5000 : null;
     if (hasDims && !(volumeKg > 0.02)) return null;
