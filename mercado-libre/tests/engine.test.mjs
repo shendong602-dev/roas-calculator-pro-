@@ -407,3 +407,19 @@ test('buyer shipping saved cards are validated and malformed browser storage can
 test('empty buyer shipping rate tables return a clear validation error', () => {
   assert.match(html, /if\s*\(!source\)\s*throw new Error\('请至少填写一档重量和对应运费。'\)/);
 });
+
+
+test('malformed saved buyer shipping cards are discarded before runtime lookup', () => {
+  assert.match(html, /const buyerShippingCardsRaw=readSaved\(buyerShippingRateKey,\{\}\)/);
+  assert.match(html, /const buyerShippingCards=normalizeBuyerShippingCards\(buyerShippingCardsRaw\)/);
+  assert.doesNotMatch(html, /Object\.assign\(buyerShippingCards,normalizeBuyerShippingCards/);
+  const rules = Object.fromEntries(['MX','BR','CL','CO','AR'].map(site => [site,{name:site,currency:'USD'}]));
+  const block = html.match(/function normalizeBuyerShippingCards\(saved\) \{([\s\S]*?)\n\}/);
+  const sandbox = {rules,Object};
+  vm.runInNewContext('this.normalize = function(saved) {' + block[1] + String.fromCharCode(10) + '}', sandbox);
+  const valid = {currency:'MXN',rule:'dim',divisor:5000,boundary:'inclusive',rows:[[500,30]]};
+  const normalized = sandbox.normalize({MX:valid,BR:{...valid,rows:'corrupt'},US:valid});
+  assert.deepEqual(Object.keys(normalized),['MX']);
+  assert.equal(normalized.BR,undefined);
+  assert.equal(normalized.US,undefined);
+});
