@@ -467,7 +467,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <label class="quick-est-check"><input type="checkbox" id="quickEstToggle" checked><span>缺项时使用官方公开规则与本店已配置运价档快速估算</span></label>
   <p class="small">佣金优先使用已绑定的官方细类费率或本店保存的实际扣点；国内交运费用不单独计算，统一计入贴标与入仓，不会把拉美末端配送费冒充国内交货费。</p>
 </div>
-<div class="grid" style="margin-top:10px"><label id="catRootFilterField">商品品类（按所选店铺与站点自动带出佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用当前店铺默认佣金）</option></select></label><label id="catPlanField">刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label></div><div class="ref-comm-box" id="refCommBox">
+<div class="grid" style="margin-top:10px"><label id="catRootFilterField">商品大类（选后联动细类并查官网佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用当前店铺默认佣金）</option></select></label><label id="catPlanField">刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label><label id="catQueryField">搜索官方细类（中/英文）<input id="catQuery" type="search" placeholder="如 耳机、手机、手柄、T恤、灯、宠物"></label><label id="catPickField">官方细分类目（中文显示 · 平台API实时佣金）<select id="catPick"><option value="">先选大类或搜关键词（默认按当前店铺佣金）</option></select></label></div><div class="ref-comm-box" id="refCommBox">
   <strong id="refCommTitle">参考佣金 16%</strong>
   <p class="small" id="refCommSub">来源：参数设置默认佣金。选择适用品类或手动覆盖佣金后，将优先使用对应费率。</p>
 </div>
@@ -582,12 +582,9 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 
 </section>
 <section class="card" id="categoryCard"><div class="head"><h2>2. 官网品类佣金与站点税费接入</h2><div class="inline"><button type="button" id="btnFetchOfficialCat" style="padding:5px 10px;font-size:12.5px">拉取官网实时佣金</button><a class="small" id="officialCatLinkDynamic" style="margin:0;align-self:center" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">打开本站官网佣金页</a></div></div>
-<div class="grid">
-  <label>输入商品标题 / 关键词<input id="catQuery" type="search" placeholder="如 耳机、wireless headphones、audifonos、CBT3518"></label>
-  <div class="inline" style="align-self:end">
-    <button type="button" id="btnPredictCat" class="primary">官网智能预测类目</button>
-  </div>
-  <label class="full-width">选择官方品类路径（选完自动显示平台佣金）<select id="catPick"><option value="">输入关键词、点智能预测，或选上方一级大类</option></select></label>
+<div class="inline" style="margin-top:8px">
+  <button type="button" id="btnPredictCat" class="primary">官网智能预测细类</button>
+  <span class="small" style="margin:0;align-self:center">顶部主卡已直连美客多官方细分类目（支持中英文搜索与实时 API 佣金）。</span>
 </div>
 <div class="predict-pills" id="predictResults" hidden></div>
 <div class="fti-bar" id="ftiBar" hidden>
@@ -2547,17 +2544,92 @@ let catalogue=[], catBusy='', fetchedFor='';
 const catLibrary = readSaved('meli-category-rates-v1',{});
 const officialCatCache = new Map();
 function populateRootFilter() { const sel = $('catRootFilter'); if (!sel) return; const cur = sel.value; sel.replaceChildren(new Option('选择商品大类（不选则用本店默认佣金）', '')); const zhMap = {'Cell Phones and Phones':'手机与通讯配件','Electronics, Audio and Video':'消费电子与影音','Computers':'电脑与办公数码','Cameras and Accessories':'相机与摄影配件','Consoles and Video Games':'游戏机与电玩','Appliances':'家用电器','Clothing and Accessories':'服饰鞋包与配饰','Jewels and Watches':'珠宝与腕表','Beauty and Personal Care':'美妆与个护','Health and Health Supplies':'健康与医疗个护','Home, Furniture and Garden':'家居家具与园艺','Sports and Fitness':'运动与户外健身','Games and Toys':'玩具与桌游','Babies':'母婴用品','Animals and Pets':'宠物用品','Vehicle Accessories':'汽摩配件与车载','Tools':'五金工具','Construction':'建材家装','Industries and Offices':'工业与办公耗材','Musical Instruments':'乐器与音频设备','Art, Craft and School Supplies':'文具与手工美术','Souvenirs, Favours and Parties':'派对与节庆礼品','Food and Drinks':'食品饮料','Antiques and Collectibles':'收藏品与摆件','Books, Magazines and Comics':'图书杂志','Music, Movies and Series':'音像制品','Other categories':'其他类目'}; const roots = [...new Set(catalogue.map(r => r[2].split(' › ')[0].trim()))].sort(); for (const root of roots) { const info = MeliCalcEngine.resolveCategoryCommission({ mode, site: $('site').value, fulfillment: $('fulfillment').value, plan: $('catPlan').value, rootCategory: root, catId: '', customRate: null, liveRate: null, ftiDiscountPct: number('ftiDiscountPct') ?? 0 }); const zh = zhMap[root] || root; const pct = info && Number.isFinite(info.rate) ? ` · ${info.rate}%` : ''; sel.add(new Option(`${zh}${pct} (${root})`, root)); } sel.value = cur; }
+const catRootZhMap = {
+  'Cell Phones and Phones':'手机与通讯配件','Electronics, Audio and Video':'消费电子与影音','Computers':'电脑与办公数码',
+  'Cameras and Accessories':'相机与摄影配件','Consoles and Video Games':'游戏机与电玩','Appliances':'家用电器',
+  'Clothing and Accessories':'服饰鞋包与配饰','Jewels and Watches':'珠宝与腕表','Beauty and Personal Care':'美妆与个护',
+  'Health and Health Supplies':'健康与医疗个护','Home, Furniture and Garden':'家居家具与园艺','Sports and Fitness':'运动与户外健身',
+  'Games and Toys':'玩具与桌游','Babies':'母婴用品','Animals and Pets':'宠物用品','Vehicle Accessories':'汽摩配件与车载',
+  'Tools':'五金工具','Construction':'建材家装','Industries and Offices':'工业与办公耗材','Musical Instruments':'乐器与音频设备',
+  'Art, Craft and School Supplies':'文具与手工美术','Souvenirs, Favours and Parties':'派对与节庆礼品','Food and Drinks':'食品饮料',
+  'Antiques and Collectibles':'收藏品与摆件','Books, Magazines and Comics':'图书杂志','Music, Movies and Series':'音像制品','Other categories':'其他类目'
+};
+const catTermZhPairs = [
+  ['Cell Phones & Smartphones','智能手机'],['Cell Phones and Smartphones','智能手机'],['Smartwatches','智能手表'],
+  ['Headphones','耳机'],['Earphones','入耳耳机'],['Bluetooth','蓝牙'],['Chargers','充电器'],['Power Banks','充电宝'],
+  ['Cables','数据线'],['Screen Protectors','钢化膜'],['Cases','保护壳/套'],['Covers','保护套'],['Holders','支架'],
+  ['Consoles','游戏主机'],['Video Games','游戏软件'],['Controllers','游戏手柄'],['Joysticks','摇杆手柄'],
+  ['T-Shirts','T恤'],['Shirts','衬衫'],['Dresses','连衣裙'],['Jackets','夹克外套'],['Coats','大衣'],['Pants','裤装'],
+  ['Jeans','牛仔裤'],['Shorts','短裤'],['Skirts','半身裙'],['Sweaters','毛衣'],['Hoodies','卫衣'],['Underwear','内衣'],
+  ['Lingerie','内衣睡衣'],['Swimwear','泳装'],['Socks','袜子'],['Shoes','鞋类'],['Sneakers','运动鞋'],['Boots','靴子'],
+  ['Sandals','凉鞋'],['Backpacks','双肩背包'],['Handbags','手提包'],['Wallets','钱包'],['Luggage','行李箱'],['Bags','箱包'],
+  ['Sunglasses','太阳镜'],['Eyeglasses','眼镜'],['Watches','腕表'],['Necklaces','项链'],['Bracelets','手链'],['Rings','戒指'],
+  ['Earrings','耳饰'],['Jewelry','珠宝首饰'],['Hats','帽子'],['Belts','腰带'],['Scarves','围巾'],['Gloves','手套'],
+  ['Makeup','彩妆'],['Lipsticks','口红'],['Perfumes','香水'],['Fragrances','香氛'],['Skin Care','面部护肤'],['Hair Care','护发美发'],
+  ['Personal Care','个人护理'],['Oral Care','口腔护理'],['Shavers','剃须刀'],['Hair Dryers','吹风机'],['Massagers','按摩仪'],
+  ['Kitchen','厨房用品'],['Cookware','锅具炊具'],['Tableware','餐具'],['Thermos','保温杯'],['Bottles','水壶水杯'],
+  ['Bedding','床上用品'],['Curtains','窗帘'],['Rugs','地毯'],['Lighting','照明灯具'],['Lamps','台灯灯具'],['LED','LED灯'],
+  ['Furniture','家具'],['Chairs','椅子'],['Tables','桌子'],['Storage','收纳整理'],['Garden','园艺工具'],['Decor','家居装饰'],
+  ['Vacuum Cleaners','吸尘器'],['Coffee Makers','咖啡机'],['Blenders','搅拌机'],['Air Fryers','空气炸锅'],['Fans','风扇'],
+  ['Air Conditioners','空调'],['Humidifiers','加湿器'],['Heaters','取暖器'],['Irons','熨斗'],['Microwaves','微波炉'],
+  ['Laptops','笔记本电脑'],['Tablets','平板电脑'],['Monitors','显示器'],['Keyboards','键盘'],['Mice','鼠标'],
+  ['Printers','打印机'],['Routers','路由器'],['Memory','存储卡/内存'],['Hard Drives','硬盘'],['Webcams','摄像头'],
+  ['Speakers','音箱'],['Microphones','麦克风'],['Projectors','投影仪'],['Televisions','电视机'],['TV','电视'],
+  ['Cameras','相机'],['Drones','无人机'],['Lenses','镜头'],['Tripods','三脚架'],['Security Cameras','安防监控'],
+  ['Action Figures','手办模型'],['Dolls','玩偶娃娃'],['Plush','毛绒玩具'],['Building Blocks','积木'],['Board Games','桌游'],
+  ['Puzzles','拼图'],['Remote Control','遥控玩具'],['Toys','玩具'],['Games','游戏'],
+  ['Strollers','婴儿推车'],['Car Seats','安全座椅'],['Diapers','纸尿裤'],['Feeding','喂养用品'],['Baby','母婴'],
+  ['Dogs','狗狗用品'],['Cats','猫咪用品'],['Aquariums','水族用品'],['Pets','宠物用品'],
+  ['Car','汽车'],['Auto','汽车'],['Motorcycle','摩托车'],['Tires','轮胎'],['Helmets','头盔'],['GPS','导航仪'],
+  ['Power Tools','电动工具'],['Hand Tools','手动工具'],['Drills','电钻'],['Measuring','测量工具'],['Hardware','五金件'],
+  ['Fitness','健身器材'],['Yoga','瑜伽用品'],['Cycling','骑行装备'],['Bicycles','自行车'],['Camping','露营户外'],
+  ['Fishing','垂钓装备'],['Swimming','游泳装备'],['Soccer','足球'],['Basketball','篮球'],['Sports','运动用品'],
+  ['Guitars','吉他'],['Keyboards & Pianos','键盘钢琴'],['Drums','打击乐器'],['Audio','音频设备'],
+  ['Stationery','办公文具'],['Notebooks','笔记本'],['Pens','书写笔'],['Art','美术画材'],['Craft','手工DIY'],
+  ['Party','派对用品'],['Balloons','气球'],['Costumes','节庆服饰'],['Gifts','礼品'],
+  ['Parts','零配件'],['Accessories','配件'],['Supplies','耗材用品'],['Equipment','设备'],['Other','其他']
+];
+function translateSegmentZh(seg) {
+  const trimmed = seg.trim();
+  if (catRootZhMap[trimmed]) return catRootZhMap[trimmed];
+  let zh = '';
+  const low = trimmed.toLowerCase();
+  for (const [en, cn] of catTermZhPairs) {
+    if (low === en.toLowerCase()) return cn;
+  }
+  const hits = [];
+  for (const [en, cn] of catTermZhPairs) {
+    if (low.includes(en.toLowerCase()) && !hits.includes(cn)) {
+      hits.push(cn);
+      if (hits.length >= 2) break;
+    }
+  }
+  zh = hits.join('·');
+  return zh ? (zh + ' (' + trimmed + ')') : trimmed;
+}
+function translateCategoryPathZh(path) {
+  if (!path) return '';
+  const segs = path.split(' › ');
+  const rootZh = catRootZhMap[segs[0].trim()] || segs[0].trim();
+  if (segs.length === 1) return rootZh;
+  const leafZh = translateSegmentZh(segs[segs.length - 1]);
+  return rootZh + ' › ' + leafZh;
+}
 function fillCategoryChoices(selected) {
   populateRootFilter();
-  const input=$('catQuery').value.trim(), q=(catAlias[input]??input).toLowerCase();
+  const input=$('catQuery').value.trim(), q=(catAlias[input]??input).toLowerCase(), rawQ=input.toLowerCase();
   const rootFilter = $('catRootFilter')?.value || '';
   const pick=$('catPick'), value=selected??pick.value;
   let pool = rootFilter ? catalogue.filter(r => r[2].startsWith(rootFilter + ' › ') || r[2] === rootFilter) : catalogue;
-  const rows=(q || rootFilter)?pool.filter(r=>!q || r[0].toLowerCase()===q||r[2].toLowerCase().includes(q)).sort((a,b)=>Number(b[2].toLowerCase().endsWith(' › '+q))-Number(a[2].toLowerCase().endsWith(' › '+q))).slice(0,80):[];
+  const rows=(q || rootFilter)?pool.filter(r => {
+    if (!q) return true;
+    const zhLabel = translateCategoryPathZh(r[2]).toLowerCase();
+    return r[0].toLowerCase()===q || r[2].toLowerCase().includes(q) || zhLabel.includes(rawQ);
+  }).sort((a,b)=>Number(b[2].toLowerCase().endsWith(' › '+q))-Number(a[2].toLowerCase().endsWith(' › '+q))).slice(0,80):[];
   const remembered=catalogue.find(row=>row[0]===value);
   if(remembered && !rows.includes(remembered))rows.unshift(remembered);
-  pick.replaceChildren(new Option(q?(rows.length?'选择对应细类':'未找到，请换英文或 CBT 编号'):'输入中英文关键词或 CBT 编号',''));
-  for(const item of rows)pick.add(new Option(item[2]+' · '+item[0],item[0]));
+  pick.replaceChildren(new Option(q?(rows.length?'选择对应官方细类（中文/英文）':'未找到，请换关键词或 CBT 编号'):'先选大类或搜关键词（默认按当前店铺佣金）',''));
+  for(const item of rows) pick.add(new Option(translateCategoryPathZh(item[2])+' · '+item[0],item[0]));
   if(remembered)pick.value=value;
 }
 async function loadCatalogue(){
@@ -2566,7 +2638,8 @@ async function loadCatalogue(){
     const bytes=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
     catalogue=JSON.parse(await new Response(bytes).text());
   } catch {catalogue=[['CBT3518','CBT-HEADPHONES','Electronics › Headphones'],['CBT352679','CBT-SMARTWATCHES','Electronics › Smartwatches'],['CBT4979','CBT-T_SHIRTS','Clothing › T-Shirts']];}
-  fillCategoryChoices(drafts.current?.values?.catPick||$('catPick').value);requestCategory();
+  fillCategoryChoices($('catPick').value);
+  if ($('catPick').value) requestCategory();
   update();
 }
 function catKey(){return [mode,$('site').value,$('fulfillment').value,$('catPick').value,$('catPlan').value].join('|');}
@@ -3396,7 +3469,7 @@ function update() {
   const netAvailable = (crossBorder && logistics === 'direct') || mode === 'semi';
   const full = fullyManaged || (netAvailable && $('pricingBasis').value === 'net');
   hide('pricingBasisField',!netAvailable);
-  hide('publishedField',!fullyManaged); hide('catRootFilterField',fullyManaged); hide('catPlanField',fullyManaged); hide('refCommBox',fullyManaged); if($('cardAdvanced') && fullyManaged) $('cardAdvanced').open = true;
+  hide('publishedField',!fullyManaged); hide('catRootFilterField',fullyManaged); hide('catPlanField',fullyManaged); hide('catQueryField',fullyManaged); hide('catPickField',fullyManaged); hide('refCommBox',fullyManaged); if($('cardAdvanced') && fullyManaged) $('cardAdvanced').open = true;
   hide('catRootFilterField',fullyManaged);
   hide('catPlanField',fullyManaged);
   hide('batchPayerField',fullyManaged);

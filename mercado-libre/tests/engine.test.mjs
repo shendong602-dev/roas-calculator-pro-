@@ -1537,3 +1537,11 @@ test('selecting a product category auto-selects official subcategory, fetches li
   assert.ok(tshirts.listingPrice > cellphones.listingPrice + 0.5,
     `Higher official category commission (15.5% vs 10.5%) must yield higher selling price (${tshirts.listingPrice} vs ${cellphones.listingPrice})`);
 });
+
+test('official subcategory picker renders Chinese translations and supports Chinese search', () => {
+  assert.match(html, /function translateCategoryPathZh\(path\)/);
+  assert.match(html, /'Consoles','游戏主机'/);
+  assert.match(html, /'Headphones','耳机'/);
+  assert.match(html, /id="catPickField"/);
+  assert.match(html, /fillCategoryChoices\(\$\('catPick'\)\.value\)/);
+});
