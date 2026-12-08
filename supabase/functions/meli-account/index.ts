@@ -44,7 +44,7 @@ async function db(path: string, init: RequestInit = {}): Promise<any> {
   const headers = new Headers(init.headers || {});
   const key = serviceKey();
   headers.set("apikey", key);
-  headers.set("Authorization", "Bearer " + key);
+  if (!key.startsWith("sb_secret_")) headers.set("Authorization", "Bearer " + key);
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const response = await fetch(supabaseUrl + "/rest/v1/" + path, { ...init, headers });
   const raw = await response.text();
