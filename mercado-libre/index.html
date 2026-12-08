@@ -394,6 +394,99 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 .batch-table tr.is-err td{background:#fff5f5;color:#a12323}
 .batch-pos{color:#157347;font-weight:700}
 .batch-neg{color:#b42318;font-weight:700}
+
+/* === Plan A: Mercado Libre Official Business Theme (High-Contrast Light) === */
+:root{
+  --paper:#f4f6f9;--ink:#111827;--navy:#ffffff;--panel:#f8fafc;--muted:#4b5563;
+  --line:#e2e8f0;--gold:#ffe600;--white:#ffffff;--surface:#eff6ff;--accent:#1d4ed8;
+  --meli-yellow:#ffe600;--meli-blue:#1d4ed8;--meli-navy:#2d3277;
+}
+body{background:var(--paper);color:var(--ink)}
+a{color:var(--meli-blue)}
+.topbar{background:#ffffff;border-bottom:1px solid #e2e8f0;color:#374151}
+.topbar-links a{color:#1d4ed8}
+.rail{background:#ffffff!important;color:#111827!important;border-right:1px solid #e2e8f0;box-shadow:2px 0 12px rgba(15,23,42,.03)}
+.brand{color:#111827!important}
+.brand-icon{background:#ffe600!important;color:#2d3277!important;box-shadow:0 2px 6px rgba(45,50,119,.15)}
+.rail nav a{color:#374151!important;font-weight:600}
+.rail nav a:hover{background:#f1f5f9!important;color:#111827!important}
+.rail nav a[aria-current="location"]{background:#eff6ff!important;color:#1d4ed8!important;box-shadow:inset 3px 0 #1d4ed8!important;font-weight:700}
+.rail-foot{border-top:1px solid #e2e8f0!important;color:#4b5563!important}
+.rail-foot a{color:#1d4ed8!important}
+.card{background:#ffffff;border:1px solid #e2e8f0;box-shadow:0 2px 10px rgba(15,23,42,.03)}
+input,select,textarea{background:#f8fafc!important;border:1px solid #cbd5e1!important;color:#111827!important}
+input:focus,select:focus,textarea:focus{background:#ffffff!important;border-color:#1d4ed8!important;box-shadow:0 0 0 3px rgba(29,78,216,.12)!important;outline:none}
+button{background:#ffffff;border-color:#cbd5e1;color:#111827}
+button:hover{background:#f1f5f9}
+.primary{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#ffffff!important}
+.primary:hover{background:#1e40af!important;border-color:#1e40af!important}
+.tabs{background:#e9eef5!important;border:1px solid #dde4ee}
+.tabs button{color:#374151!important}
+.tabs button[aria-pressed=true]{background:#ffe600!important;border-color:#e6cf00!important;color:#111827!important;font-weight:800;box-shadow:0 2px 6px rgba(17,24,39,.1)!important}
+.sub-tabs button{background:#ffffff;border:1px solid #cbd5e1;color:#374151}
+.sub-tabs button[aria-pressed=true]{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#ffffff!important}
+.discount-pills button[aria-pressed=true]{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#ffffff!important}
+.site-banner{background:#ffffff!important;border:1px solid #e2e8f0!important;color:#374151!important}
+.site-pill{background:#ffe600!important;color:#111827!important;font-weight:800}
+.ref-comm-box{background:#eff6ff!important;border:1px solid #bfdbfe!important;color:#1e3a8a!important}
+.ref-comm-box strong{color:#1d4ed8!important}
+.ref-comm-box p{color:#334155!important}
+
+/* Right Results Hero Card: Crisp White + Mercado Libre Yellow Top Bar + Royal Blue Headline */
+.card.hero{position:relative;overflow:hidden;background:#ffffff!important;border:1px solid #dbe4ef!important;color:#111827!important;box-shadow:0 12px 32px rgba(15,23,42,.08)!important;padding:24px}
+.card.hero::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:#ffe600}
+.hero .head{border-bottom:1px solid #e5e7eb!important;padding-bottom:12px}
+.hero .head h2{color:#111827!important}
+.hero p{color:#4b5563!important}
+.hero-ref-pill{background:#f1f5f9!important;border:1px solid #e2e8f0!important;color:#334155!important}
+.hero-status-pill{background:#f1f5f9!important;color:#334155!important;border:1px solid #cbd5e1!important}
+.hero-status-pill.ok{background:#ecfdf5!important;color:#047857!important;border-color:#a7f3d0!important}
+.hero-status-pill.bad{background:#fef2f2!important;color:#b91c1c!important;border-color:#fecaca!important}
+#targetLabel{color:#374151!important;font-weight:700;font-size:14px;margin-top:10px!important}
+.headline{color:#1d4ed8!important;font-size:clamp(38px,4.8vw,56px)!important;font-weight:850!important;letter-spacing:-.04em!important;margin:4px 0 4px!important}
+.target-local-hero{margin:0 0 10px!important;font-size:15px!important;font-weight:700!important;color:#111827!important}
+.tier-alert-pill{background:#fffbeb!important;border:1px solid #fde68a!important;color:#92400e!important}
+.metrics,.metrics-roas{border-top:1px solid #e5e7eb!important;gap:10px!important;padding-top:12px!important}
+.hero .metric{background:#f8fafc!important;border:1px solid #e2e8f0!important;border-radius:12px!important;padding:11px 13px!important;color:#4b5563!important;font-size:13px!important}
+.hero .metric strong{color:#111827!important;font-size:21px!important;margin-top:3px}
+.hero .metric strong.negative{color:#dc2626!important}
+.hero .quote-context{background:#f8fafc!important;border:1px solid #e2e8f0!important;color:#334155!important}
+.hero .target-guide{background:#eff6ff!important;border:1px solid #bfdbfe!important;color:#1e3a8a!important}
+.hero .quote-tools button{background:#ffffff!important;border:1px solid #cbd5e1!important;color:#111827!important}
+.hero .quote-tools button:hover{background:#eff6ff!important;border-color:#93c5fd!important;color:#1d4ed8!important}
+.hero-formula-line{color:#64748b!important}
+.hero-breakdown{background:#f8fafc!important;border:1px solid #e2e8f0!important;border-radius:12px;padding:12px 14px;margin-top:12px}
+.hero-breakdown summary{color:#111827!important;font-weight:750}
+.hero-breakdown dt{color:#4b5563!important}
+.hero-breakdown dd{color:#111827!important}
+.official-fee-panel{background:#f8fafc!important;border:1px solid #e2e8f0!important;color:#111827!important}
+.official-fee-item{background:#ffffff!important;border:1px solid #e2e8f0!important}
+.official-fee-item strong{color:#111827!important}
+
+/* Advice & Top-Tier Ads Decision Panels: Pure White High-Contrast Business Design */
+#marketAdvice{background:#ffffff!important;border:1px solid #e2e8f0!important;color:#111827!important;box-shadow:0 4px 16px rgba(15,23,42,.05)!important}
+.advice-panel-head{border-bottom:1px solid #e5e7eb!important;padding-bottom:12px;margin-bottom:4px}
+.advice-panel-head h2{color:#111827!important;font-size:18px!important}
+.advice-panel-head p{color:#4b5563!important;font-size:14px!important}
+.advice-sum-pill{background:#f8fafc!important;border:1px solid #e2e8f0!important;color:#1f2937!important;font-size:13px!important}
+.advice-sum-pill.danger{background:#fef2f2!important;border-color:#fecaca!important;color:#b91c1c!important}.advice-sum-pill.danger::before{background:#dc2626!important}
+.advice-sum-pill.warn{background:#fffbeb!important;border-color:#fde68a!important;color:#b45309!important}.advice-sum-pill.warn::before{background:#d97706!important}
+.advice-sum-pill.good{background:#ecfdf5!important;border-color:#a7f3d0!important;color:#047857!important}.advice-sum-pill.good::before{background:#059669!important}
+.advice-sum-pill.info{background:#eff6ff!important;border-color:#bfdbfe!important;color:#1d4ed8!important}.advice-sum-pill.info::before{background:#2563eb!important}
+.advice-row{background:transparent!important;border:none!important;border-bottom:1px solid #edf2f7!important;padding:16px 2px!important}
+.advice-row:last-child{border-bottom:none!important;padding-bottom:4px!important}
+.advice-row strong{color:#111827!important;font-size:16px!important;font-weight:750!important}
+.advice-row p{color:#374151!important;font-size:14.5px!important;line-height:1.72!important}
+.adv-num{color:#111827!important;font-size:15px!important;font-weight:800!important}
+.advice-badge{background:#f1f5f9!important;color:#334155!important;font-size:12.5px!important}
+.advice-badge.live-tag{background:#ffe600!important;color:#111827!important}
+.advice-row.is-danger strong{color:#b91c1c!important}.advice-row.is-danger .advice-badge{background:#fef2f2!important;color:#b91c1c!important}.advice-row.is-danger .advice-badge::before{background:#dc2626!important}.advice-row.is-danger .adv-num{color:#b91c1c!important}
+.advice-row.is-warn strong,.advice-row.attention strong{color:#92400e!important}.advice-row.is-warn .advice-badge,.advice-row.attention .advice-badge{background:#fffbeb!important;color:#b45309!important}.advice-row.is-warn .advice-badge::before,.advice-row.attention .advice-badge::before{background:#d97706!important}
+.advice-row.is-good strong{color:#047857!important}.advice-row.is-good .advice-badge{background:#ecfdf5!important;color:#047857!important}.advice-row.is-good .advice-badge::before{background:#059669!important}.advice-row.is-good .adv-num{color:#047857!important}
+.advice-row.is-info strong{color:#1d4ed8!important}.advice-row.is-info .advice-badge{background:#eff6ff!important;color:#1d4ed8!important}.advice-row.is-info .advice-badge::before{background:#2563eb!important}
+.ad-expert-box{background:#ffffff!important;border:1px solid #dbe4ef!important;border-top:4px solid #ffe600!important;color:#111827!important;box-shadow:0 4px 16px rgba(15,23,42,.05)!important}
+.ad-expert-box h3{color:#111827!important;border-bottom:1px solid #e5e7eb!important;font-size:17.5px!important}
+
 </style>
 </head><body class="access-locked">
 <div class="access-gate-overlay" id="meliAccessGate">
@@ -631,7 +724,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <div class="roas-kpi" id="kpiTotalProfitBox"><span>周期预计总净利润</span><strong id="outCampaignProfit">—</strong><small id="outCampaignProfitCny">折合人民币：—</small></div>
 </div>
 <p class="small helper" id="adConversionSummary" style="margin-top:10px">填写当前标价（或采用建议价）及广告花费/ROAS 后，自动核算广告转化、盈亏平衡与全店综合利润。</p>
-<div class="ad-expert-box" id="adExpertAdviceBox" hidden><h3><span>顶级操盘手 · 美客多 Product Ads 投放决策建议</span><span class="advice-badge" style="background:rgba(217,244,138,.16);color:#d9f48a">实时动态演算</span></h3><div id="adExpertAdviceList"></div></div>
+<div class="ad-expert-box" id="adExpertAdviceBox" hidden><h3><span>顶级操盘手 · 美客多 Product Ads 投放决策建议</span><span class="advice-badge" class="advice-badge live-tag">实时动态演算</span></h3><div id="adExpertAdviceList"></div></div>
 <div class="reverse-box" id="adReverseBox" hidden>
   <h3>目标总利润反推（预算与销量测算）</h3>
   <p class="small" id="adReverseNote" style="margin:0"></p>
@@ -853,7 +946,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <section class="card hero" aria-live="polite">
 <div class="head"><h2>测算结果</h2><span class="hero-status-pill" id="heroStatusPill">待填商品成本</span></div>
 <div class="hero-ref-pill" id="heroRefPill">参考估算 · 墨西哥站 (MXN)</div>
-<p id="targetLabel">商品前台售价（自动按官网规则计算）</p><div id="target" class="headline">—</div><p id="targetLocalHero" class="small" style="margin:-4px 0 8px;color:#bfe6c9;font-weight:600" hidden></p>
+<p id="targetLabel">商品前台售价（自动按官网规则计算）</p><div id="target" class="headline">—</div><p id="targetLocalHero" class="small target-local-hero" hidden></p>
 <div class="tier-alert-pill" id="tierAlertPill" hidden></div>
 <p id="status" class="status"></p>
 <div class="metrics">
