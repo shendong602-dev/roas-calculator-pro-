@@ -3112,7 +3112,7 @@ function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
   text('weightResult', '当前计费重 ' + Number(info.weight.toFixed(1)) + ' g（' + info.weightBasis + '）' +
     (info.actualGrams > 0 ? ' · 实重 ' + Number(info.actualGrams.toFixed(1)) + ' g' : '') +
     (info.volGrams > 0 ? ' · 体积重 ' + Number(info.volGrams.toFixed(1)) + ' g' : '') + warnSuffix);
-  text('weightTierDesc', '以下为 ' + rule.name + '站菜鸟公开卖家运费参考档位（按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 查表，仅作重量跳档参考，不会静默替代买家运费或自动扣入利润）。' + warnSuffix);
+  text('weightTierDesc', '以下为 ' + rule.name + '站中国直邮参考运费档位（按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 查表，仅作买家运费与重量跳档参考，不扣卖家利润）。' + warnSuffix);
 
   const rows = [];
   if (info.prev) {
