@@ -244,6 +244,12 @@ test('buyer-paid platform shipping is displayed separately and never enters sell
   assert.match(html, /buyerShippingOut/);
 });
 
+test('direct shipping with buyer-paid freight defaults seller shipping_cost to zero', () => {
+  assert.match(html, /const manualNetShipping = buyerPaysShipping \? 0 : inDollars\(number\('shipping'\)\)/);
+  assert.match(html, /const netReverseShipping = importedPlatformShipping != null \? importedPlatformShipping : manualNetShipping/);
+  assert.match(html, /if \(buyerPaysShipping\) return 0/);
+});
+
 test('actual ad spend is deducted once from campaign contribution profit', () => {
   const unit = engine.computeUnitEconomics({
     salePrice:100, costUsd:30, commissionPct:10, fixedFeeUsd:0,
@@ -255,7 +261,7 @@ test('actual ad spend is deducted once from campaign contribution profit', () =>
   });
   const expected = ad.totalOrders * unit.preAdProfit - 30;
   assert.ok(Math.abs(ad.totalCampaignProfit-expected)<1e-9);
-  assert.ok(Math.abs(ad.totalCampaignProfit-(ad.totalOrders*90-30))<1e-9);
+  assert.ok(Math.abs(ad.totalCampaignProfit-(ad.totalOrders*60-30))<1e-9);
 });
 
 test('campaign discount rate and amount are rendered in the breakdown', () => {
