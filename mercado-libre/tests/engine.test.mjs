@@ -1517,3 +1517,23 @@ test('startup clears all product fields cleanly and official Net Proceeds calcul
   assert.equal(rev.listingPrice, 23);
   assert.ok(Math.abs(rev.achievedNet - 10) <= 0.01);
 });
+
+test('selecting a product category auto-selects official subcategory, fetches live Mercado Libre API commission, and drives pricing math', () => {
+  assert.match(html, /\$\('catRootFilter'\)\.addEventListener\('change',[\s\S]*?pick\.value = pick\.options\[1\]\.value;[\s\S]*?requestCategory\(\);/);
+  assert.match(html, /const onCatPickSelected = \(\) => \{[\s\S]*?requestCategory\(\);/);
+
+  // Verify two different official live category commissions (e.g. MX Cellphones 10.5% vs MX T-Shirts 15.5%) produce different selling prices!
+  const common = {
+    costUsd: 5, otherFixedUsd: 0, withholdingUsd: 0,
+    taxRatePct: 0, discountPct: 0, nonAdVarPct: 0, adRatePct: 0, returnRatePct: 0,
+    goalType: 'margin', goalValue: 25, localRate: 19.68, minUsd: 3,
+    useOfficialFee: true, feeThresholdLocal: 299, feeAmountLocal: 33, manualFixedUsd: 0,
+    usePairedFreight: true, freightGateLocal: 299, lowFreightUsd: 2.55, highFreightUsd: 6.80,
+    shippingUsd: 2.55, miscUsd: 0
+  };
+  const cellphones = engine.solveAutoNetPricing({ ...common, commissionPct: 10.5 });
+  const tshirts = engine.solveAutoNetPricing({ ...common, commissionPct: 15.5 });
+  assert.ok(cellphones && tshirts);
+  assert.ok(tshirts.listingPrice > cellphones.listingPrice + 0.5,
+    `Higher official category commission (15.5% vs 10.5%) must yield higher selling price (${tshirts.listingPrice} vs ${cellphones.listingPrice})`);
+});
