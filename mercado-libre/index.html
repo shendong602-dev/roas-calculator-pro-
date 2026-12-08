@@ -2197,7 +2197,7 @@ async function refreshRates(force = false, reconnect = false) {
 const scenarioKey = 'meli-pricing-scenarios-v2';
 const draftKey = 'meli-pricing-drafts-v2';
 const fields = [...$('form').querySelectorAll('input:not([type=password]):not([data-freight-editor]):not([data-transient]),select:not([data-freight-editor]):not([data-transient])')];
-const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr','quickNetUsd','ftiDiscountPct','returnRatePct','returnLossPerReturn','firstLegCny']);
+const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','weightRule','divisor','netTargetMode','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr','quickNetUsd','ftiDiscountPct','returnRatePct','returnLossPerReturn','firstLegCny']);
 function readSaved(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
@@ -2570,8 +2570,6 @@ $('fulfillment').addEventListener('change', () => {
 });
 $('site').addEventListener('change', () => {
   syncPlanAvailabilityForSite($('site').value);
-  $('weightRule').dataset.userPicked = '';
-  syncDefaultWeightRuleForRoute();
   fetchedFor = '';
   syncDefaultCommissionForPlan(false);
   requestCategory();

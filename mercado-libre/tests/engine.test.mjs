@@ -1235,3 +1235,10 @@ test('cost & profit-goal auto-drive selling price across all 8 factors without l
   assert.equal(elemMap.get('price').value, '25', 'Forward gross mode must NEVER overwrite user-entered foreground price');
   assert.ok(readUsd('profit') < profGross1 - 2, 'Forward gross mode must recalculate profit from fixed foreground price');
 });
+
+test('weightRule and divisor stay fixed across site switches and do not auto-change with site', () => {
+  assert.match(html, /const sharedFields = new Set\(\[[^\]]*'weightRule','divisor','netTargetMode'/);
+  const siteChangeBlock = html.match(/\$\('site'\)\.addEventListener\('change',[\s\S]*?\}\);/);
+  assert.ok(siteChangeBlock);
+  assert.doesNotMatch(siteChangeBlock[0], /syncDefaultWeightRuleForRoute|weightRule/);
+});
