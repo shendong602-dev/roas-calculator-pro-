@@ -1879,9 +1879,10 @@ function packageQuote(site){
   if(actual!=null&&actual>0&&actual<50)return {card,error:'美客多刊登包裹实重最低为 50 g，请核实最终打包实重。'};
   if(hasSides&&sides.some(n=>n<3))return {card,error:'美客多刊登包裹长、宽、高每一边均不得小于 3 cm。'};
   const weightRule=$('weightRule')?.value||'mx';
+  const officialVolumeKg=hasSides?sides.reduce((a,b)=>a*b,1)/5000:null;
+  if(hasSides&&!(officialVolumeKg>0.02))return {card,error:'美客多包裹体积校验未通过：长×宽×高÷5000 必须大于 0.02。'};
   const divisor=weightRule==='mx'?5000:weightRule==='custom'?number('divisor'):null;
   const volumeKg=hasSides&&divisor>0?sides.reduce((a,b)=>a*b,1)/divisor:null;
-  if(hasSides&&divisor===5000&&!(volumeKg>0.02))return {card,error:'美客多包裹体积校验未通过：长×宽×高÷5000 必须大于 0.02。'};
   const volWeight=volumeKg==null?null:volumeKg*1000;
   const snapshot= meliApiSnapshot && meliApiSnapshot.item?.site_id===rules[site]?.siteId &&
     meliApiSnapshot.item?.id===$('meliItemId')?.value.trim() ? meliApiSnapshot : null;
@@ -2465,11 +2466,12 @@ function update() {
   const measured = number('bill');
   const dimensionsComplete = packageValues.slice(1).every(n => n != null && n > 0);
   const volume = dimensionsComplete && divisor ? packageValues.slice(1).reduce((a,b) => a*b,1) / divisor * 1000 : null;
+  const officialVolumeKg = dimensionsComplete ? packageValues.slice(1).reduce((a,b) => a*b,1) / 5000 : null;
   const estimated = volume == null || packageValues[0] == null ? null : Math.max(packageValues[0],volume);
   const packageWarnings = [];
   if (packageValues[0] != null && packageValues[0] < 50) packageWarnings.push('实重不得低于 50 g');
   if (dimensionsComplete && packageValues.slice(1).some(n => n < 3)) packageWarnings.push('每条边不得低于 3 cm');
-  if (dimensionsComplete && weightRule === 'mx' && !(volume / 1000 > 0.02)) packageWarnings.push('长×宽×高÷5000 必须大于 0.02');
+  if (dimensionsComplete && !(officialVolumeKg > 0.02)) packageWarnings.push('长×宽×高÷5000 必须大于 0.02');
   const weight = measured != null ? '平台计费重 ' + measured.toLocaleString() + ' g' :
     estimated != null ? '估算计费重 ' + Math.round(estimated).toLocaleString() + ' g' :
     '输入最终包装的尺寸和实重，用于向平台询价。';
