@@ -1587,7 +1587,7 @@ let fxKey = '';
 let rateSource = 'public';
 const hostedRates = location.origin === 'https://shendong602-dev.github.io';
 const ratesEndpoint = 'https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/meli-exchange-rates';
-const ratesAnon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRwaWNkYW92bGN2bmFndmhyZm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MjM1NDAsImV4cCI6MjEwODk5OTU0MH0.qFUqctGmdimixgNo01US5p76_3lNmw_ciLjioejWT5w';
+const ratesAnon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJkcGljZGFvdmxjdm5hZ3Zocm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MjM1NDAsImV4cCI6MjEwODk5OTU0MH0.qFUqctGmdimixgNo01US5p76_3lNmw_ciLjioejWT5w';
 let checkedHostedRates = false;
 let lastAttempt = 0;
 const rateTime = new Intl.DateTimeFormat('zh-CN',{
@@ -2570,7 +2570,7 @@ function update() {
   text('quoteContext',context);
   $('profit').classList.toggle('negative',profit != null && profit < 0);
   text('margin',profit == null || !sales ? '—' : (profit / sales * 100).toFixed(1) + '%');
-  text('sales',usd(sales)); text('fixedOut',usd(actualFixed));
+  text('sales',usd(sales)); text('discountAmount',listPrice!=null&&sales!=null?usd(Math.max(0,listPrice-sales)):'—'); text('fixedOut',usd(actualFixed));
   text('commissionOut',usd(sales == null || commission == null ? null : sales * commission / 100));
   text('shippingOut',usd(shipping)); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
@@ -2762,6 +2762,7 @@ function update() {
       for (const id of ['copyQuote', 'saveQuote']) $(id).disabled = false;
       text('mainShipping', usd(netReverse.shippingUsd));
       text('sales', usd(netReverse.salePrice));
+      text('discountAmount', usd(Math.max(0, netReverse.listingPrice - netReverse.salePrice)));
       text('commissionOut', usd(netReverse.commissionUsd));
       text('fixedOut', usd(netReverse.fixedFeeUsd));
       text('shippingOut', usd(netReverse.shippingUsd));
@@ -2784,6 +2785,7 @@ function update() {
     text('targetGuide', reverseBlockReason);
     text('mainShipping', '—');
     text('sales', '—');
+    text('discountAmount', '—');
     text('commissionOut', '—');
     text('fixedOut', '—');
     text('shippingOut', '—');
@@ -2794,19 +2796,25 @@ function update() {
     $('saveQuote').disabled = true;
   }
 
+  const apiItemMatches=Boolean(meliApiSnapshot?.item?.id===$('meliItemId')?.value.trim()&&meliApiSnapshot.item.site_id===rule.siteId);
+  const apiPriceUsd=apiItemMatches?meliApiAmountToUsd(meliApiSnapshot.item.price,meliApiSnapshot.item.currency_id,site,local):null;
+  const apiSaleFeeUsd=apiItemMatches?meliApiAmountToUsd(meliApiSnapshot.sale_fee,meliApiSnapshot.net_currency,site,local):null;
+  const apiShippingUsd=apiItemMatches?meliApiAmountToUsd(meliApiSnapshot.shipping_fee,meliApiSnapshot.shipping_currency,site,local):null;
+  const apiOtherFeeUsd=apiItemMatches?meliApiAmountToUsd(meliApiSnapshot.other_fee_total||0,meliApiSnapshot.net_currency,site,local):null;
+  const useActualApi=Boolean($('useMeliApiActual')?.checked&&apiItemMatches&&apiPriceUsd>0&&apiSaleFeeUsd!=null&&apiShippingUsd!=null&&apiOtherFeeUsd!=null);
   updateRoasPanel({
-    site, rule, fx, local, full,
-    salePrice: (isNetReverseMode && netReverse) ? netReverse.salePrice : (isNetReverseMode && mode === 'standard' && logistics === 'direct' ? null : (sales ?? targetSales)),
-    usingTargetPrice: (isNetReverseMode && netReverse) ? true : (sales == null && targetSales != null),
+    site, rule, fx, local, full, useActualApi,
+    salePrice: useActualApi ? apiPriceUsd : ((isNetReverseMode && netReverse) ? netReverse.salePrice : (isNetReverseMode && mode === 'standard' && logistics === 'direct' ? null : (sales ?? targetSales))),
+    usingTargetPrice: useActualApi || ((isNetReverseMode && netReverse) ? true : (sales == null && targetSales != null)),
     costUsd: cost,
-    commissionPct: (isNetReverseMode && netReverse) ? rawCommission : (full ? 0 : (commission ?? 0)),
-    fixedFeeUsd: (isNetReverseMode && netReverse) ? netReverse.fixedFeeUsd : (full ? 0 : (actualFixed ?? (target != null ? feeAtPrice(target, targetSales) : 0) ?? 0)),
-    shippingUsd: (isNetReverseMode && netReverse) ? netReverse.shippingUsd : (shipping ?? (target != null ? freightAt(Math.round(target * 100)) : null)),
-    storageUsd: storage ?? 0,
-    taxRatePct: taxRate,
-    withholdingUsd: withholding ?? 0,
+    commissionPct: useActualApi ? apiSaleFeeUsd / apiPriceUsd * 100 : ((isNetReverseMode && netReverse) ? rawCommission : (full ? 0 : (commission ?? 0))),
+    fixedFeeUsd: useActualApi ? apiOtherFeeUsd : ((isNetReverseMode && netReverse) ? netReverse.fixedFeeUsd : (full ? 0 : (actualFixed ?? (target != null ? feeAtPrice(target, targetSales) : 0) ?? 0))),
+    shippingUsd: useActualApi ? apiShippingUsd : ((isNetReverseMode && netReverse) ? netReverse.shippingUsd : (shipping ?? (target != null ? freightAt(Math.round(target * 100)) : null))),
+    storageUsd: useActualApi ? 0 : (storage ?? 0),
+    taxRatePct: useActualApi ? 0 : taxRate,
+    withholdingUsd: useActualApi ? 0 : (withholding ?? 0),
     otherFixedUsd: other ?? 0,
-    nonAdVarPct: variableNonAd ?? 0,
+    nonAdVarPct: useActualApi ? 0 : (variableNonAd ?? 0),
     goalType: $('goalType').value,
     goalValue: goal,
     baseProfit: profit
@@ -2924,6 +2932,7 @@ function renderOfficialFeePanel({site, rule, info, netReverse, commissionPct, ca
   const commissionLink = $('officialCommissionSourceLink');
   if (commissionLink) commissionLink.href = 'https://global-selling.mercadolibre.com/landing/selling-fee?country=' + rule.countrySlug;
 
+  renderMeliApiSnapshot(meliApiSnapshot,site,local,netReverse);
   set('officialFeeCommission', Number.isFinite(commissionPct) ? commissionPct.toFixed(2) + '%' : '未获取');
   set('officialFeeCommissionMeta', commissionSourceDescription(category, commissionPct, publicCommission) +
     (netReverse ? ' · 佣金金额 ' + usd(netReverse.commissionUsd) : ''));
@@ -2979,6 +2988,55 @@ function renderOfficialFeePanel({site, rule, info, netReverse, commissionPct, ca
   }
 }
 
+function meliApiAmountToUsd(value,currency,site,localRate){
+  if(!Number.isFinite(value))return null;
+  if(currency==='USD')return value;
+  if(currency===rules[site]?.currency&&localRate>0)return value/localRate;
+  return null;
+}
+function meliApiMoney(value,currency){
+  if(!Number.isFinite(value))return '未返回';
+  return currency==='USD'?usd(value):Number(value).toLocaleString('zh-CN',{maximumFractionDigits:2})+' '+currency;
+}
+function renderMeliApiSnapshot(snapshot,site,local,netReverse){
+  const panel=$('meliApiSnapshot');
+  if(!snapshot||!snapshot.item){hide('meliApiSnapshot',true);$('useMeliApiActual').disabled=true;return;}
+  const item=snapshot.item;
+  const sameSite=item.site_id===rules[site]?.siteId;
+  const itemCurrency=item.currency_id||'USD';
+  const netCurrency=snapshot.net_currency||itemCurrency;
+  const shippingCurrency=snapshot.shipping_currency||netCurrency;
+  const priceUsd=meliApiAmountToUsd(item.price,itemCurrency,site,local);
+  const saleFeeUsd=meliApiAmountToUsd(snapshot.sale_fee,netCurrency,site,local);
+  const shippingUsd=meliApiAmountToUsd(snapshot.shipping_fee,shippingCurrency,site,local);
+  const otherFeeUsd=meliApiAmountToUsd(snapshot.other_fee_total||0,netCurrency,site,local);
+  const netAmount=Number.isFinite(snapshot.net_proceeds?.amount)?snapshot.net_proceeds.amount:null;
+  const netUsd=meliApiAmountToUsd(netAmount,netCurrency,site,local);
+  const weight=snapshot.billable_weight;
+  const set=(id,value)=>text(id,value==null||value===''?'—':String(value));
+  set('meliApiPrice',meliApiMoney(item.price,itemCurrency));
+  set('meliApiItemMeta',(item.title||item.id)+' · '+item.status+' · '+item.site_id);
+  set('meliApiSaleFee',meliApiMoney(snapshot.sale_fee,netCurrency));
+  set('meliApiSaleFeeMeta',saleFeeUsd!=null&&priceUsd>0?'实际佣金率 '+(saleFeeUsd/priceUsd*100).toFixed(2)+'%':'商品详情未返回可用 sale_fee');
+  set('meliApiShipping',meliApiMoney(snapshot.shipping_fee,shippingCurrency));
+  set('meliApiShippingMeta',snapshot.shipping_api?'来源 GET shipping_options/cost':'来源 net_proceeds.shipping_cost（shipping_options/cost 未返回）');
+  set('meliApiWeight',weight&&Number.isFinite(weight.value)?Number(weight.value).toLocaleString('zh-CN')+' '+weight.unit:'未返回');
+  set('meliApiWeightMeta',snapshot.shipping_api?.free_shipping===true?'平台标记为免运费':'美客多 API 返回的实际计费重量');
+  set('meliApiNet',netAmount!=null?meliApiMoney(netAmount,netCurrency):'未返回');
+  set('meliApiOtherFees', '其他平台费用合计 '+meliApiMoney(snapshot.other_fee_total||0,netCurrency)+' · 抓取 '+new Date(snapshot.fetched_at).toLocaleString('zh-CN'));
+  const shipDiff=shippingUsd!=null&&netReverse?shippingUsd-netReverse.shippingUsd:null;
+  const feeDiff=saleFeeUsd!=null&&netReverse?saleFeeUsd-netReverse.commissionUsd:null;
+  set('meliApiShippingDiff',shipDiff==null?'需先完成倒推/统一币种':(shipDiff>0?'+':'')+usd(shipDiff)+'（API − 费表估算）');
+  set('meliApiCommissionDiff',feeDiff==null?'佣金差额待比较':(feeDiff>0?'+':'')+usd(feeDiff)+'（API − 当前佣金估算）');
+  const usable=sameSite&&item.status==='active'&&priceUsd>0&&saleFeeUsd!=null&&shippingUsd!=null&&otherFeeUsd!=null;
+  $('useMeliApiActual').disabled=!usable;
+  if(!usable)$('useMeliApiActual').checked=false;
+  hide('meliApiSnapshot',false);
+  text('meliApiStatus',sameSite?'已同步 · '+item.id:'商品站点与当前计算站点不一致');
+  text('meliApiMessage',usable
+    ?'已取得有效商品的真实费用。勾选上方选项后，广告利润模型将使用该商品 API 实际售价、sale_fee、shipping_cost 及其他平台费用。'
+    :'当前商品状态、币种或费用字段不足，不能启用实际费用利润模式。请确认商品已在对应站点有效刊登，且账户有读取权限。');
+}
 function renderQuickNetStrip(bridge, rule, local) {
   const qNet = ($('pricingBasis').value === 'net') ? number('price') : null;
   if (!(qNet > 0) || !bridge || !bridge.eligible) { hide('quickNetStrip', true); return; }
@@ -3121,6 +3179,12 @@ function updateRoasPanel(ctx) {
     cvr: number('adCvr')
   });
 
+  if (ctx.useActualApi) {
+    text('profit',usd(unit.preAdProfit));
+    text('margin',(unit.preAdMargin*100).toFixed(1)+'%');
+    $('profit').classList.toggle('negative',unit.preAdProfit<0);
+    text('targetGuide','已使用已刊登商品官方 API 实际售价、sale_fee、shipping_cost 和其他平台费用核算；下方广告后利润按同一商品实际费用计算。');
+  }
   text('preAdProfitOut', usd(unit.preAdProfit) + ' (' + (unit.preAdMargin * 100).toFixed(1) + '%)');
   text('heroBeRoas', unit.breakEvenRoas != null ? unit.breakEvenRoas.toFixed(2) + '×' : '不可投');
   text('outBeRoas', unit.breakEvenRoas != null ? unit.breakEvenRoas.toFixed(2) + '×' : '—');
