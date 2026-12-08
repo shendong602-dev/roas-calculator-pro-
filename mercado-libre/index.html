@@ -2343,7 +2343,7 @@ function normalizeBuyerShippingCards(saved) {
         Number.isSafeInteger(row[0]) && row[0] > (index ? rows[index-1]?.[0] : 0) &&
         Number.isFinite(row[1]) && row[1] >= 0);
     if (!validRows || !['dim','gross','bill'].includes(card.rule) ||
-        !currencies.has(card.currency) ||
+        !currencies.has(card.currency) || card.currency !== buyerCurrencyForSite(site) ||
         (card.rule === 'dim' && !(Number.isFinite(card.divisor) && card.divisor > 0)) ||
         !['inclusive','exclusive'].includes(card.boundary)) continue;
     normalized[site] = {
@@ -2455,6 +2455,7 @@ $('buyerRateSave').addEventListener('click',()=>{
       currency:$('buyerShippingCurrency').value,rule,divisor,
       boundary:$('buyerRateBoundary').value,rows
     };
+    if(card.currency!==buyerCurrencyForSite(site))throw new Error('当前站点买家运费表必须使用 '+buyerCurrencyForSite(site)+'，不能混用其他站点币种。');
     buyerShippingCards[site]=card;
     const saved=saveLocal(buyerShippingRateKey,buyerShippingCards);
     currentBuyerShippingSite=site;
