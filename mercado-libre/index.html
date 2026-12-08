@@ -1893,7 +1893,7 @@ try { meliSessionToken = localStorage.getItem('meli-api-session-v1') || ''; } ca
 
 function packageQuote(site){
   const card=officialFreightData[site];
-  if(!card||!Array.isArray(card.rows)||!card.rows.length)return {card,error:(rules[site]?.name||site)+'暂无可核验的中国直发官方运费档位；请填写该线路实际报价，或同步已刊登商品的官方 API 费用。系统不会套用其他国家费表。'};
+  if(!card||!Array.isArray(card.rows)||!card.rows.length)return {card,error:site==='UY'?'美客多官方 Direct-to-Consumer 目前支持墨西哥、巴西、智利、哥伦比亚和阿根廷，暂不支持乌拉圭站；请切换实际可用物流方式。':(rules[site]?.name||site)+'暂无可核验的中国直发官方运费档位；请填写该线路实际报价，或同步已刊登商品的官方 API 费用。系统不会套用其他国家费表。'};
   const bill=number('bill'), actual=number('grams');
   const sides=['length','width','height'].map(number);
   const anySide=sides.some(n=>n!=null), hasSides=sides.every(n=>n!=null&&n>0);
