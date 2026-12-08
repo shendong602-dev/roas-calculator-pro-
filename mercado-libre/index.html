@@ -3082,10 +3082,10 @@ function update() {
   const displayedFreightSource = isNetReverseMode ? netReverseFreightResolution.source :
     (paired ? grossFreightResolution.source : effectiveFlatFreightResolution.source);
   const freightSourceNote = useCainiaoAutoNet || displayedFreightSource === 'cainiao_auto_fallback' ? '（按五国菜鸟公开费表自动估算）' : (displayedFreightSource === 'buyer_paid_fallback' ? '（按买家支付运费估算）' : '');
-  text('mainShippingLabel', fullyManaged ? '平台履约配送' : '平台尾程物流费');
+  text('mainShippingLabel', fullyManaged ? '平台履约配送' : ((isNetReverseMode || buyerPaysShipping) ? '买家支付运费' : '平台尾程物流费'));
   text('mainShipping', fullyManaged ? '美客多管理，不重复扣除' : usd(displayedPlatformFreight));
   text('buyerShippingLabel', '买家支付给美客多的运费（单独展示；缺少实际 shipping_cost 时可作尾程估算）');
-  text('shippingOutLabel', fullyManaged ? '平台履约物流' : '平台尾程物流费（计入利润）');
+  text('shippingOutLabel', fullyManaged ? '平台履约物流' : (isNetReverseMode ? '买家支付运费（计入前台价，不扣卖家利润）' : (buyerPaysShipping ? '买家支付运费（不扣卖家利润）' : '平台尾程物流费（计入利润）')));
   text('shippingOut', fullyManaged ? '由美客多负责，不从 global_net_proceeds 重复扣除' :
     (displayedPlatformFreight == null ? '待填写平台 shipping_cost 或买家运费金额' : usd(displayedPlatformFreight) + freightSourceNote));
   text('costOutLabel', '采购成本 + 贴标与入仓'); text('costOut',usd(cost));
