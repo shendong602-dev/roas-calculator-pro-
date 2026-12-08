@@ -125,6 +125,70 @@ test('checkbox checked states are saved and restored as booleans', () => {
   assert.match(html, /saveLocal\(prefKey, globalPreferences\)/);
 });
 
+test('Dongguan logistics volumetric weight uses the configured carrier divisor', () => {
+  const result = engine.resolveHandoffWeight({
+    actualGrams: 300,
+    dimensionsCm: [20, 15, 10],
+    divisor: 6000,
+    rule: 'dim'
+  });
+  assert.equal(result.volumetricGrams, 500);
+  assert.equal(result.weight, 500);
+  assert.equal(result.basis, 'volumetric');
+});
+
+test('handoff weight rejects partial dimensions and missing carrier divisor', () => {
+  assert.match(engine.resolveHandoffWeight({
+    actualGrams: 300, dimensionsCm: [20, null, 10], divisor: 6000, rule: 'dim'
+  }).error, /长、宽、高必须全部填写/);
+  assert.match(engine.resolveHandoffWeight({
+    actualGrams: 300, dimensionsCm: [20, 15, 10], divisor: null, rule: 'dim'
+  }).error, /体积重除数/);
+});
+
+test('Dongguan weight bands use explicit inclusive/exclusive boundaries', () => {
+  const rows = [[500, 3.5], [1000, 5.8], [2000, 8.0]];
+  assert.equal(engine.resolveHandoffBand(rows, 500, 'inclusive').row[1], 3.5);
+  assert.equal(engine.resolveHandoffBand(rows, 500, 'exclusive').row[1], 5.8);
+  assert.equal(engine.resolveHandoffBand(rows, 1001, 'inclusive').row[1], 8.0);
+  assert.equal(engine.resolveHandoffBand(rows, 2001, 'inclusive'), null);
+});
+
+test('official commission resolution distinguishes FTI, semi-managed and full-managed', () => {
+  const fti = engine.resolveCategoryCommission({
+    mode: 'fti', site: 'MX', fulfillment: 'direct', plan: 'Classic',
+    customRate: null, liveRate: 16, ftiDiscountPct: 3
+  });
+  const semi = engine.resolveCategoryCommission({
+    mode: 'semi', site: 'MX', fulfillment: 'direct', plan: 'Classic',
+    customRate: null, liveRate: 16, ftiDiscountPct: 3
+  });
+  const full = engine.resolveCategoryCommission({
+    mode: 'full', site: 'MX', fulfillment: 'direct', plan: 'Premium',
+    customRate: 18, liveRate: 16, ftiDiscountPct: 3
+  });
+  assert.equal(fti.rate, 13);
+  assert.equal(semi.rate, 16);
+  assert.equal(full.rate, 0);
+});
+
+test('calculator exposes exactly four operating models and five requested sites', () => {
+  for (const mode of ['standard', 'fti', 'semi', 'full']) assert.match(html, new RegExp('data-mode="' + mode + '"'));
+  assert.doesNotMatch(html, /data-mode="local"/);
+  assert.deepEqual(Object.keys(engine.SITE_RULES).sort(), ['AR', 'BR', 'CL', 'CO', 'MX']);
+  assert.match(html, /TRAN_STORE_31405735/);
+  assert.match(html, /国内段送东莞官方交货点费用/);
+});
+
+test('multi-site and batch tools no longer use consumer Cainiao last-mile rate tables', () => {
+  const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
+  const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
+  assert.ok(multi && batch);
+  assert.doesNotMatch(multi[1], /packageQuote\(/);
+  assert.doesNotMatch(batch[1], /officialFreightData|resolveWeightTier/);
+  assert.match(batch[1], /global_net_proceeds/);
+});
+
 test('batch calculator accepts a real 0% commission and validates partial dimensions', () => {
   assert.match(html, /commissionRaw === '' \? defaultCommissionForMode\(mode\) : Number\(commissionRaw\)/);
   assert.match(html, /parts\[6\] !== undefined && parts\[6\] !== '' \? Number\(parts\[6\]\) : defaultComm/);
