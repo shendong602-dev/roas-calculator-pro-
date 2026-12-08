@@ -355,9 +355,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 .quick-spec-row input{flex:1 1 220px;min-width:180px;padding:8px 10px;border-radius:9px;border:1px dashed #8cb09a;background:#f8fbf6;font-size:13px}
 .quick-spec-row button{flex:0 0 auto;padding:8px 12px;font-size:12.5px}
 .quick-spec-msg{width:100%;margin:0;font-size:12px;color:#275a42}
-.preset-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.preset-pills button{padding:3px 9px;min-height:26px;border-radius:999px;border:1px solid #cddbd1;background:#f7faf6;color:#2c4d3b;font-size:12px;font-weight:700;cursor:pointer}
-.preset-pills button:hover{background:#e4f0e6;border-color:#7ca88d;color:#143527}
 .tier-alert-pill{margin:8px 0 10px;padding:9px 12px;border-radius:10px;background:rgba(246,196,69,.16);border:1px solid rgba(246,196,69,.52);color:#fff6d6;font-size:12.5px;line-height:1.5;font-weight:600}
 .tier-alert-pill strong{color:#ffd970}
 .multi-site-wrap,.batch-table-wrap{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
@@ -421,6 +418,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   </div>
   <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(选填), 目标值(选填)</strong>；长宽高可留空。</p>
   <div class="batch-toolbar">
+    <label>运费承担<select id="batchPayer" data-transient><option value="seller_cainiao">卖家承担菜鸟运费</option><option value="buyer_platform">买家/平台承担（仅付头程+贴标）</option></select></label>
     <label>测算站点<select id="batchSite" data-transient><option value="MX">墨西哥 (MX)</option><option value="BR">巴西 (BR)</option><option value="CL">智利 (CL)</option><option value="CO">哥伦比亚 (CO)</option><option value="AR">阿根廷 (AR)</option></select></label>
     <label>刊登类型<select id="batchPlan" data-transient><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选</option></select></label>
     <label>定价目标口径<select id="batchGoalMode" data-transient><option value="margin">目标净利润率 %</option><option value="amount">目标单件利润 USD</option></select></label>
@@ -525,11 +523,13 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>人民币 / 1 USD<input id="fx" type="number" min=".0001" step="any" placeholder="输入结汇汇率"></label>
 <label>商品成本 · 人民币<input id="cost" type="number" min="0" step="any" placeholder="单件采购或生产成本"></label>
 <label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="0"></label>
+<label id="shippingPayerField">物流运费承担方式<select id="shippingPayer"><option value="seller_cainiao">卖家承担菜鸟/平台运费（按公式分档）</option><option value="buyer_platform">买家承担物流 / 平台承担尾程（卖家仅付头程+贴标入仓）</option></select></label>
+<label id="firstLegField" hidden>头程运费 · 人民币<input id="firstLegCny" type="number" min="0" step="any" value="0" placeholder="卖家承担的头程费用"></label>
 <label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="net" selected>按净收益核算 · 自动倒推前台价</option><option value="gross">按前台标价正向核算</option></select></label>
 <label><span id="priceLabel">当前标价 · USD</span><input id="price" type="number" min=".01" step="any" placeholder="填后显示当前利润"></label>
 <label>定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
-<label id="goalAmountField">目标单件利润 · USD<input id="goal" type="number" min="0" step="any" value="0"><span class="preset-pills" data-preset-target="goal"><button type="button" data-preset="3">$3</button><button type="button" data-preset="5">$5</button><button type="button" data-preset="8">$8</button><button type="button" data-preset="12">$12</button></span></label>
-<label id="goalMarginField" hidden>目标净利润率 %<input id="goalMargin" type="number" min="0" max="99.99" step="any" value="15"><span class="preset-pills" data-preset-target="goalMargin"><button type="button" data-preset="15">15%</button><button type="button" data-preset="20">20%</button><button type="button" data-preset="25">25%</button><button type="button" data-preset="30">30%</button></span></label>
+<label id="goalAmountField">目标单件利润 · USD<input id="goal" type="number" min="0" step="any" value="0"></label>
+<label id="goalMarginField" hidden>目标净利润率 %<input id="goalMargin" type="number" min="0" max="99.99" step="any" value="15"></label>
 
 <label id="publishedField" hidden>全托管商品状态<select id="published"><option value="draft">准备刊登</option><option value="live">已刊登，请校验净收益</option></select></label>
 <label class="full-width">SKU 或报价名称（选填）<input id="sku" type="text" maxlength="80" placeholder="用于保存和区分方案"></label>
@@ -624,7 +624,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label id="thresholdBasisField" hidden>低价档使用哪种价格<select id="thresholdBasis"><option value="sale">折后成交价</option><option value="listing">活动前标价</option></select></label>
 <label id="fixedField">单件费 · USD<input id="fixed" type="number" min="0" step="any" placeholder="确认免收时填 0"></label>
 <label id="localField" hidden><span id="localLabel">当地币 / 1 USD</span><input id="local" type="number" min=".0001" step="any" placeholder="使用平台汇率"></label>
-<label>活动折扣（卖家承担）%<input id="discount" type="number" min="0" max="99.99" step="any" value="0"><span class="preset-pills" data-preset-target="discount"><button type="button" data-preset="0">无折扣</button><button type="button" data-preset="10">10%</button><button type="button" data-preset="15">15%</button><button type="button" data-preset="20">20%</button><button type="button" data-preset="30">30%</button></span></label>
+<label>活动折扣（卖家承担）%<input id="discount" type="number" min="0" max="99.99" step="any" value="0"></label>
 </div><div class="inline inline-actions"><button id="publicFees" type="button" hidden>套用本站公开单件费</button></div>
 <p id="officialNote" class="small"></p>
 <div class="sub-block" id="siteTaxBlock">
@@ -854,7 +854,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div id="commissionLine"><dt>类目佣金</dt><dd id="commissionOut">—</dd></div>
 <div id="fixedLine"><dt>低价单件费</dt><dd id="fixedOut">—</dd></div>
 <div><dt>卖家承担物流</dt><dd id="shippingOut">—</dd></div>
-<div><dt>商品、贴标与入仓</dt><dd id="costOut">—</dd></div>
+<div><dt id="costOutLabel">商品、贴标与入仓</dt><dd id="costOut">—</dd></div>
 <div id="storageLine" hidden><dt>墨西哥 Full 仓储及处理</dt><dd id="storageOut">—</dd></div>
 <div><dt>税费（站点税率 + 代扣）</dt><dd id="taxOut">—</dd></div>
 <div><dt>其他固定与比例费用</dt><dd id="extraOut">—</dd></div>
@@ -1826,7 +1826,7 @@ async function refreshRates(force = false, reconnect = false) {
 const scenarioKey = 'meli-pricing-scenarios-v2';
 const draftKey = 'meli-pricing-drafts-v2';
 const fields = [...$('form').querySelectorAll('input:not([type=password]):not([data-freight-editor]):not([data-transient]),select:not([data-freight-editor]):not([data-transient])')];
-const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr','quickNetUsd','ftiDiscountPct','returnRatePct','returnLossPerReturn']);
+const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr','quickNetUsd','ftiDiscountPct','returnRatePct','returnLossPerReturn','shippingPayer','firstLegCny']);
 function readSaved(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
@@ -2585,8 +2585,11 @@ function update() {
   text('shipNote',quoteHint + (mxFull ?
     ' 官网墨西哥 Full 说明中，订单达到 MXN 299 时由卖家承担运费，适用信誉折扣。' : ''));
 
+  const buyerPaysShipping = $('shippingPayer')?.value === 'buyer_platform';
+  hide('firstLegField', !buyerPaysShipping);
   const fx = number('fx'), local = number('local'), buy = number('cost'), inbound = optNumber('inbound', 0);
-  const quote = full ? optNumber('shipping', 0) : number('shipping'), price = number('price');
+  const firstLegCny = buyerPaysShipping ? optNumber('firstLegCny', 0) : 0;
+  const quote = (full || buyerPaysShipping) ? 0 : number('shipping'), price = number('price');
   const goal = optNumber(marginMode ? 'goalMargin' : 'goal', 0);
   const other = optNumber('other', 0), withholding = optNumber('withholding', 0), taxRate = optNumber('taxRate', 0), intl = full ? 0 : optNumber('intl', 0);
   const extra = other == null || withholding == null || storage == null ? null : other + withholding + storage;
@@ -2609,17 +2612,18 @@ function update() {
   const shipStart = firstFreightCent(gate, local, publicChina?1:factor);
   const feeStart = fixedFeeChangeCent(lowCeiling, factor, feeBasis);
   const quoteScope = officialFreight && !paired ? $('singleBand').value : 'unknown';
-  const lowFreight = inDollars(number('freightLow'));
-  const highFreight = inDollars(number('freightHigh'));
-  const flatFreight = inDollars(quote);
+  const lowFreight = buyerPaysShipping ? 0 : inDollars(number('freightLow'));
+  const highFreight = buyerPaysShipping ? 0 : inDollars(number('freightHigh'));
+  const flatFreight = buyerPaysShipping ? 0 : inDollars(quote);
   const freightAt = listingCent => {
+    if (buyerPaysShipping) return 0;
     if (paired) return shipStart == null || listingCent == null ? null : listingCent >= shipStart ? highFreight : lowFreight;
     if (quoteScope !== 'unknown') {
       if (shipStart == null || listingCent == null || ((listingCent >= shipStart) !== (quoteScope === 'high'))) return null;
     }
     return flatFreight;
   };
-  const cost = fx && buy != null && inbound != null ? (buy + inbound) / fx : null;
+  const cost = fx && buy != null && inbound != null && firstLegCny != null ? (buy + inbound + firstLegCny) / fx : null;
   const listPrice = price == null ? null : cents(price);
   const sales = listPrice == null || discount == null ? null : cents(listPrice * factor);
   const feeAtPrice = (listing,sale) => fixed == null || sale == null ? null :
@@ -2637,8 +2641,8 @@ function update() {
     (returnLossPerReturn == null ? null : returnLossPerReturn * returnRatePct / 100);
   const retained = commission != null && variable != null ? 1 - (commission + variable + taxRate) / 100 : 0;
   const ready = [cost,extra,fixed,discount,expectedReturnLoss].every(n => n != null) && retained > 0;
-  const ratesReady = paired ? shipStart != null && lowFreight != null && highFreight != null :
-    flatFreight != null && (quoteScope === 'unknown' || shipStart != null);
+  const ratesReady = buyerPaysShipping ? true : (paired ? shipStart != null && lowFreight != null && highFreight != null :
+    flatFreight != null && (quoteScope === 'unknown' || shipStart != null));
   const profitAt = listingCent => {
     const delivery = freightAt(listingCent);
     if (!ready || delivery == null || listingCent == null) return null;
@@ -2680,7 +2684,7 @@ function update() {
   text('margin',profit == null || !sales ? '—' : (profit / sales * 100).toFixed(1) + '%');
   text('sales',usd(sales)); text('discountAmount',listPrice!=null&&sales!=null?usd(Math.max(0,listPrice-sales)):'—'); text('fixedOut',usd(actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
   text('commissionOut',usd(sales == null || commission == null ? null : sales * commission / 100));
-  text('shippingOut',usd(shipping)); text('costOut',usd(cost));
+  text('shippingOut', buyerPaysShipping ? '$0.00（买家/平台承担）' : usd(shipping)); text('costOutLabel', buyerPaysShipping ? '采购、头程与贴标入仓' : '商品、贴标与入仓'); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
   text('extraOut', usd(other == null || variableNonAd == null || sales == null ? null : other + sales * variableNonAd / 100));
@@ -2810,8 +2814,8 @@ function update() {
       : ((priceInputVal > 0 ? priceInputVal : null) ?? target))
     : null;
   const pkgInfoForNet = packageQuote(site);
-  const useOfficialFreightNet = mode === 'standard' && logistics === 'direct' && !pkgInfoForNet.error;
-  const requiresOfficialDtcFreight = mode === 'standard' && logistics === 'direct';
+  const useOfficialFreightNet = !buyerPaysShipping && mode === 'standard' && logistics === 'direct' && !pkgInfoForNet.error;
+  const requiresOfficialDtcFreight = !buyerPaysShipping && mode === 'standard' && logistics === 'direct';
   const reverseCommissionPct = rawCommission;
   const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&
     (!requiresOfficialDtcFreight||useOfficialFreightNet) ? MeliCalcEngine.reverseNetToListingPrice({
@@ -2824,11 +2828,11 @@ function update() {
       feeThresholdLocal:rule.threshold,
       feeAmountLocal:rule.fee,
       manualFixedUsd:number('fixed')??0,
-      usePairedFreight:useOfficialFreightNet||(paired&&lowFreight!=null&&highFreight!=null),
+      usePairedFreight:!buyerPaysShipping && (useOfficialFreightNet||(paired&&lowFreight!=null&&highFreight!=null)),
       freightGateLocal:useOfficialFreightNet?pkgInfoForNet.card.gate:gate,
-      lowFreightUsd:useOfficialFreightNet?pkgInfoForNet.low:lowFreight,
-      highFreightUsd:useOfficialFreightNet?pkgInfoForNet.high:highFreight,
-      flatFreightUsd:flatFreight??(useOfficialFreightNet?pkgInfoForNet.high:0),
+      lowFreightUsd:buyerPaysShipping ? 0 : (useOfficialFreightNet?pkgInfoForNet.low:lowFreight),
+      highFreightUsd:buyerPaysShipping ? 0 : (useOfficialFreightNet?pkgInfoForNet.high:highFreight),
+      flatFreightUsd:buyerPaysShipping ? 0 : (flatFreight??(useOfficialFreightNet?pkgInfoForNet.high:0)),
       miscUsd:number('bridgeMisc')??0
     }):null;
   const netReverse = netReverseEstimate;
@@ -3591,10 +3595,12 @@ function renderTierAlertPill({site, rule, local, full, isNetReverseMode, pkgInfo
 
 function computeMultiSiteComparison() {
   const sites = ['MX', 'BR', 'CL', 'CO', 'AR'];
+  const buyerPays = $('shippingPayer')?.value === 'buyer_platform';
   const fx = number('fx') ?? fxData?.rates?.CNY ?? 7.0;
   const buy = number('cost');
   const inbound = optNumber('inbound', 0) ?? 0;
-  const costUsd = fx > 0 && buy != null ? (buy + inbound) / fx : null;
+  const firstLeg = buyerPays ? (optNumber('firstLegCny', 0) ?? 0) : 0;
+  const costUsd = fx > 0 && buy != null ? (buy + inbound + firstLeg) / fx : null;
   const discountPct = optNumber('discount', 0) ?? 0;
   const factor = 1 - discountPct / 100;
   const goalType = $('goalType')?.value || 'amount';
@@ -3619,7 +3625,7 @@ function computeMultiSiteComparison() {
       catId: '', customRate: manualComm, liveRate: null, ftiDiscountPct: ftiDisc
     });
     const commPct = commInfo?.rate ?? defaultCommissionForMode(mode);
-    if (pkg.error) {
+    if (!buyerPays && pkg.error) {
       results.push({ site: s, rule, localRate, commPct, error: pkg.error });
       continue;
     }
@@ -3635,11 +3641,11 @@ function computeMultiSiteComparison() {
         feeThresholdLocal: rule.threshold,
         feeAmountLocal: rule.fee,
         manualFixedUsd: 0,
-        usePairedFreight: true,
-        freightGateLocal: pkg.card.gate,
-        lowFreightUsd: pkg.low,
-        highFreightUsd: pkg.high,
-        flatFreightUsd: pkg.high,
+        usePairedFreight: !buyerPays,
+        freightGateLocal: buyerPays ? null : pkg.card.gate,
+        lowFreightUsd: buyerPays ? 0 : pkg.low,
+        highFreightUsd: buyerPays ? 0 : pkg.high,
+        flatFreightUsd: buyerPays ? 0 : pkg.high,
         miscUsd: number('bridgeMisc') ?? 0
       });
       if (rev) {
@@ -3663,10 +3669,10 @@ function computeMultiSiteComparison() {
       const fixedUsd = rule.fee != null && localRate > 0 ? rule.fee / localRate : 0;
       const lowCeil = rule.threshold != null && localRate > 0 ? Math.floor(rule.threshold / localRate * 100 + 1e-9) / 100 : null;
       const feeStart = fixedFeeChangeCent(lowCeil, factor, 'sale');
-      const shipStart = firstFreightCent(pkg.card.gate, localRate, 1);
-      const freightAt = lc => shipStart == null || lc == null ? pkg.high : (lc >= shipStart ? pkg.high : pkg.low);
+      const shipStart = buyerPays ? null : firstFreightCent(pkg.card.gate, localRate, 1);
+      const freightAt = lc => buyerPays ? 0 : (shipStart == null || lc == null ? pkg.high : (lc >= shipStart ? pkg.high : pkg.low));
       const retained = 1 - commPct / 100;
-      const retLossEst = returnRatePct > 0 ? ((returnLossOverride ?? (costUsd + pkg.high)) * returnRatePct / 100) : 0;
+      const retLossEst = returnRatePct > 0 ? ((returnLossOverride ?? (costUsd + (buyerPays ? 0 : pkg.high))) * returnRatePct / 100) : 0;
       const solved = solveFreightBands({
         required: costUsd + otherFixed + retLossEst + (goalType === 'margin' ? 0 : goalVal),
         retained: retained - (goalType === 'margin' ? goalVal / 100 : 0),
@@ -3722,7 +3728,7 @@ function renderMultiSiteComparison() {
     const siteCell = document.createElement('td');
     siteCell.innerHTML = '<strong>' + r.rule.name + ' (' + r.site + ')</strong>' + (isBest ? '<span class="best-site-badge">★ 最优</span>' : '');
     const freightCell = document.createElement('td');
-    freightCell.textContent = r.pkg ? usd(r.pkg.low) + ' / ' + usd(r.pkg.high) : '—';
+    freightCell.textContent = ($('shippingPayer')?.value === 'buyer_platform') ? '买家/平台承担 ($0)' : (r.pkg && !r.pkg.error ? usd(r.pkg.low) + ' / ' + usd(r.pkg.high) : '—');
     const commCell = document.createElement('td');
     commCell.textContent = Number.isFinite(r.commPct) ? r.commPct.toFixed(1) + '%' : '—';
     const priceCell = document.createElement('td');
@@ -3792,12 +3798,15 @@ function runBatchSkuPricing() {
     const commPct = parts[6] && Number.isFinite(parseFloat(parts[6])) ? parseFloat(parts[6]) : defaultComm;
     const goalVal = parts[7] && Number.isFinite(parseFloat(parts[7])) ? parseFloat(parts[7]) : defaultGoal;
 
-    if (!Number.isFinite(costCny) || costCny < 0 || !Number.isFinite(grams) || grams < 50) {
+    const batchBuyerPays = $('batchPayer')?.value === 'buyer_platform';
+    if (!Number.isFinite(costCny) || costCny < 0 || (!batchBuyerPays && (!Number.isFinite(grams) || grams < 50))) {
       out.push({ sku, error: !Number.isFinite(costCny) ? '成本无效' : '实重须 ≥ 50g' });
       continue;
     }
     const dims = [l, w, h].every(n => Number.isFinite(n) && n > 0) ? [l, w, h] : null;
-    const tier = MeliCalcEngine.resolveWeightTier(card.rows, grams, dims, null);
+    const tier = batchBuyerPays
+      ? { weight: Number.isFinite(grams) ? grams : 0, low: 0, high: 0, prev: null }
+      : MeliCalcEngine.resolveWeightTier(card.rows, grams, dims, null);
     if (!tier) {
       out.push({ sku, error: '尺寸需每边≥3cm且体积÷5000>0.02' });
       continue;
@@ -3806,8 +3815,8 @@ function runBatchSkuPricing() {
     const fixedUsd = rule.fee != null && localRate > 0 ? rule.fee / localRate : 0;
     const lowCeil = rule.threshold != null && localRate > 0 ? Math.floor(rule.threshold / localRate * 100 + 1e-9) / 100 : null;
     const feeStart = fixedFeeChangeCent(lowCeil, factor, 'sale');
-    const shipStart = firstFreightCent(card.gate, localRate, 1);
-    const freightAt = lc => shipStart == null || lc == null ? tier.high : (lc >= shipStart ? tier.high : tier.low);
+    const shipStart = batchBuyerPays ? null : firstFreightCent(card.gate, localRate, 1);
+    const freightAt = lc => batchBuyerPays ? 0 : (shipStart == null || lc == null ? tier.high : (lc >= shipStart ? tier.high : tier.low));
     const retained = 1 - commPct / 100;
     const solved = solveFreightBands({
       required: costUsd + (goalMode === 'margin' ? 0 : goalVal),
@@ -3936,19 +3945,6 @@ $('calcModeSwitch')?.addEventListener('click', e => {
   else $('price')?.focus();
 });
 
-// Wire quick preset pills for goal, goalMargin, discount
-document.querySelectorAll('.preset-pills[data-preset-target]').forEach(group => {
-  group.addEventListener('click', e => {
-    const btn = e.target.closest('button[data-preset]');
-    if (!btn) return;
-    const targetInput = $(group.dataset.presetTarget);
-    if (!targetInput) return;
-    targetInput.value = btn.dataset.preset;
-    update();
-    remember();
-  });
-});
-
 // Wire quick spec paste parser
 function applyQuickSpec() {
   const input = $('quickSpecInput');
@@ -3995,7 +3991,7 @@ $('batchDemoBtn')?.addEventListener('click', () => {
   }
   runBatchSkuPricing();
 });
-['batchSite','batchPlan','batchGoalMode','batchGoalVal','batchDiscount','batchCommission'].forEach(id => {
+['batchPayer','batchSite','batchPlan','batchGoalMode','batchGoalVal','batchDiscount','batchCommission'].forEach(id => {
   $(id)?.addEventListener('change', () => { if ($('batchInput')?.value?.trim()) runBatchSkuPricing(); });
 });
 

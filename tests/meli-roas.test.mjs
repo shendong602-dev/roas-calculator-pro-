@@ -607,3 +607,75 @@ import vm from 'node:vm';
   assert.ok(batch.every(r => !r.error && r.listingPrice > 0 && r.profitUsd > 0), 'All valid batch SKUs must yield positive listing price and profit');
 }
 console.log('ALL 25 TEST SUITES PASSED (real DOM update() smoke test, 5-site comparison, batch SKU & tier alert verified).');
+
+// Test 26: Layout cleanup (no preset pills) & buyer/platform shipping payer with seller first-leg + inbound cost.
+assert.ok(!html.includes('preset-pills'), 'Preset pills ($3/$5/$8/$12) must be removed for clean 2-column grid alignment');
+assert.ok(html.includes('id="shippingPayer"') && html.includes('id="firstLegCny"'), 'Shipping payer selector and first-leg CNY input must exist');
+{
+  const mainScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const elemMap = new Map();
+  function makeEl(id = '', tag = 'div') {
+    return {
+      id, tagName: tag.toUpperCase(), _val: '',
+      get value() { return this._val; }, set value(v) { this._val = v == null ? '' : String(v); },
+      textContent: '', innerHTML: '', hidden: false, disabled: false, checked: false, open: false,
+      className: '', href: '', title: '', dataset: {}, style: {}, validity: { valid: true },
+      selectedOptions: [{ textContent: '墨西哥' }], options: [],
+      get valueAsNumber() { const n = Number(this._val); return this._val === '' ? NaN : n; },
+      classList: { _s: new Set(), add(...a){a.forEach(x=>this._s.add(x));}, remove(...a){a.forEach(x=>this._s.delete(x));}, toggle(x,f){f?this._s.add(x):this._s.delete(x);}, contains(x){return this._s.has(x);} },
+      addEventListener() {}, removeEventListener() {}, setAttribute(k,v){this[k]=v;}, getAttribute(k){return this[k]??null;},
+      focus(){}, click(){}, append(){}, replaceChildren(){}, after(){}, add(){}, closest(){return null;},
+      querySelector(){return makeEl();}, querySelectorAll(){return [];},
+      getBoundingClientRect(){return {left:0,right:100,top:0,bottom:100};},
+      parentElement: { after(){}, classList:{toggle(){},add(){},remove(){}} }
+    };
+  }
+  for (const m of html.matchAll(/\bid="([^"]+)"/g)) if (!elemMap.has(m[1])) elemMap.set(m[1], makeEl(m[1]));
+  const vals = {
+    site: 'MX', fulfillment: 'direct', fx: '7.0', local: '20',
+    cost: '28', inbound: '3.5', firstLegCny: '10.5', shippingPayer: 'buyer_platform',
+    pricingBasis: 'net', price: '10', goalType: 'amount', goal: '3', goalMargin: '20',
+    grams: '', length: '', width: '', height: '', weightRule: 'mx', bill: '',
+    catPlan: 'Classic', commissionMode: 'manual', commission: '16', fixedMode: 'official',
+    thresholdBasis: 'sale', fixed: '0', discount: '0', withholding: '0', taxRate: '0',
+    other: '0', intl: '0', variable: '0', minimum: '0', globalRateMode: 'apply',
+    returnRatePct: '0', returnLossPerReturn: '', bridgeNet: '10', bridgeFixedMode: 'official',
+    bridgeFreight: 'cainiao', bridgeMisc: '0', adInputMode: 'budget', adSpend: '100',
+    adRoasInput: '5', adSharePct: '100', published: 'draft', singleBand: 'unknown', freightMode: 'single'
+  };
+  for (const [k, v] of Object.entries(vals)) if (elemMap.has(k)) elemMap.get(k).value = v;
+  elemMap.get('quickEstToggle').checked = true;
+  const store = new Map();
+  const sb = {
+    console, Math, Number, String, Boolean, Array, Object, Set, Map, Date, JSON, RegExp, Error, Promise,
+    Intl, URL, Blob, Uint8Array, parseFloat, parseInt, isFinite, isNaN,
+    setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+    matchMedia: () => ({ matches: false }), crypto: { randomUUID: () => 'u' },
+    atob: s => Buffer.from(s, 'base64').toString('binary'),
+    Option: function(t, v) { return { textContent: t, value: v }; },
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k,v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
+    location: { origin: 'http://localhost', hash: '#calculator', href: 'http://localhost/mercado-libre/' },
+    navigator: { clipboard: { writeText: async () => {} } },
+    fetch: async () => ({ ok: false, status: 503, json: async () => ({}) }),
+    AbortSignal: { timeout: () => ({}) },
+    document: {
+      body: makeEl('body', 'body'),
+      getElementById: id => elemMap.get(id) ?? null,
+      querySelector: sel => { const m = sel.match(/\[data-mode="([^"]+)"\]/); return m ? { textContent: m[1] } : makeEl(); },
+      querySelectorAll: () => [], createElement: t => makeEl('', t), addEventListener() {}
+    },
+    window: { addEventListener() {}, location: { origin: 'http://localhost', hash: '#calculator' } }
+  };
+  sb.globalThis = sb; sb.self = sb;
+  vm.createContext(sb);
+  vm.runInContext(mainScript + '\n;globalThis.__t = { update, computeMultiSiteComparison };', sb);
+  sb.__t.update();
+  // Seller cost = (28 + 3.5 + 10.5) / 7.0 = $6.00; Net Proceeds = $10.00; shipping = $0; profit = $4.00!
+  assert.strictEqual(elemMap.get('costOut').textContent, '$6.00', 'Cost must sum purchase + inbound + firstLegCny');
+  assert.strictEqual(elemMap.get('mainShipping').textContent, '$0.00', 'Seller shipping must be $0.00 when buyer/platform pays shipping');
+  assert.strictEqual(elemMap.get('profit').textContent, '$4.00', 'Net profit must be $10.00 - $6.00 = $4.00 without deducting Cainiao freight');
+  assert.ok(elemMap.get('target').textContent.startsWith('$'), 'Reverse listing price must work without weight when buyer/platform pays shipping');
+  const ms = sb.__t.computeMultiSiteComparison();
+  assert.ok(ms.every(r => !r.error && r.shippingUsd === 0), 'All 5 sites must compute cleanly with $0 seller shipping');
+}
+console.log('ALL 26 TEST SUITES PASSED (clean layout & buyer/platform shipping + seller first-leg/inbound verified).');
