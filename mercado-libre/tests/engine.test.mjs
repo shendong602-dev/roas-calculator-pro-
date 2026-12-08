@@ -1556,3 +1556,11 @@ test('store mode switching preserves net auto-calc, subcategories translate to C
   assert.match(html, /function classifyAdviceTone\(title, alert\)/);
   assert.match(html, /advice-row\.is-danger/);
 });
+
+test('Ads module renders top-tier dynamic Product Ads operator advice covering Target ROAS, CPC/CVR funnel, TACOS share, and stop-loss/scale actions', () => {
+  assert.match(html, /id="adExpertAdviceBox"/);
+  assert.match(html, /function renderAdExpertAdvice\(unit, ad, ctx\)/);
+  assert.match(html, /美客多 Product Ads 后台 Target ROAS 三档设定参考/);
+  assert.match(html, /不同转化率（CVR）下的保本最高 CPC 参考/);
+  assert.match(html, /广告花费 ' \+ usd\(ad\.spend\) \+ ' 但 0 成交/);
+});
