@@ -3331,7 +3331,7 @@ function update() {
     baseProfit:profit
   });
   renderTierAlertPill({
-    site, rule, local, full, isNetReverseMode, pkgInfo: null,
+    site, rule, local, full, isNetReverseMode, pkgInfo: cainiaoAuto ? { ...cainiaoAuto, card: { gate: cainiaoAuto.gate } } : null,
     netReverse, listPrice, target, profit, profitAt, paired, officialFreight:false,
     shipStart, lowFreight, highFreight
   });
