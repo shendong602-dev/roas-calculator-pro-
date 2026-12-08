@@ -2325,7 +2325,7 @@ function syncFreightCard() {
 }
 
 const buyerShippingRateKey='meli-buyer-shipping-rate-cards-v1';
-const buyerShippingCards=readSaved(buyerShippingRateKey,{});
+const buyerShippingCardsRaw=readSaved(buyerShippingRateKey,{});
 let currentBuyerShippingSite='';
 let buyerShippingAutoSnapshot=null;
 function buyerCurrencyForSite(site) {
@@ -2357,7 +2357,7 @@ function normalizeBuyerShippingCards(saved) {
   }
   return normalized;
 }
-Object.assign(buyerShippingCards,normalizeBuyerShippingCards(buyerShippingCards));
+const buyerShippingCards=normalizeBuyerShippingCards(buyerShippingCardsRaw);
 function clearBuyerShippingQuote({clearValue=false}={}) {
   if(!buyerShippingAutoSnapshot)return;
   const input=$('buyerShippingPaid'), currency=$('buyerShippingCurrency');
