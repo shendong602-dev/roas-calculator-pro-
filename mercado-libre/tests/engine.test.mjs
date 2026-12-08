@@ -389,12 +389,13 @@ test('saved exact store commission takes precedence over official and category r
 });
 
 
+
 test('buyer shipping saved cards are validated and malformed browser storage cannot break startup', () => {
-  const block = html.match(/function normalizeBuyerShippingCards\(saved\) \{([\\s\\S]*?)\\n\}/);
+  const block = html.match(/function normalizeBuyerShippingCards\(saved\) \{([\s\S]*?)\n\}/);
   assert.ok(block, 'buyer shipping card normalizer must exist');
   const rules = Object.fromEntries(['MX','BR','CL','CO','AR'].map(site => [site,{name:site,currency:'USD'}]));
   const sandbox = {rules,Object};
-  vm.runInNewContext(`this.normalize = function(saved) { ${block[1]}\\n}`, sandbox);
+  vm.runInNewContext('this.normalize = function(saved) {' + block[1] + String.fromCharCode(10) + '}', sandbox);
   const good = {MX:{name:'MX table',currency:'MXN',rule:'dim',divisor:5000,boundary:'inclusive',rows:[[500,30],[1000,45]]}};
   const result = sandbox.normalize(good);
   assert.equal(result.MX.rows.length,2);
