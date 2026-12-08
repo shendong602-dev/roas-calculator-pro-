@@ -574,6 +574,15 @@ test('buyer shipping estimator uses site-specific saved cards and package volume
   assert.match(html, /setBuyerShippingQuote\(match\.amount,card\.currency\)/);
 });
 
+test('five-site comparison uses each site buyer freight card as fallback instead of assuming zero', () => {
+  assert.match(html, /const buyerShippingUsdForSite = site =>/);
+  assert.match(html, /const card = buyerShippingCards\[site\]/);
+  assert.match(html, /const shippingForSite = site => MeliCalcEngine\.resolvePlatformTailFreight/);
+  assert.match(html, /buyerPaidShippingUsd: buyerShippingUsdForSite\(site\)/);
+  assert.match(html, /const manualShippingUsd = shippingForSite\(site\)/);
+  assert.doesNotMatch(html, /buyerPays \? 0 : amountToUsd/);
+});
+
 test('official category fee lookup accepts zero-percent rates and retries failed lookups', () => {
   assert.match(html, /Number\.isFinite\(quote\.rate\)&&quote\.rate>=0&&quote\.rate<100/);
   assert.match(html, /!v\?\.error&&Number\.isFinite\(rate\)&&rate>=0&&rate<100/);
