@@ -3770,9 +3770,35 @@ function computeMultiSiteComparison() {
   const ftiDisc = number('ftiDiscountPct') ?? 0;
   const shipInput = number('shipping');
   const shipCurrency = $('currency').value;
-  const manualShippingUsd = isNet && !fullManaged
-    ? (number('bridgeShip') ?? number('bridgeShipFlat') ?? (buyerPays ? null : amountToUsd(shipInput,shipCurrency,currentSite)))
-    : (buyerPays ? 0 : amountToUsd(shipInput,shipCurrency,currentSite));
+  const buyerShippingUsdForSite = site => {
+    if (!buyerPays || fullManaged) return null;
+    if (site === currentSite) {
+      const entered = optNumber('buyerShippingPaid',null);
+      if (entered != null) {
+        const currency = $('buyerShippingCurrency')?.value || buyerCurrencyForSite(site);
+        const rate = currency === 'USD' ? 1 : currency === 'CNY' ? fx :
+          (fxData?.rates?.[currency] ?? fallbackFxData.rates[currency]);
+        return rate > 0 ? entered / rate : null;
+      }
+      if ($('buyerShippingUse')?.value !== 'auto') return null;
+    }
+    const card = buyerShippingCards[site];
+    if (!card) return null;
+    const match = buyerShippingMatch(site,card);
+    if (!match.row) return null;
+    const rate = card.currency === 'USD' ? 1 : card.currency === 'CNY' ? fx :
+      (fxData?.rates?.[card.currency] ?? fallbackFxData.rates[card.currency]);
+    return rate > 0 ? match.amount / rate : null;
+  };
+  const shippingForSite = site => MeliCalcEngine.resolvePlatformTailFreight({
+    platformShippingUsd: site === currentSite && isNet && !fullManaged
+      ? (number('bridgeShip') ?? number('bridgeShipFlat')) : null,
+    manualShippingUsd: site === currentSite && shipInput != null
+      ? amountToUsd(shipInput,shipCurrency,currentSite) : null,
+    buyerPaidShippingUsd: buyerShippingUsdForSite(site),
+    buyerPaysShipping: buyerPays && !fullManaged,
+    fullyManaged: fullManaged
+  }).amount;
   const results = [];
 
   for (const site of sites) {
@@ -3790,11 +3816,14 @@ function computeMultiSiteComparison() {
       liveRate,ftiDiscountPct:ftiDisc
     });
     const commPct = fullManaged ? 0 : (commInfo?.rate ?? (site===currentSite && manualComm!=null ? manualComm : defaultCommissionForMode(mode)));
+    const manualShippingUsd = shippingForSite(site);
     if(manualShippingUsd==null){
-      results.push({site,rule,localRate,commPct,error:isNet?'净结算倒推需要平台实际 shipping_cost；请填入费用明细或明确填 0。':'卖家承担尾程时，请填写平台实际尾程运费。'});
+      results.push({site,rule,localRate,commPct,error:isNet
+        ? '需要平台实际 shipping_cost，或该站点买家支付运费估算。请填写实际费用或配置该站点买家运费档位。'
+        : '需要该站点的平台尾程运费；可填写实际费用或配置买家运费档位作为估算。'});
       continue;
     }
-    const shippingUsd = manualShippingUsd ?? 0;
+    const shippingUsd = manualShippingUsd;
     let listingPrice=null,salePrice=null,fixedFeeUsd=0,netProfit=null,netMarginPct=null,beRoas=null;
     if (fullManaged) {
       if (netTarget > 0 && costUsd != null) {
