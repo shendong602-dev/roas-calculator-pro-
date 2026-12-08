@@ -1523,9 +1523,11 @@ const MeliCalcEngine = (function () {
   function reverseNetToListingPrice(opts) {
     const net = opts.netProceeds;
     const commPct = opts.commissionPct;
+    const taxRatePct = Number.isFinite(opts.taxRatePct) && opts.taxRatePct >= 0 ? opts.taxRatePct : 0;
+    const withholdingUsd = Number.isFinite(opts.withholdingUsd) && opts.withholdingUsd >= 0 ? opts.withholdingUsd : 0;
     const discountPct = opts.discountPct ?? 0;
     const discountMode = opts.discountMode || 'pad_listing';
-    const retained = Number.isFinite(commPct) ? 1 - commPct / 100 : 0;
+    const retained = Number.isFinite(commPct) ? 1 - (commPct + taxRatePct) / 100 : 0;
     const factor = 1 - discountPct / 100;
     if (!(net > 0) || !(retained > 0) || !(factor > 0)) return null;
 
@@ -1547,12 +1549,14 @@ const MeliCalcEngine = (function () {
         ? (saleCent < shipGateLowCent ? opts.lowFreightUsd : saleCent >= shipGateHighCent ? opts.highFreightUsd : Math.max(opts.lowFreightUsd, opts.highFreightUsd))
         : (Number.isFinite(opts.flatFreightUsd) ? opts.flatFreightUsd : base.shippingUsd);
       const commissionUsd = salePrice * commPct / 100;
-      const achievedNet = salePrice - commissionUsd - fixedFeeUsd - shippingUsd - miscUsd;
+      const taxUsd = salePrice * taxRatePct / 100 + withholdingUsd;
+      const achievedNet = salePrice - commissionUsd - taxUsd - fixedFeeUsd - shippingUsd - miscUsd;
       return {
         netProceeds: net,
         salePrice,
         listingPrice: base.listingPrice,
         commissionUsd,
+        taxUsd,
         fixedFeeUsd,
         shippingUsd,
         miscUsd,
@@ -1595,7 +1599,7 @@ const MeliCalcEngine = (function () {
       const ship = shipAtCent(start);
       if (ship == null) continue;
       const fixed = feeAtCent(start);
-      const saleCent = Math.max(start, Math.ceil(((net + ship + fixed + miscUsd) / retained) * 100 - 1e-8));
+      const saleCent = Math.max(start, Math.ceil(((net + ship + fixed + withholdingUsd + miscUsd) / retained) * 100 - 1e-8));
       if (Number.isSafeInteger(saleCent) && saleCent < end) {
         // Find the minimum listing cent whose rounded checkout amount reaches
         // the required sale cent. ceil2(salePrice / factor) overprices some
@@ -1615,13 +1619,15 @@ const MeliCalcEngine = (function () {
         if (actualFixed == null || actualShip == null) continue;
         const salePrice = actualSaleCent / 100;
         const commissionUsd = salePrice * commPct / 100;
-        const achievedNet = salePrice - commissionUsd - actualFixed - actualShip - miscUsd;
+        const taxUsd = salePrice * taxRatePct / 100 + withholdingUsd;
+        const achievedNet = salePrice - commissionUsd - taxUsd - actualFixed - actualShip - miscUsd;
         if (achievedNet + 1e-9 < net) continue;
         return {
           netProceeds: net,
           salePrice,
           listingPrice,
           commissionUsd,
+          taxUsd,
           fixedFeeUsd: actualFixed,
           shippingUsd: actualShip,
           miscUsd,
@@ -3406,6 +3412,8 @@ function update() {
     ? MeliCalcEngine.reverseNetToListingPrice({
       netProceeds:activeNetTarget,
       commissionPct:rawCommission,
+      taxRatePct:taxRate??0,
+      withholdingUsd:withholding??0,
       discountPct:number('discount')??0,
       discountMode:'product_discount',
       localRate:local,
@@ -3468,7 +3476,8 @@ function update() {
   text('shippingOut', fullyManaged ? '由美客多负责，不从 global_net_proceeds 重复扣除' :
     (displayedPlatformFreight == null ? '待填写卖家实际承担运费（或勾选买家承担）' : usd(displayedPlatformFreight) + freightSourceNote));
   text('costOutLabel', '采购成本 + 贴标与入仓'); text('costOut',usd(cost));
-  const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
+  const taxBaseSale = isNetReverseMode && netReverse ? netReverse.salePrice : (sales ?? targetSales);
+  const taxUsdDisplay = withholding == null || taxBaseSale == null ? null : withholding + taxBaseSale * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
   text('extraOut', usd(other == null || variableNonAd == null || sales == null ? null : other + sales * variableNonAd / 100));
   text('ruleSummary',full ? '当前按卖家净结算额核算。平台已计入净结算的佣金和物流不再另扣。' :
@@ -4342,7 +4351,7 @@ function computeMultiSiteComparison() {
       }
     } else if (isNet && netTarget > 0) {
       const rev=MeliCalcEngine.reverseNetToListingPrice({
-        netProceeds:netTarget,commissionPct:commPct,discountPct,discountMode:'product_discount',localRate,
+        netProceeds:netTarget,commissionPct:commPct,taxRatePct,withholdingUsd,discountPct,discountMode:'product_discount',localRate,
         minUsd:rule.directMin??0,useOfficialFee:rule.fee!=null&&rule.threshold!=null,
         feeThresholdLocal:rule.threshold,feeAmountLocal:rule.fee,manualFixedUsd:0,
         usePairedFreight:false,freightGateLocal:null,lowFreightUsd:null,highFreightUsd:null,
@@ -4566,7 +4575,7 @@ function runBatchSkuPricing() {
       if(platformShippingUsd==null){out.push({sku,billWeight,volumetricGrams,weightBasis,commPct,error:'净结算倒推在卖家承担运费时必须提供平台实际 shipping_cost（第 10 列或主页面费用明细）'});continue;}
       if(!Number.isFinite(platformShippingUsd)||platformShippingUsd<0){out.push({sku,billWeight,volumetricGrams,weightBasis,commPct,error:'平台 shipping_cost 必须为非负金额'});continue;}
       const rev=MeliCalcEngine.reverseNetToListingPrice({
-        netProceeds,commissionPct:commPct,discountPct,discountMode:'product_discount',localRate,
+        netProceeds,commissionPct:commPct,taxRatePct,withholdingUsd,discountPct,discountMode:'product_discount',localRate,
         minUsd:rule.directMin??0,useOfficialFee,
         feeThresholdLocal:rule.threshold,feeAmountLocal:rule.fee,
         manualFixedUsd:number('fixed')??0,usePairedFreight:false,

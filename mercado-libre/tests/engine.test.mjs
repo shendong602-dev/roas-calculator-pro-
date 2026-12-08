@@ -999,3 +999,22 @@ test('net-proceeds product_discount mode discounts the regular listing price and
   const u1 = engine.evaluateScenario({ salePrice: withDisc.salePrice, costUsd: 7, commissionPct: 16, fixedFeeUsd: 0, sellerShippingUsd: 0 });
   assert.ok(u1.preAdProfit < u0.preAdProfit, 'Actual unit profit must drop when product campaign discount is applied');
 });
+
+
+test('net-proceeds reverse pricing updates selling price when taxRatePct or withholdingUsd is entered', () => {
+  const base = engine.reverseNetToListingPrice({
+    netProceeds: 15, commissionPct: 16, taxRatePct: 0, withholdingUsd: 0,
+    discountPct: 0, discountMode: 'product_discount', localRate: 20,
+    minUsd: 0, useOfficialFee: false, manualFixedUsd: 0,
+    usePairedFreight: false, flatFreightUsd: 0, miscUsd: 0
+  });
+  const withTax = engine.reverseNetToListingPrice({
+    netProceeds: 15, commissionPct: 16, taxRatePct: 16, withholdingUsd: 1.5,
+    discountPct: 0, discountMode: 'product_discount', localRate: 20,
+    minUsd: 0, useOfficialFee: false, manualFixedUsd: 0,
+    usePairedFreight: false, flatFreightUsd: 0, miscUsd: 0
+  });
+  assert.ok(base && withTax);
+  assert.ok(withTax.listingPrice > base.listingPrice, 'Entering taxRatePct and withholdingUsd must increase the reverse selling price');
+  assert.ok(withTax.achievedNet >= 15, 'Achieved net after commission + tax + withholding must still reach target net proceeds');
+});
