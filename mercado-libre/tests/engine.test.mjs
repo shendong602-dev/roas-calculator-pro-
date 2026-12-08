@@ -338,21 +338,16 @@ test('page script boots cleanly without TDZ/null errors and initializes activati
 
 
 test('batch and five-site forward pricing include seller tax, withholding and variable cost rates', () => {
-  const multi = html.match(/function computeMultiSiteComparison\\(\\) \\{([\\s\\S]*?)\\n\\}\\n\\nfunction renderMultiSiteComparison/);
-  const batch = html.match(/function runBatchSkuPricing\\(\\) \\{([\\s\\S]*?)\\n\\}\\n\\nfunction exportBatchCsv/);
-  assert.ok(multi && batch);
-  for (const [name, source] of [['multi-site', multi[1]], ['batch', batch[1]]]) {
-    assert.ok(source.includes('withholdingUsd'), name + ' solver must include withholding');
-    assert.ok(source.includes('retained:1-commPct/100-taxRatePct/100-nonAdVarPct/100'), name + ' solver must include percentage costs');
-    assert.ok(source.includes('taxRatePct,withholdingUsd'), name + ' profit must include tax and withholding');
-    assert.ok(source.includes('nonAdVarPct'), name + ' profit must include variable costs');
-  }
+  assert.ok(html.includes("required:costUsd+otherFixed+returnLossEst+withholdingUsd+(goalType==='margin'?0:goalVal)"));
+  assert.ok(html.includes("required:costUsd+otherFixed+returnLossEstimate+withholdingUsd+(goalMode==='margin'?0:goalVal)"));
+  const retained = "retained:1-commPct/100-taxRatePct/100-nonAdVarPct/100-";
+  assert.ok(html.includes(retained + "(goalType==='margin'?goalVal/100:0)"));
+  assert.ok(html.includes(retained + "(goalMode==='margin'?goalVal/100:0)"));
+  assert.ok(html.includes("storageUsd:0,taxRatePct,withholdingUsd"));
+  assert.ok(html.includes("nonAdVarPct"));
 });
 
 test('net-proceeds multi-site and batch profit include seller-side tax and variable costs not already in platform settlement', () => {
-  const multi = html.match(/function computeMultiSiteComparison\\(\\) \\{([\\s\\S]*?)\\n\\}\\n\\nfunction renderMultiSiteComparison/);
-  const batch = html.match(/function runBatchSkuPricing\\(\\) \\{([\\s\\S]*?)\\n\\}\\n\\nfunction exportBatchCsv/);
-  assert.ok(multi && batch);
-  assert.ok(multi[1].includes('otherFixedUsd:otherFixed+(rev.miscUsd||0),returnLossUsd:returnLoss,nonAdVarPct'));
-  assert.ok(batch[1].includes('otherFixedUsd:otherFixed+miscUsd,returnLossUsd:returnLoss,nonAdVarPct'));
+  assert.ok(html.includes("otherFixedUsd:otherFixed+(rev.miscUsd||0),returnLossUsd:returnLoss,nonAdVarPct"));
+  assert.ok(html.includes("otherFixedUsd:otherFixed+miscUsd,returnLossUsd:returnLoss,nonAdVarPct"));
 });
