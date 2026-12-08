@@ -224,3 +224,34 @@ test('batch calculator accepts a real 0% commission and validates partial dimens
   assert.match(html, /parts\[6\]!==undefined&&parts\[6\]!==''\?Number\(parts\[6\]\):defaultComm/);
   assert.match(html, /长、宽、高必须全部填写，或全部留空/);
 });
+
+test('full-managed economics use global_net_proceeds without re-deducting marketplace fees or tail shipping', () => {
+  assert.match(html, /当前\/目标供货净收益 global_net_proceeds/);
+  assert.match(html, /const commission = full \? 0 : rawCommission/);
+  assert.match(html, /hide\('buyerShippingInputField',fullyManaged\)/);
+  assert.match(html, /publishedNetIncrease/);
+  const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
+  const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
+  assert.ok(multi && batch);
+  assert.match(multi[1], /computeUnitEconomics/);
+  assert.match(batch[1], /computeUnitEconomics/);
+  assert.match(batch[1], /global_net_proceeds/);
+  const unit = engine.computeUnitEconomics({
+    salePrice: 100, costUsd: 20, commissionPct: 0, fixedFeeUsd: 0,
+    shippingUsd: 0, storageUsd: 0, taxRatePct: 10, withholdingUsd: 2,
+    otherFixedUsd: 3, returnLossUsd: 5, nonAdVarPct: 5
+  });
+  assert.equal(unit.preAdProfit, 55);
+  assert.equal(unit.preAdMargin, 0.55);
+  assert.equal(unit.breakEvenRoas, 100 / 55);
+});
+
+test('Dongguan handoff rate cards are scoped consistently by operating model and site', () => {
+  assert.match(html, /weightRateCards\[ctx\.key\]/);
+  assert.match(html, /weightRateCards\[\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)\]/);
+  const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
+  const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
+  assert.ok(multi && batch);
+  assert.match(multi[1], /weightRateCards\[\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)\]/);
+  assert.match(batch[1], /weightRateCards\[\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)\]/);
+});
