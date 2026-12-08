@@ -198,6 +198,66 @@ test('actual ad review mode derives ROAS and campaign profit from recorded sales
   assert.equal(ad.totalCampaignProfit,80);
 });
 
+test('realistic discounted product reconciles seller costs, returns and actual ad spend', () => {
+  // Example: $29.99 listing, seller-funded 10% discount, $9 landed cost,
+  // $3.50 seller freight, $0.40 storage, 5% return rate and actual ad data.
+  const listingPrice = 29.99;
+  const salePrice = Math.round(listingPrice * 0.90 * 100) / 100;
+  assert.equal(salePrice, 26.99);
+  const landedCost = 8 + 1;
+  const returnLossReserve = (landedCost + 3.50 + 0.40) * 0.05;
+  const unit = engine.computeUnitEconomics({
+    salePrice, costUsd:landedCost, commissionPct:16, fixedFeeUsd:0,
+    shippingUsd:3.50, storageUsd:0.40, taxRatePct:0, withholdingUsd:0,
+    otherFixedUsd:0, returnLossUsd:returnLossReserve, nonAdVarPct:1
+  });
+  assert.ok(Math.abs(unit.commissionUsd-4.3184)<1e-9);
+  assert.ok(Math.abs(unit.returnLossUsd-0.645)<1e-9);
+  assert.ok(Math.abs(unit.preAdProfit-8.8567)<1e-9);
+
+  const ad = engine.computeAdMetrics(unit, {
+    mode:'actual', adSpend:40, adSales:200, adSharePct:60
+  });
+  assert.equal(ad.roas,5);
+  assert.ok(Math.abs(ad.totalSales-(200/0.6))<1e-9);
+  assert.ok(Math.abs(ad.totalOrders-(200/0.6/salePrice))<1e-9);
+  assert.ok(Math.abs(ad.blendedAdPerUnit-3.24)<1e-9);
+  assert.ok(Math.abs(ad.postAdUnitProfitBlended-5.6167)<1e-9);
+  assert.ok(Math.abs(ad.totalCampaignProfit-(ad.totalOrders*unit.preAdProfit-40))<1e-9);
+  assert.ok(Math.abs(ad.totalCampaignProfit-69.222)<0.01);
+});
+
+test('buyer-paid platform shipping is displayed separately and never enters seller profit', () => {
+  const unit = engine.computeUnitEconomics({
+    salePrice:50, costUsd:20, commissionPct:10, fixedFeeUsd:0,
+    shippingUsd:0, storageUsd:0, taxRatePct:0, withholdingUsd:0,
+    otherFixedUsd:0, returnLossUsd:0, nonAdVarPct:0
+  });
+  const buyerPaidShipping = 6.50;
+  assert.equal(unit.shippingUsd,0);
+  assert.equal(unit.preAdProfit,25);
+  assert.equal(buyerPaidShipping,6.50);
+  // The buyer-paid shipping value is intentionally not part of the unit
+  // economics payload; the UI's seller freight resolver returns zero.
+  assert.match(html, /const quote = \(full \|\| buyerPaysShipping\) \? 0 : number\('shipping'\)/);
+  assert.match(html, /if \(buyerPaysShipping\) return 0/);
+  assert.match(html, /buyerShippingOut/);
+});
+
+test('actual ad spend is deducted once from campaign contribution profit', () => {
+  const unit = engine.computeUnitEconomics({
+    salePrice:100, costUsd:30, commissionPct:10, fixedFeeUsd:0,
+    shippingUsd:0, storageUsd:0, taxRatePct:0, withholdingUsd:0,
+    otherFixedUsd:0, returnLossUsd:0, nonAdVarPct:0
+  });
+  const ad = engine.computeAdMetrics(unit, {
+    mode:'actual', adSpend:30, adSales:150, adSharePct:50
+  });
+  const expected = ad.totalOrders * unit.preAdProfit - 30;
+  assert.ok(Math.abs(ad.totalCampaignProfit-expected)<1e-9);
+  assert.ok(Math.abs(ad.totalCampaignProfit-(ad.totalOrders*90-30))<1e-9);
+});
+
 test('campaign discount rate and amount are rendered in the breakdown', () => {
   assert.match(html, /id="discountRateOut"/);
   assert.match(html, /text\('discountRateOut',displayDiscountPct/);
