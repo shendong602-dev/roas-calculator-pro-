@@ -1928,6 +1928,19 @@ function restore(data) {
     }
   }
 }
+// One-time migration: this seller's confirmed direct-shipping workflow has buyer-paid
+// platform delivery by default. Older drafts could retain an unchecked box and block
+// net-proceeds pricing even though no seller tail-freight is due.
+const buyerShippingPreferenceMigrationKey = 'meli-buyer-shipping-default-migrated-v1';
+function migrateBuyerShippingPreference() {
+  let migrated = false;
+  try { migrated = localStorage.getItem(buyerShippingPreferenceMigrationKey) === '1'; } catch {}
+  if (migrated) return;
+  if ((mode === 'standard' || mode === 'fti') && $('logistics').value === 'direct') {
+    $('buyerPaysShipping').checked = true;
+  }
+  try { localStorage.setItem(buyerShippingPreferenceMigrationKey, '1'); } catch {}
+}
 function chooseMode(next) {
   mode = next;
   document.querySelectorAll('[data-mode]').forEach(button=>
@@ -3541,6 +3554,7 @@ $('publicFees').addEventListener('click',()=>{
   remember();
 });
 $('noShipping').addEventListener('click',()=>{
+  $('buyerPaysShipping').checked = true;
   $('shipping').value = '0';
   update();
   remember();
@@ -4345,6 +4359,7 @@ if (lastDraft && ['standard','fti','semi','full','local'].includes(lastDraft.mod
   chooseMode(lastDraft.mode);
   activeRoute = route();
 }
+migrateBuyerShippingPreference();
 applyRates(false);
 applyGlobalDefaultsToForm(false);
 renderGlobalActiveBar();
