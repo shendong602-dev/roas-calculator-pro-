@@ -112,6 +112,92 @@ test('ROAS calculations use the same discounted sale price and unit margin', () 
   assert.ok(Math.abs(ad.postAdUnitProfitAdOnly - (45.6 - 18)) < 1e-9);
 });
 
+test('complete unit profit includes every seller-side cost exactly once', () => {
+  const unit = engine.computeUnitEconomics({
+    salePrice:80, costUsd:20, commissionPct:15, fixedFeeUsd:2,
+    shippingUsd:5, storageUsd:1, taxRatePct:5, withholdingUsd:3,
+    otherFixedUsd:2, returnLossUsd:4, nonAdVarPct:2
+  });
+  assert.equal(unit.commissionUsd,12);
+  assert.equal(unit.taxTotalUsd,7);
+  assert.equal(unit.otherTotalUsd,3.6);
+  assert.equal(unit.totalPreAdCost,54.6);
+  assert.ok(Math.abs(unit.preAdProfit-25.4)<1e-9);
+  assert.ok(Math.abs(unit.preAdMargin-0.3175)<1e-9);
+  assert.ok(Math.abs(unit.breakEvenRoas-(80/25.4))<1e-9);
+});
+
+test('seller-funded discount is reflected in realized revenue before commission and profit', () => {
+  const quote = engine.reverseNetToListingPrice({
+    netProceeds:50, commissionPct:16, discountPct:10, localRate:1,
+    minUsd:0, useOfficialFee:false, manualFixedUsd:0,
+    usePairedFreight:false, flatFreightUsd:0, miscUsd:0
+  });
+  assert.ok(quote);
+  const unit = engine.computeUnitEconomics({
+    salePrice:quote.salePrice, costUsd:20, commissionPct:16,
+    fixedFeeUsd:quote.fixedFeeUsd, shippingUsd:quote.shippingUsd,
+    storageUsd:0, taxRatePct:0, withholdingUsd:0,
+    otherFixedUsd:quote.miscUsd, returnLossUsd:0, nonAdVarPct:0
+  });
+  assert.equal(unit.commissionUsd, quote.salePrice*0.16);
+  assert.ok(unit.preAdProfit < quote.salePrice-20);
+  assert.ok(quote.salePrice < quote.listingPrice);
+});
+
+test('return loss reserve and variable seller fees reduce profit and ad break-even consistently', () => {
+  const base = engine.computeUnitEconomics({
+    salePrice:100, costUsd:30, commissionPct:15, fixedFeeUsd:2,
+    shippingUsd:4, storageUsd:0, taxRatePct:0, withholdingUsd:0,
+    otherFixedUsd:0, returnLossUsd:0, nonAdVarPct:0
+  });
+  const reserved = engine.computeUnitEconomics({
+    salePrice:100, costUsd:30, commissionPct:15, fixedFeeUsd:2,
+    shippingUsd:4, storageUsd:0, taxRatePct:0, withholdingUsd:0,
+    otherFixedUsd:0, returnLossUsd:5, nonAdVarPct:3
+  });
+  assert.equal(base.preAdProfit,49);
+  assert.equal(reserved.preAdProfit,41);
+  assert.ok(reserved.breakEvenRoas > base.breakEvenRoas);
+});
+
+test('ad spend allocation reconciles ad-only CPA, blended unit profit and campaign profit', () => {
+  const unit = engine.computeUnitEconomics({
+    salePrice:80, costUsd:20, commissionPct:15, fixedFeeUsd:2,
+    shippingUsd:5, storageUsd:1, taxRatePct:5, withholdingUsd:3,
+    otherFixedUsd:2, returnLossUsd:4, nonAdVarPct:2
+  });
+  const ad = engine.computeAdMetrics(unit, {
+    mode:'budget', adSpend:10, adRoas:4, adSharePct:50
+  });
+  assert.equal(ad.adSales,40);
+  assert.equal(ad.totalSales,80);
+  assert.equal(ad.adOrders,0.5);
+  assert.equal(ad.totalOrders,1);
+  assert.equal(ad.cpa,20);
+  assert.equal(ad.blendedAdPerUnit,10);
+  assert.ok(Math.abs(ad.postAdUnitProfitAdOnly-5.4)<1e-9);
+  assert.ok(Math.abs(ad.postAdUnitProfitBlended-15.4)<1e-9);
+  assert.ok(Math.abs(ad.totalCampaignProfit-15.4)<1e-9);
+  assert.equal(ad.tacos,12.5);
+});
+
+test('actual ad review mode derives ROAS and campaign profit from recorded sales and spend', () => {
+  const unit = engine.computeUnitEconomics({
+    salePrice:50, costUsd:20, commissionPct:10, fixedFeeUsd:0,
+    shippingUsd:0, storageUsd:0, taxRatePct:0, withholdingUsd:0,
+    otherFixedUsd:0, returnLossUsd:0, nonAdVarPct:0
+  });
+  const ad = engine.computeAdMetrics(unit, {
+    mode:'actual', adSpend:20, adSales:100, adSharePct:50
+  });
+  assert.equal(ad.roas,5);
+  assert.equal(ad.totalSales,200);
+  assert.equal(ad.totalOrders,4);
+  assert.equal(ad.blendedAdPerUnit,5);
+  assert.equal(ad.totalCampaignProfit,100);
+});
+
 test('campaign discount rate and amount are rendered in the breakdown', () => {
   assert.match(html, /id="discountRateOut"/);
   assert.match(html, /text\('discountRateOut',displayDiscountPct/);
