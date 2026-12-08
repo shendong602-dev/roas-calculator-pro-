@@ -527,7 +527,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label id="firstLegField" hidden>头程运费 · 人民币<input id="firstLegCny" type="number" min="0" step="any" value="0" placeholder="卖家承担的头程费用"></label>
 <label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="net" selected>按净收益核算 · 自动倒推前台价</option><option value="gross">按前台标价正向核算</option></select></label>
 <label><span id="priceLabel">当前标价 · USD</span><input id="price" type="number" min=".01" step="any" placeholder="填后显示当前利润"></label>
-<label>定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
+<label id="goalTypeField">定价目标<select id="goalType"><option value="amount">每件赚多少 · USD</option><option value="margin">净利润率 · %</option></select></label>
 <label id="goalAmountField">目标单件利润 · USD<input id="goal" type="number" min="0" step="any" value="0"></label>
 <label id="goalMarginField" hidden>目标净利润率 %<input id="goalMargin" type="number" min="0" max="99.99" step="any" value="15"></label>
 
@@ -2514,8 +2514,10 @@ function update() {
   const publicSchedule = standard && (logistics === 'direct' || (logistics === 'warehouse' && rule.warehouseMin));
   const useTiers = !full && publicSchedule && $('fixedMode').value === 'official';
   const marginMode = $('goalType').value === 'margin';
-  hide('goalAmountField',marginMode);
-  hide('goalMarginField',!marginMode);
+  const hideGoalInputs = !fullyManaged && full;
+  hide('goalTypeField', hideGoalInputs);
+  hide('goalAmountField', hideGoalInputs || marginMode);
+  hide('goalMarginField', hideGoalInputs || !marginMode);
   hide('thresholdBasisField',!useTiers);
   hide('publicFees',full || !publicSchedule || rule.fee == null);
   const selectedCategory = categoryInfo();
@@ -2532,7 +2534,7 @@ function update() {
   hide('fixedModeField',!publicSchedule || rule.fee == null);
   hide('fulfillmentField',!crossBorder);
   text('commissionLabel',fti ? 'FTI 实际扣点 %（含减免）' : '类目扣点 %');
-  text('priceLabel',full ? (mode === 'standard' && logistics === 'direct' ? '目标净收益 / Net Proceeds · USD（自动倒推刊登价）' : '期望/当前净收益 · USD（自动倒推前台价）') : '当前前台标价 · USD');
+  text('priceLabel',full ? '平台结算到账额（Net Proceeds）· USD' : '当前前台标价 · USD');
   $('price').placeholder = full && mode === 'standard' && logistics === 'direct'
     ? '输入希望美客多扣除佣金与卖家运费后的净结算金额'
     : '填后显示当前利润';
