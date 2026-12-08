@@ -554,7 +554,7 @@ test('package dimensions remain available for buyer shipping weight calculations
 
 test('buyer-paid marketplace freight stays separate from revenue and can estimate platform tail cost', () => {
   assert.match(html, /text\('buyerShippingOut',[\s\S]*?buyerShippingUsd/);
-  assert.match(html, /买家支付给美客多的运费（独立展示；缺少实际 shipping_cost 时可作尾程估算）/);
+  assert.match(html, /买家支付给美客多的运费（单独展示；缺少实际 shipping_cost 时可作尾程估算）/);
   assert.match(html, /buyerShippingAutoSnapshot/);
   assert.match(html, /function syncBuyerShippingCard\(\)/);
   assert.match(html, /此金额单独展示、不作为卖家收入；缺少实际 shipping_cost 时/);
