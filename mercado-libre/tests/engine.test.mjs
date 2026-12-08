@@ -354,7 +354,7 @@ test('buyer-paid marketplace shipping is displayed separately and never added to
 });
 
 test('buyer shipping estimator uses site-specific saved cards and package volumetric divisor', () => {
-  assert.match(html, /const buyerShippingCards=readSaved\(buyerShippingRateKey,\{\}\)/);
+  assert.match(html, /const buyerShippingCardsRaw=readSaved\(buyerShippingRateKey,\{\}\)/);
   assert.match(html, /const site=\$\('site'\)\.value, card=buyerShippingCards\[site\]/);
   assert.match(html, /MeliCalcEngine\.resolveHandoffWeight\(\{/);
   assert.match(html, /MeliCalcEngine\.resolveHandoffBand\(card\.rows,weight\.weight,card\.boundary\)/);
