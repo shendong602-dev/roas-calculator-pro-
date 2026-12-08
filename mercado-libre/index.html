@@ -523,7 +523,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>人民币 / 1 USD<input id="fx" type="number" min=".0001" step="any" placeholder="输入结汇汇率"></label>
 <label>商品成本 · 人民币<input id="cost" type="number" min="0" step="any" placeholder="单件采购或生产成本"></label>
 <label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="0"></label>
-<label id="shippingPayerField">物流运费承担方式<select id="shippingPayer"><option value="seller_cainiao">卖家承担菜鸟/平台运费（按公式分档）</option><option value="buyer_platform">买家承担物流 / 平台承担尾程（卖家仅付头程+贴标入仓）</option></select></label>
 <label id="firstLegField" hidden>头程运费 · 人民币<input id="firstLegCny" type="number" min="0" step="any" value="0" placeholder="卖家承担的头程费用"></label>
 <label id="pricingBasisField">后台定价方式<select id="pricingBasis"><option value="net" selected>按净收益核算 · 自动倒推前台价</option><option value="gross">按前台标价正向核算</option></select></label>
 <label><span id="priceLabel">当前标价 · USD</span><input id="price" type="number" min=".01" step="any" placeholder="填后显示当前利润"></label>
@@ -835,7 +834,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div class="metric">当前单件净利润<strong id="profit">—</strong></div>
 <div class="metric">当前净利润率<strong id="margin">—</strong></div>
 <div class="metric" ><span id="breakEvenLabel">保本标价</span><strong id="breakEven">—</strong></div>
-<div class="metric">卖家承担物流<strong id="mainShipping">—</strong></div>
+<div class="metric"><span id="mainShippingLabel">卖家承担物流</span><strong id="mainShipping">—</strong></div>
 </div>
 <div class="metrics-roas">
 <div class="metric">盈亏平衡 ROAS<strong id="heroBeRoas">—</strong></div>
@@ -853,7 +852,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div><dt id="targetLocalLabel">建议价折合当地币</dt><dd id="targetLocal">—</dd></div>
 <div id="commissionLine"><dt>类目佣金</dt><dd id="commissionOut">—</dd></div>
 <div id="fixedLine"><dt>低价单件费</dt><dd id="fixedOut">—</dd></div>
-<div><dt>卖家承担物流</dt><dd id="shippingOut">—</dd></div>
+<div><dt id="shippingOutLabel">卖家承担物流</dt><dd id="shippingOut">—</dd></div>
 <div><dt id="costOutLabel">商品、贴标与入仓</dt><dd id="costOut">—</dd></div>
 <div id="storageLine" hidden><dt>墨西哥 Full 仓储及处理</dt><dd id="storageOut">—</dd></div>
 <div><dt>税费（站点税率 + 代扣）</dt><dd id="taxOut">—</dd></div>
@@ -1826,7 +1825,7 @@ async function refreshRates(force = false, reconnect = false) {
 const scenarioKey = 'meli-pricing-scenarios-v2';
 const draftKey = 'meli-pricing-drafts-v2';
 const fields = [...$('form').querySelectorAll('input:not([type=password]):not([data-freight-editor]):not([data-transient]),select:not([data-freight-editor]):not([data-transient])')];
-const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr','quickNetUsd','ftiDiscountPct','returnRatePct','returnLossPerReturn','shippingPayer','firstLegCny']);
+const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr','quickNetUsd','ftiDiscountPct','returnRatePct','returnLossPerReturn','firstLegCny']);
 function readSaved(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
@@ -2587,7 +2586,7 @@ function update() {
   text('shipNote',quoteHint + (mxFull ?
     ' 官网墨西哥 Full 说明中，订单达到 MXN 299 时由卖家承担运费，适用信誉折扣。' : ''));
 
-  const buyerPaysShipping = $('shippingPayer')?.value === 'buyer_platform';
+  const buyerPaysShipping = mode === 'semi' || mode === 'full';
   hide('firstLegField', !buyerPaysShipping);
   const fx = number('fx'), local = number('local'), buy = number('cost'), inbound = optNumber('inbound', 0);
   const firstLegCny = buyerPaysShipping ? optNumber('firstLegCny', 0) : 0;
@@ -2686,7 +2685,7 @@ function update() {
   text('margin',profit == null || !sales ? '—' : (profit / sales * 100).toFixed(1) + '%');
   text('sales',usd(sales)); text('discountAmount',listPrice!=null&&sales!=null?usd(Math.max(0,listPrice-sales)):'—'); text('fixedOut',usd(actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
   text('commissionOut',usd(sales == null || commission == null ? null : sales * commission / 100));
-  text('shippingOut', buyerPaysShipping ? '$0.00（买家/平台承担）' : usd(shipping)); text('costOutLabel', buyerPaysShipping ? '采购、头程与贴标入仓' : '商品、贴标与入仓'); text('costOut',usd(cost));
+  text('mainShippingLabel', buyerPaysShipping ? '平台承担尾程' : (full ? '买家承担运费' : '卖家承担物流')); text('shippingOutLabel', buyerPaysShipping ? '平台承担尾程（卖家仅付头程+贴标）' : (full ? '买家承担运费（计入前台价）' : '卖家承担物流')); text('shippingOut', buyerPaysShipping ? '$0.00（平台承担）' : usd(shipping)); text('costOutLabel', buyerPaysShipping ? '采购、头程与贴标入仓' : '商品、贴标与入仓'); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
   text('extraOut', usd(other == null || variableNonAd == null || sales == null ? null : other + sales * variableNonAd / 100));
@@ -2852,7 +2851,7 @@ function update() {
     hide('quickNetStrip', false);
     text('quickNetOut', usd(netReverse.listingPrice));
     text('quickNetLocal', netReverse.localListingPrice ? '约 ' + asLocal(netReverse.localListingPrice, rule.currency) : '');
-    text('quickNetDetail', '目标净收益 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd || 0) > 0 ? ' ＋ 其他平台费 ' + usd(netReverse.miscUsd) : ''));
+    text('quickNetDetail', '目标净收益 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 买家承担运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd || 0) > 0 ? ' ＋ 其他平台费 ' + usd(netReverse.miscUsd) : ''));
     hide('bridgeSummary', false);
     text('bridgeHighlight', usd(netReverse.listingPrice));
     text('bridgeSummaryNote', '按净收益 ' + usd(netReverse.netProceeds) + ' 自动倒推前台价（' + (netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '') + '）');
@@ -2869,7 +2868,7 @@ function update() {
       hide('targetGuide', false);
       const netProfitEst = cost != null && extra != null && activeReturnLoss != null ? (netReverse.netProceeds * (1 - (variable ?? 0) / 100 - taxRate / 100) - cost - extra - (shipping ?? 0) - activeReturnLoss) : null;
       const netMarginOnListing = netProfitEst != null && netReverse.salePrice > 0 ? (netProfitEst / netReverse.salePrice * 100).toFixed(1) + '%' : '—';
-      text('targetGuide', ''+'卖家净收益 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
+      text('targetGuide', ''+'卖家净收益 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 买家承担运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
       if (netProfitEst != null) {
         text('profit', usd(netProfitEst));
         $('profit').classList.toggle('negative', netProfitEst < 0);
@@ -3083,7 +3082,7 @@ function renderOfficialFeePanel({site,rule,info,netReverse,netReverseEstimate,co
 
   const reverseReady=Boolean(netReverse&&hasWeight&&useOfficialFreight);
   if(reverseReady){
-    set('officialFeeShippingLabel','菜鸟公开费表运费');
+    set('officialFeeShippingLabel','买家承担运费（菜鸟公开费表）');
     set('officialFeeShipping',usd(netReverse.shippingUsd));
     set('officialFeeFreightBand',netReverse.hitHighFreight?'高价档':'低价档');
     set('officialFeeFreightBandMeta','门槛 '+info.card.gate.toLocaleString()+' '+rule.currency+
@@ -3597,7 +3596,7 @@ function renderTierAlertPill({site, rule, local, full, isNetReverseMode, pkgInfo
 
 function computeMultiSiteComparison() {
   const sites = ['MX', 'BR', 'CL', 'CO', 'AR'];
-  const buyerPays = $('shippingPayer')?.value === 'buyer_platform';
+  const buyerPays = mode === 'semi' || mode === 'full';
   const fx = number('fx') ?? fxData?.rates?.CNY ?? 7.0;
   const buy = number('cost');
   const inbound = optNumber('inbound', 0) ?? 0;
@@ -3730,7 +3729,7 @@ function renderMultiSiteComparison() {
     const siteCell = document.createElement('td');
     siteCell.innerHTML = '<strong>' + r.rule.name + ' (' + r.site + ')</strong>' + (isBest ? '<span class="best-site-badge">★ 最优</span>' : '');
     const freightCell = document.createElement('td');
-    freightCell.textContent = ($('shippingPayer')?.value === 'buyer_platform') ? '买家/平台承担 ($0)' : (r.pkg && !r.pkg.error ? usd(r.pkg.low) + ' / ' + usd(r.pkg.high) : '—');
+    freightCell.textContent = (mode === 'semi' || mode === 'full') ? '买家/平台承担 ($0)' : (r.pkg && !r.pkg.error ? usd(r.pkg.low) + ' / ' + usd(r.pkg.high) : '—');
     const commCell = document.createElement('td');
     commCell.textContent = Number.isFinite(r.commPct) ? r.commPct.toFixed(1) + '%' : '—';
     const priceCell = document.createElement('td');

@@ -608,9 +608,10 @@ import vm from 'node:vm';
 }
 console.log('ALL 25 TEST SUITES PASSED (real DOM update() smoke test, 5-site comparison, batch SKU & tier alert verified).');
 
-// Test 26: Layout cleanup (no preset pills) & buyer/platform shipping payer with seller first-leg + inbound cost.
+// Test 26: Layout cleanup (no preset pills, no redundant shippingPayer dropdown) & Net Proceeds displays 买家承担运费.
 assert.ok(!html.includes('preset-pills'), 'Preset pills ($3/$5/$8/$12) must be removed for clean 2-column grid alignment');
-assert.ok(html.includes('id="shippingPayer"') && html.includes('id="firstLegCny"'), 'Shipping payer selector and first-leg CNY input must exist');
+assert.ok(!html.includes('id="shippingPayer"'), 'Redundant shippingPayer dropdown must be removed');
+assert.ok(html.includes('id="firstLegCny"'), 'First-leg CNY input must exist for semi/full modes');
 {
   const mainScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const elemMap = new Map();
@@ -633,9 +634,9 @@ assert.ok(html.includes('id="shippingPayer"') && html.includes('id="firstLegCny"
   for (const m of html.matchAll(/\bid="([^"]+)"/g)) if (!elemMap.has(m[1])) elemMap.set(m[1], makeEl(m[1]));
   const vals = {
     site: 'MX', fulfillment: 'direct', fx: '7.0', local: '20',
-    cost: '28', inbound: '3.5', firstLegCny: '10.5', shippingPayer: 'buyer_platform',
+    cost: '28', inbound: '3.5', firstLegCny: '10.5',
     pricingBasis: 'net', price: '10', goalType: 'amount', goal: '3', goalMargin: '20',
-    grams: '', length: '', width: '', height: '', weightRule: 'mx', bill: '',
+    grams: '300', length: '', width: '', height: '', weightRule: 'mx', bill: '',
     catPlan: 'Classic', commissionMode: 'manual', commission: '16', fixedMode: 'official',
     thresholdBasis: 'sale', fixed: '0', discount: '0', withholding: '0', taxRate: '0',
     other: '0', intl: '0', variable: '0', minimum: '0', globalRateMode: 'apply',
@@ -668,14 +669,16 @@ assert.ok(html.includes('id="shippingPayer"') && html.includes('id="firstLegCny"
   };
   sb.globalThis = sb; sb.self = sb;
   vm.createContext(sb);
-  vm.runInContext(mainScript + '\n;globalThis.__t = { update, computeMultiSiteComparison };', sb);
+  vm.runInContext(mainScript + '\n;globalThis.__t = { update, setModeVal: v => { mode = v; } };', sb);
+  // 1) Standard direct Net Proceeds mode: displays 买家承担运费 + actual Cainiao shipping USD
   sb.__t.update();
-  // Seller cost = (28 + 3.5 + 10.5) / 7.0 = $6.00; Net Proceeds = $10.00; shipping = $0; profit = $4.00!
-  assert.strictEqual(elemMap.get('costOut').textContent, '$6.00', 'Cost must sum purchase + inbound + firstLegCny');
-  assert.strictEqual(elemMap.get('mainShipping').textContent, '$0.00', 'Seller shipping must be $0.00 when buyer/platform pays shipping');
-  assert.strictEqual(elemMap.get('profit').textContent, '$4.00', 'Net profit must be $10.00 - $6.00 = $4.00 without deducting Cainiao freight');
-  assert.ok(elemMap.get('target').textContent.startsWith('$'), 'Reverse listing price must work without weight when buyer/platform pays shipping');
-  const ms = sb.__t.computeMultiSiteComparison();
-  assert.ok(ms.every(r => !r.error && r.shippingUsd === 0), 'All 5 sites must compute cleanly with $0 seller shipping');
+  assert.strictEqual(elemMap.get('mainShippingLabel').textContent, '买家承担运费', 'Net Proceeds reverse mode must label shipping as 买家承担运费');
+  assert.ok(elemMap.get('mainShipping').textContent.startsWith('$') && elemMap.get('mainShipping').textContent !== '$0.00', 'Net Proceeds reverse mode must show the reversed buyer shipping fee');
+  // 2) Semi-managed mode: automatically shows firstLegCny & $0 platform last-mile
+  sb.__t.setModeVal('semi');
+  sb.__t.update();
+  assert.strictEqual(elemMap.get('firstLegField').hidden, false, 'Semi-managed mode must reveal firstLegCny input');
+  assert.strictEqual(elemMap.get('costOut').textContent, '$6.00', 'Semi-managed cost must sum purchase + inbound + firstLegCny');
+  assert.strictEqual(elemMap.get('mainShippingLabel').textContent, '平台承担尾程', 'Semi-managed mode must label platform last-mile clearly');
 }
-console.log('ALL 26 TEST SUITES PASSED (clean layout & buyer/platform shipping + seller first-leg/inbound verified).');
+console.log('ALL 26 TEST SUITES PASSED (buyer shipping label in reverse mode & auto semi/full first-leg verified).');
