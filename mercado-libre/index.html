@@ -2810,13 +2810,13 @@ function update() {
   const priceInputVal = readPositiveTarget('price');
   const bridgeNetInputVal = readPositiveTarget('bridgeNet');
   const activeNetTarget = isNetReverseMode
-    ? ((mode === 'standard' && logistics === 'direct')
+    ? (((mode === 'standard' || mode === 'fti') && logistics === 'direct')
       ? ((priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null))
       : ((priceInputVal > 0 ? priceInputVal : null) ?? target))
     : null;
   const pkgInfoForNet = packageQuote(site);
-  const useOfficialFreightNet = !buyerPaysShipping && mode === 'standard' && logistics === 'direct' && !pkgInfoForNet.error;
-  const requiresOfficialDtcFreight = !buyerPaysShipping && mode === 'standard' && logistics === 'direct';
+  const useOfficialFreightNet = !buyerPaysShipping && (mode === 'standard' || mode === 'fti') && logistics === 'direct' && !pkgInfoForNet.error;
+  const requiresOfficialDtcFreight = !buyerPaysShipping && (mode === 'standard' || mode === 'fti') && logistics === 'direct';
   const reverseCommissionPct = rawCommission;
   const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&
     (!requiresOfficialDtcFreight||useOfficialFreightNet) ? MeliCalcEngine.reverseNetToListingPrice({
@@ -2900,7 +2900,7 @@ function update() {
       text('fixedOut', usd(netReverse.fixedFeeUsd));
       text('shippingOut', usd(netReverse.shippingUsd));
     }
-  } else if (isNetReverseMode && mode === 'standard' && logistics === 'direct') {
+  } else if (isNetReverseMode && (mode === 'standard' || mode === 'fti') && logistics === 'direct') {
     hide('quickNetStrip', true);
     hide('bridgeSummary', true);
     text('targetLabel', '自动倒推前台售价（按目标净收益）');
@@ -2916,12 +2916,12 @@ function update() {
           ? '请先获取或填写有效的商品类目佣金率。'
           : '当前条件无法倒推出有效售价，请检查站点费用参数。';
     text('targetGuide', reverseBlockReason);
-    text('mainShipping', '—');
+    text('mainShipping', !pkgInfoForNet.error ? (usd(pkgInfoForNet.low) + ' / ' + usd(pkgInfoForNet.high)) : '—');
     text('sales', '—');
     text('discountAmount', '—');
     text('commissionOut', '—');
     text('fixedOut', '—');
-    text('shippingOut', '—');
+    text('shippingOut', !pkgInfoForNet.error ? (usd(pkgInfoForNet.low) + ' / ' + usd(pkgInfoForNet.high)) : '—');
     text('profit', '—');
     text('margin', '—');
     $('applyTarget').disabled = true;
@@ -2932,7 +2932,7 @@ function update() {
   updateRoasPanel({
     site,rule,fx,local,full,
     salePrice:(isNetReverseMode&&netReverse)?netReverse.salePrice:
-      (isNetReverseMode&&mode==='standard'&&logistics==='direct'?null:(sales??targetSales)),
+      (isNetReverseMode&&(mode==='standard'||mode==='fti')&&logistics==='direct'?null:(sales??targetSales)),
     usingTargetPrice:(isNetReverseMode&&netReverse)?true:(sales==null&&targetSales!=null),
     costUsd:cost,
     commissionPct:(isNetReverseMode&&netReverse)?reverseCommissionPct:(full?0:(commission??0)),
@@ -3052,7 +3052,7 @@ function commissionSourceDescription(category, rate, publicCommission) {
 }
 
 function renderOfficialFeePanel({site,rule,info,netReverse,netReverseEstimate,commissionPct,category,publicCommission,useOfficialFreight,local}) {
-  const eligible=mode==='standard'&&$('fulfillment').value==='direct'&&$('pricingBasis').value==='net';
+  const eligible=(mode==='standard'||mode==='fti')&&$('fulfillment').value==='direct'&&$('pricingBasis').value==='net';
   hide('officialFeePanel',!eligible);
   if(!eligible)return;
   const set=(id,value)=>text(id,value==null||value===''?'—':String(value));

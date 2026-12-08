@@ -674,6 +674,11 @@ assert.ok(html.includes('id="firstLegCny"'), 'First-leg CNY input must exist for
   sb.__t.update();
   assert.strictEqual(elemMap.get('mainShippingLabel').textContent, '买家承担运费', 'Net Proceeds reverse mode must label shipping as 买家承担运费');
   assert.ok(elemMap.get('mainShipping').textContent.startsWith('$') && elemMap.get('mainShipping').textContent !== '$0.00', 'Net Proceeds reverse mode must show the reversed buyer shipping fee');
+  // 1b) FTI VIP direct Net Proceeds mode: must also display real buyer shipping fee (never $0.00!)
+  sb.__t.setModeVal('fti');
+  sb.__t.update();
+  assert.strictEqual(elemMap.get('mainShippingLabel').textContent, '买家承担运费', 'FTI Net Proceeds mode must label shipping as 买家承担运费');
+  assert.ok(elemMap.get('mainShipping').textContent.startsWith('$') && elemMap.get('mainShipping').textContent !== '$0.00', 'FTI Net Proceeds mode must show real Cainiao buyer shipping fee, got: ' + elemMap.get('mainShipping').textContent);
   // 2) Semi-managed mode: automatically shows firstLegCny & $0 platform last-mile
   sb.__t.setModeVal('semi');
   sb.__t.update();
