@@ -278,7 +278,22 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 .official-fee-links{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;font-size:12px}
 .official-fee-links a{color:#d9f99b;text-underline-offset:3px}
 .official-fee-note{margin:9px 0 0;font-size:11.5px;line-height:1.5;color:#b7d1bd}
-@media(max-width:520px){.official-fee-grid{grid-template-columns:1fr}}
+.meli-api-panel{margin-top:12px;padding:12px;border:1px solid #456b58;border-radius:10px;background:#132820;color:#eaf5eb}
+.meli-api-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.meli-api-head strong{font-size:13px}
+.meli-api-status{font-size:11px;color:#c8e4cc}
+.meli-api-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.meli-api-cell{padding:9px;border:1px solid #315546;border-radius:8px;background:#1c382d;min-width:0}
+.meli-api-cell span{display:block;font-size:11px;color:#b7d1bd}
+.meli-api-cell strong{display:block;margin-top:3px;font-size:14px;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.meli-api-cell small{display:block;margin-top:3px;color:#b7d1bd;font-size:11px;line-height:1.4}
+.meli-api-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px}
+.meli-api-actions label{flex:1 1 170px;min-width:150px}
+.meli-api-actions input{width:100%}
+.meli-api-actions button{flex:0 0 auto}
+.meli-api-message{margin:8px 0 0;color:#c8e4cc;font-size:11.5px;line-height:1.5}
+.meli-api-warning{color:#ffe0a6}
+@media(max-width:520px){.official-fee-grid,.meli-api-grid{grid-template-columns:1fr}.meli-api-actions button{width:100%}}
 .pref-summary-strip{margin-top:16px;padding:11px 14px;border-radius:10px;background:#f2f6ee;border:1px solid #d9e5d2;font-size:13.5px;color:#2c4d3b}
 .prefs .prefs-grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 @media(max-width:1020px){.prefs .prefs-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -432,7 +447,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>高 · cm<input id="height" type="number" min=".01" step="any"></label>
 </div>
 <div class="grid" style="margin-top:13px">
-<label>体积重规则<select id="weightRule"><option value="quote">采用平台报价计费重</option><option value="mx">墨西哥卖家学院示例 · ÷6000</option><option value="custom">我的渠道有指定除数</option></select></label>
+<label>体积重规则<select id="weightRule"><option value="mx">美客多官方包裹体积公式 · ÷5000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数（非官方）</option></select></label>
 <label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
 <label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
 
@@ -445,7 +460,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <strong id="weightTierTitle">输入打包实重（g）或长宽高（cm），实时显示命中运费档位</strong>
       <div class="weight-tier-pills" id="weightTierPills"></div>
     </div>
-    <p class="small" id="weightTierDesc" style="margin:0">仅填实重即可直接匹配档位；补填长宽高自动按 ÷6000 核算体积重并取较大值。</p>
+    <p class="small" id="weightTierDesc" style="margin:0">填入最终包装实重和三边。默认按美客多刊登包裹体积校验公式 ÷5000 计算体积重，再与实重比较；所有商品均按手动输入的包装实重和尺寸计算。</p>
     <table class="tier-table-mini" id="weightTierTable" hidden>
       <thead><tr><th>重量档位（上限）</th><th>低价档运费 (USD)</th><th>高价档运费 (USD)</th><th>档位说明</th></tr></thead>
       <tbody id="weightTierBody"></tbody>
@@ -502,7 +517,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label id="thresholdBasisField" hidden>低价档使用哪种价格<select id="thresholdBasis"><option value="sale">折后成交价</option><option value="listing">活动前标价</option></select></label>
 <label id="fixedField">单件费 · USD<input id="fixed" type="number" min="0" step="any" placeholder="确认免收时填 0"></label>
 <label id="localField" hidden><span id="localLabel">当地币 / 1 USD</span><input id="local" type="number" min=".0001" step="any" placeholder="使用平台汇率"></label>
-<label>卖家承担折扣 %<input id="discount" type="number" min="0" max="99.99" step="any" value="0"></label>
+<label>活动折扣（卖家承担）%<input id="discount" type="number" min="0" max="99.99" step="any" value="0"></label>
 </div><div class="inline inline-actions"><button id="publicFees" type="button" hidden>套用本站公开单件费</button></div>
 <p id="officialNote" class="small"></p>
 <div class="sub-block" id="siteTaxBlock">
@@ -683,6 +698,8 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <details class="card" id="settings"><summary>商品其他费用</summary><div class="grid">
 <label id="intlField">另计国际段 · USD<input id="intl" type="number" min="0" step="any" value="0"></label>
 <label>其他固定费用 · USD<input id="other" type="number" min="0" step="any" value="0"></label>
+<label>预计退货率 · %<input id="returnRatePct" type="number" min="0" max="100" step="any" value="0" placeholder="例如 5"></label>
+<label>每笔退货不可回收损失 · USD<input id="returnLossPerReturn" type="number" min="0" step="any" placeholder="留空自动按商品成本 + 卖家运费估算"></label>
 
 <label>全局费用<select id="globalRateMode"><option value="apply">应用当前浏览器设定</option><option value="skip">仅算此商品的费用</option></select></label><label>商品专属费率 %<input id="variable" type="number" min="0" max="99.99" step="any" value="0"></label>
 <label id="minimumField">店铺最低刊登价 · USD<input id="minimum" type="number" min="0" step="any" value="0"></label>
@@ -724,6 +741,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <p class="hero-formula-line">折后成交价 − 采购入仓 − 平台佣金 − 低价单件费 − 物流仓储 − 税费与变动费</p>
 <details class="hero-breakdown" id="breakdown" open><summary>▾ 单件费用明细（含跨境运费、税费与广告分摊）</summary><dl>
 <div><dt id="salesLabel">折后成交价</dt><dd id="sales">—</dd></div>
+<div id="discountAmountLine"><dt>活动折扣金额（卖家承担）</dt><dd id="discountAmount">—</dd></div>
 <div><dt id="targetLocalLabel">建议价折合当地币</dt><dd id="targetLocal">—</dd></div>
 <div id="commissionLine"><dt>类目佣金</dt><dd id="commissionOut">—</dd></div>
 <div id="fixedLine"><dt>低价单件费</dt><dd id="fixedOut">—</dd></div>
@@ -732,6 +750,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div id="storageLine" hidden><dt>墨西哥 Full 仓储及处理</dt><dd id="storageOut">—</dd></div>
 <div><dt>税费（站点税率 + 代扣）</dt><dd id="taxOut">—</dd></div>
 <div><dt>其他固定与比例费用</dt><dd id="extraOut">—</dd></div>
+<div><dt>退货预期损失（按退货率计提）</dt><dd id="returnLossOut">—</dd></div>
 <div><dt>广告前单件毛利</dt><dd id="preAdProfitOut">—</dd></div>
 <div><dt>单件广告分摊（综合）</dt><dd id="adUnitOut">—</dd></div>
 <div><dt>广告后单件净利润</dt><dd id="postAdProfitOut">—</dd></div>
@@ -742,20 +761,25 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <span class="official-fee-chip" id="officialFeeStatus">等待计算</span>
   </div>
   <div class="official-fee-grid">
-    <div class="official-fee-item"><span>菜鸟官方运费</span><strong id="officialFeeShipping">—</strong><small id="officialFeeShippingMeta">等待重量档位</small></div>
+    <div class="official-fee-item"><span id="officialFeeShippingLabel">菜鸟公开费表运费</span><strong id="officialFeeShipping">—</strong><small id="officialFeeShippingMeta">等待重量档位</small></div>
     <div class="official-fee-item"><span>商品销售佣金</span><strong id="officialFeeCommission">—</strong><small id="officialFeeCommissionMeta">等待佣金来源</small></div>
     <div class="official-fee-item"><span>平台计费重量</span><strong id="officialFeeWeight">—</strong><small id="officialFeeWeightMeta">填写包装实重和尺寸</small></div>
-    <div class="official-fee-item"><span>运费售价档</span><strong id="officialFeeFreightBand">—</strong><small id="officialFeeFreightBandMeta">等待倒推售价</small></div>
+    <div class="official-fee-item"><span>运费售价档 / 费用来源</span><strong id="officialFeeFreightBand">—</strong><small id="officialFeeFreightBandMeta">等待倒推售价</small></div>
     <div class="official-fee-item"><span>固定单件费用</span><strong id="officialFeeFixed">—</strong><small id="officialFeeFixedMeta">按站点规则核算</small></div>
-    <div class="official-fee-item"><span>平台费用合计</span><strong id="officialFeeTotal">—</strong><small id="officialFeeTotalMeta">佣金 + 运费 + 固定费</small></div>
+    <div class="official-fee-item"><span>倒推前台标价</span><strong id="officialFeeListingPrice">—</strong><small id="officialFeeListingPriceMeta">含活动前标价</small></div>
+    <div class="official-fee-item"><span>活动折后成交价</span><strong id="officialFeeSalePrice">—</strong><small id="officialFeeSalePriceMeta">标价扣除卖家活动折扣</small></div>
+    <div class="official-fee-item"><span>卖家承担活动折扣</span><strong id="officialFeeDiscount">—</strong><small id="officialFeeDiscountMeta">活动前标价 − 折后成交价</small></div>
+    <div class="official-fee-item"><span>目标 Net Proceeds</span><strong id="officialFeeNetProceeds">—</strong><small id="officialFeeNetProceedsMeta">目标卖家净结算额</small></div>
+    <div class="official-fee-item"><span>佣金金额</span><strong id="officialFeeCommissionAmount">—</strong><small id="officialFeeCommissionAmountMeta">折后成交价 × 佣金率</small></div>
+    <div class="official-fee-item"><span>其他平台费用</span><strong id="officialFeeMisc">—</strong><small id="officialFeeMiscMeta">不含已单列佣金和运费</small></div>
+    <div class="official-fee-item"><span>平台费用总额</span><strong id="officialFeeTotal">—</strong><small id="officialFeeTotalMeta">佣金 + 运费 + 固定费 + 其他费用</small></div>
+    <div class="official-fee-item"><span>预计到账净额</span><strong id="officialFeeAchievedNet">—</strong><small id="officialFeeAchievedNetMeta">应达到目标 Net Proceeds</small></div>
   </div>
   <div class="official-fee-links">
     <a id="officialFreightSourceLink" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">美客多官方运费表 ↗</a>
     <a id="officialCommissionSourceLink" href="https://global-selling.mercadolibre.com/landing/selling-fee" target="_blank" rel="noopener">美客多官方佣金页 ↗</a>
-    <a href="https://global-selling.mercadolibre.com/devsite/en_us/authentication-and-authorization-global-selling/global-listing" target="_blank" rel="noopener">已刊登商品费用明细 API ↗</a>
   </div>
-  <p class="official-fee-note" id="officialFeeNote">刊登前按公开规则估算；实际成交费用以商品详情和订单结算为准。</p>
-</div>
+  <p class="official-fee-note" id="officialFeeNote">商品费用按各站公开费表、类目佣金及包装重量尺寸规则核算。</p>
 </section>
 <section class="card" id="marketAdvice" hidden><h2>跳档与运营建议</h2><div id="bandAdvice"></div></section>
 <section class="card" id="opsPanel" hidden><h2>报价诊断</h2><div id="quoteDiagnosis"></div></section>
@@ -778,8 +802,9 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <div class="formula-item"><strong>5. 美客多各站点差异化规则（Global Selling 公开口径）</strong>MX：≤299 MXN 收 33 MXN（自发货最低 $3 / Full $4）；BR：CBT Classic 12.5% / Premium 16.5%，≤79 BRL 收 9.6 BRL；CL：≤15,650 CLP 收 1,650 CLP；CO：≤60,000 COP 收 7,200 COP；AR：最低 $13，无统一公开固定费；UY：无统一公开固定费。各站税率默认 0%（避免与平台已代扣税费重复），需卖家自行承担时可在「商品其他费用」填写。</div>
 </div></details>
 <details class="card" id="sources"><summary>官方规则和来源</summary>
-<p class="small">2026-12-05 核对公开规则。账号费用以卖家后台为准。</p>
-<p class="small">中国直发菜鸟按含包装实重与体积重取大；官网计算体积重（kg）为长 × 宽 × 高（cm）÷ 6,000。每条线路同时按重量和刊登价分档。<a href="https://global-selling.mercadolibre.com/help/31800" target="_blank" rel="noopener">六站直发费表</a> · <a href="https://global-selling.mercadolibre.com/help/22213" target="_blank" rel="noopener">官网计费重</a></p><p class="small" id="ruleSummary"></p>
+<p class="small">2026-12-08 核对官方开发者文档与公开费率。实际店铺账单优先于公开参考费表。</p>
+<p class="small">中国大陆直发菜鸟：未刊登商品按各站官方公开重量/售价档估算；包裹体积重（kg）按长 × 宽 × 高（cm）÷ 5,000 换算，并与含包装实重取大。官方刊登包裹校验要求每边至少 3 cm、实重至少 50 g、体积 ÷ 5,000 大于 0.02。商品重量和运费由用户手动录入，并按所选国家的公开费表估算。<a href="https://global-selling.mercadolibre.com/help/31800" target="_blank" rel="noopener">各站直发公开费表</a> · <a href="https://global-selling.mercadolibre.com/devsite/manage-questions-answers-global-selling/manage-shipments" target="_blank" rel="noopener">已刊登商品运费 API</a> · <a href="https://global-selling.mercadolibre.com/devsite/zh_cn/fa-bu-xiang-mu" target="_blank" rel="noopener">官方包裹属性与体积校验</a></p>
+<p class="small">注意：/marketplace/items/{ITEM_ID}/shipping_options/cost 返回如有订单结算明细，可手动录入销售费、运费和其他平台扣费，作为实际账单对照。/sites/{SITE_ID}/shipping_options?zip_code_from=...&zip_code_to=... 是目的国本地邮编到邮编配送报价，不等同于中国大陆至拉美的菜鸟跨境运费，因此不用于替代中国直发费表。</p><p class="small" id="ruleSummary"></p>
 <p class="small">公开跨境费率适用性应与店铺核对。墨西哥、智利、哥伦比亚适用类目费率，巴西公开 Classic 为 12.5%，Premium 为 16.5%。</p>
 <p class="small"><a href="https://mercadolibre.cn/store" target="_blank" rel="noopener">美客多中国入驻指南</a> · <a href="https://global-selling.mercadolibre.com/landing/shipping-solutions" target="_blank" rel="noopener">官方履约方案</a></p>
 <p class="small"><a href="https://global-selling.mercadolibre.com/landing/pricing" target="_blank" rel="noopener">跨境公开费率</a> · <a href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">平台计算器</a> · <a href="https://global-selling.mercadolibre.com/devsite/en_us/manage-shipments" target="_blank" rel="noopener">商品运费与计费重接口</a></p>
@@ -902,6 +927,7 @@ const MeliCalcEngine = (function () {
     const taxRatePct = p.taxRatePct ?? 0;
     const withholdingUsd = p.withholdingUsd ?? 0;
     const otherFixedUsd = p.otherFixedUsd ?? 0;
+    const returnLossUsd = p.returnLossUsd ?? 0;
     const nonAdVarPct = p.nonAdVarPct ?? 0;
 
     const commissionUsd = salePrice * commissionPct / 100;
@@ -910,7 +936,7 @@ const MeliCalcEngine = (function () {
     const nonAdVarUsd = salePrice * nonAdVarPct / 100;
     const otherTotalUsd = otherFixedUsd + nonAdVarUsd;
 
-    const totalPreAdCost = costUsd + commissionUsd + fixedFeeUsd + shippingUsd + storageUsd + taxTotalUsd + otherTotalUsd;
+    const totalPreAdCost = costUsd + commissionUsd + fixedFeeUsd + shippingUsd + storageUsd + taxTotalUsd + otherTotalUsd + returnLossUsd;
     const preAdProfit = salePrice - totalPreAdCost;
     const preAdMargin = preAdProfit / salePrice;
 
@@ -933,7 +959,7 @@ const MeliCalcEngine = (function () {
 
     return {
       salePrice, costUsd, commissionUsd, fixedFeeUsd, shippingUsd, storageUsd,
-      taxTotalUsd, otherTotalUsd, totalPreAdCost,
+      taxTotalUsd, otherTotalUsd, returnLossUsd, totalPreAdCost,
       preAdProfit, preAdMargin,
       breakEvenAcos, breakEvenRoas, maxCpa,
       targetUnitProfitUsd, allowableAdPerUnit, targetAcos, targetRoas
@@ -1082,21 +1108,24 @@ const MeliCalcEngine = (function () {
   }
 
   function resolveWeightTier(rows, actualGrams, dimsCm, billableGrams) {
-    const hasDims = Array.isArray(dimsCm) && dimsCm.length === 3 && dimsCm.every(n => Number.isFinite(n) && n > 0);
-    const volWeight = hasDims ? (dimsCm[0] * dimsCm[1] * dimsCm[2]) / 6 : null;
+    const hasAnyDims = Array.isArray(dimsCm) && dimsCm.some(n => Number.isFinite(n) && n > 0);
+    const hasDims = Array.isArray(dimsCm) && dimsCm.length === 3 && dimsCm.every(n => Number.isFinite(n) && n >= 3);
+    if (hasAnyDims && !hasDims) return null;
+    if (Number.isFinite(actualGrams) && actualGrams > 0 && actualGrams < 50) return null;
+    const actualValid = Number.isFinite(actualGrams) && actualGrams >= 50;
+    const volumeKg = hasDims ? (dimsCm[0] * dimsCm[1] * dimsCm[2]) / 5000 : null;
+    if (hasDims && !(volumeKg > 0.02)) return null;
+    const volWeight = volumeKg == null ? null : volumeKg * 1000;
     let weight = null, basis = '';
-    if (Number.isFinite(billableGrams) && billableGrams > 0) { weight = billableGrams; basis = 'billable'; }
-    else if (Number.isFinite(actualGrams) && actualGrams > 0 && volWeight != null) { weight = Math.max(actualGrams, volWeight); basis = volWeight > actualGrams ? 'volumetric' : 'actual'; }
-    else if (Number.isFinite(actualGrams) && actualGrams > 0) { weight = actualGrams; basis = 'actual_only'; }
-    else if (volWeight != null) { weight = volWeight; basis = 'volumetric_only'; }
+    if (Number.isFinite(billableGrams) && billableGrams >= 50) { weight = billableGrams; basis = 'billable'; }
+    else if (actualValid && volWeight != null) { weight = Math.max(actualGrams, volWeight); basis = volWeight > actualGrams ? 'volumetric' : 'actual'; }
+    else if (actualValid) { weight = actualGrams; basis = 'actual_only'; }
     if (!(weight > 0) || !Array.isArray(rows) || !rows.length) return null;
     const index = rows.findIndex(r => r[0] === null || weight <= r[0] + 1e-8);
     if (index < 0) return null;
     const row = rows[index], next = rows[index + 1] || null, prev = index > 0 ? rows[index - 1] : null;
     const atEdge = row[0] !== null && Math.abs(row[0] - weight) < 1e-8;
-    const low = atEdge && next ? Math.max(row[1], next[1]) : row[1];
-    const high = atEdge && next ? Math.max(row[2], next[2]) : row[2];
-    return { index, weight, volWeight, basis, upper: row[0], low, high, atEdge, prev, next };
+    return { index, weight, volWeight, basis, upper: row[0], low: row[1], high: row[2], atEdge, prev, next };
   }
 
   // Reference commission table [Classic %, Premium %] by official Mercado Libre CBT top-level category (MX baseline)
@@ -1529,7 +1558,7 @@ let fxKey = '';
 let rateSource = 'public';
 const hostedRates = location.origin === 'https://shendong602-dev.github.io';
 const ratesEndpoint = 'https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/meli-exchange-rates';
-const ratesAnon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRwaWNkYW92bGN2bmFndmhyZm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MjM1NDAsImV4cCI6MjEwODk5OTU0MH0.qFUqctGmdimixgNo01US5p76_3lNmw_ciLjioejWT5w';
+const ratesAnon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJkcGljZGFvdmxjdm5hZ3Zocm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MjM1NDAsImV4cCI6MjEwODk5OTU0MH0.qFUqctGmdimixgNo01US5p76_3lNmw_ciLjioejWT5w';
 let checkedHostedRates = false;
 let lastAttempt = 0;
 const rateTime = new Intl.DateTimeFormat('zh-CN',{
@@ -1658,7 +1687,7 @@ async function refreshRates(force = false, reconnect = false) {
 const scenarioKey = 'meli-pricing-scenarios-v2';
 const draftKey = 'meli-pricing-drafts-v2';
 const fields = [...$('form').querySelectorAll('input:not([type=password]):not([data-freight-editor]),select:not([data-freight-editor]):not([data-transient])')];
-const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr','quickNetUsd','ftiDiscountPct']);
+const sharedFields = new Set(['fx','cost','inbound','sku','grams','length','width','height','goal','goalType','goalMargin','adInputMode','adSpend','adRoasInput','adSalesInput','adSharePct','adTargetProfit','adCpc','adCvr','quickNetUsd','ftiDiscountPct','returnRatePct','returnLossPerReturn']);
 function readSaved(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
@@ -1808,19 +1837,40 @@ function renderAdvice(messages) {
 
 const officialFreightData={"MX":{"gate":299,"id":41817,"rows":[[50,2.05,4.8],[100,2.16,5.1],[150,2.55,6.8],[200,2.77,7.0],[250,3.6,7.95],[300,3.85,8.35],[350,4.37,8.9],[400,4.68,9.15],[450,5.81,9.56],[500,6.05,9.78],[550,6.55,10.11],[600,6.91,10.42],[650,7.5,10.74],[700,7.8,11.08],[750,8.19,11.42],[800,8.45,11.78],[850,8.86,12.15],[900,9.15,12.56],[950,9.47,13.07],[1000,9.76,13.52],[1300,10.06,14.66],[1500,10.44,14.7],[1800,10.95,17.83],[2000,11.2,17.87],[2300,12.79,20.7],[2500,13.18,20.74],[2800,15.72,23.28],[3000,15.99,23.32],[3500,25.51,25.68],[4000,28.67,28.67],[4500,31.84,31.84],[5000,36.88,36.88],[5500,40.34,40.34],[6000,42.56,42.56],[6500,46.38,46.38],[7000,49.77,49.77],[7500,55.93,55.93],[8000,60.04,60.04],[8500,67.78,67.78],[9000,76.04,76.04],[9500,78.62,78.62],[10000,85.9,85.9],[10500,114.21,114.21],[11000,126.41,126.41],[11500,145.69,145.69],[12000,156.24,156.24],[12500,159.36,159.36],[13000,170.85,170.85],[13500,172.9,172.9],[14000,185.27,185.27],[14500,186.5,186.5],[15000,199.81,199.81],[null,212.95,212.95]]},"BR":{"gate":79,"id":41814,"rows":[[50,2.04,5.98],[100,2.15,6.31],[150,2.79,7.44],[200,2.93,7.89],[250,3.38,9.95],[300,3.68,10.12],[350,4.45,10.55],[400,4.52,10.99],[450,4.83,11.4],[500,5.08,11.52],[550,5.47,11.73],[600,5.68,11.88],[650,5.94,12.32],[700,6.19,12.69],[750,6.65,12.87],[800,6.89,13.27],[850,7.95,13.69],[900,8.1,14.02],[950,10.45,14.11],[1000,10.77,14.45],[1300,11.6,15.95],[1500,11.96,16.44],[1800,14.52,18.76],[2000,14.97,19.34],[2300,17.88,21.84],[2500,18.43,22.51],[2800,27.23,27.28],[3000,28.07,28.13],[3500,30.85,30.85],[4000,33.78,33.78],[4500,38.75,38.75],[5000,41.98,41.98],[5500,49.45,49.45],[6000,59.59,59.59],[6500,63.11,63.11],[7000,72.8,72.8],[7500,75.94,75.94],[8000,82.82,82.82],[8500,86.63,86.63],[9000,90.94,90.94],[9500,105.0,105.0],[10000,112.45,112.45],[10500,133.17,133.17],[11000,143.02,143.02],[11500,153.83,153.83],[12000,163.42,163.42],[12500,166.32,166.32],[13000,176.68,176.68],[13500,181.89,181.89],[14000,189.95,189.95],[14500,194.88,194.88],[15000,203.17,203.17],[null,215.15,215.15]]},"CL":{"gate":19990,"id":38716,"rows":[[50,1.69,5.6],[100,1.75,5.75],[150,1.92,7.5],[200,2.0,7.87],[250,2.16,9.3],[300,2.23,9.72],[350,2.68,11.51],[400,2.86,12.27],[450,3.08,13.5],[500,3.13,14.14],[550,4.02,14.92],[600,4.21,15.67],[650,4.64,16.38],[700,4.84,17.07],[750,5.16,17.76],[800,5.27,18.46],[850,5.99,19.25],[900,6.3,20.18],[950,7.3,21.4],[1000,7.78,21.75],[1300,8.71,25.07],[1500,8.78,26.68],[1800,11.24,30.37],[2000,11.29,32.41],[2300,21.18,35.94],[2500,22.6,37.87],[2800,27.0,40.36],[3000,27.5,42.62],[3500,44.04,45.91],[4000,49.32,49.32],[4500,55.53,55.53],[5000,61.69,61.69],[5500,66.52,66.52],[6000,81.3,81.3],[6500,94.75,94.75],[7000,103.35,103.35],[7500,108.27,108.27],[8000,114.6,114.6],[8500,115.0,115.0],[9000,118.2,118.2],[9500,118.7,118.7],[10000,125.21,125.21],[10500,126.2,126.2],[11000,137.68,137.68],[11500,162.67,162.67],[12000,180.19,180.19],[12500,184.32,184.32],[13000,195.15,195.15],[13500,203.29,203.29],[14000,210.13,210.13],[14500,218.89,218.89],[15000,234.48,234.48],[null,250.11,250.11]]},"CO":{"gate":60000,"id":37289,"rows":[[50,2.19,4.61],[100,2.27,4.78],[150,2.82,6.13],[200,2.95,6.41],[250,4.04,7.37],[300,4.35,7.93],[350,5.99,9.77],[400,6.24,10.17],[450,7.89,10.59],[500,8.1,10.88],[550,8.9,12.05],[600,9.15,12.39],[650,9.53,12.62],[700,9.79,12.97],[750,10.06,14.21],[800,10.34,14.6],[850,10.64,15.22],[900,10.94,15.65],[950,11.31,15.84],[1000,11.62,16.28],[1300,12.57,19.54],[1500,12.92,20.08],[1800,16.04,23.76],[2000,16.48,24.41],[2300,21.54,34.58],[2500,22.14,35.54],[2800,39.89,39.89],[3000,41.01,41.01],[3500,52.8,52.8],[4000,56.32,56.32],[4500,58.14,58.14],[5000,70.6,70.6],[5500,76.99,76.99],[6000,85.54,85.54],[6500,89.88,89.88],[7000,94.77,94.77],[7500,99.36,99.36],[8000,110.39,110.39],[8500,119.87,119.87],[9000,126.19,126.19],[9500,127.7,127.7],[10000,134.8,134.8],[10500,141.76,141.76],[11000,149.63,149.63],[11500,155.97,155.97],[12000,164.64,164.64],[12500,170.03,170.03],[13000,179.47,179.47],[13500,188.91,188.91],[14000,193.42,193.42],[14500,204.71,204.71],[15000,207.48,207.48],[null,220.33,220.33]]},"AR":{"gate":33000,"id":42837,"rows":[[50,4.88,12.99],[100,5.14,13.69],[150,5.32,14.43],[200,5.48,14.88],[250,5.72,15.33],[300,5.9,15.8],[350,6.45,16.3],[400,6.65,16.8],[450,6.93,17.33],[500,7.15,17.87],[550,7.62,18.45],[600,7.85,18.99],[650,8.09,19.57],[700,8.32,20.12],[750,8.64,20.73],[800,8.88,21.31],[850,9.75,21.96],[900,10.03,22.59],[950,10.23,23.26],[1000,10.34,23.91],[1300,10.52,25.67],[1500,11.06,27.44],[1800,12.53,29.24],[2000,13.29,31.0],[2300,17.56,32.79],[2500,18.51,34.56],[2800,24.14,37.33],[3000,25.87,39.99],[3500,45.5,45.5],[4000,50.95,50.95],[4500,56.42,56.42],[5000,61.89,61.89],[5500,67.38,67.38],[6000,72.81,72.81],[6500,78.31,78.31],[7000,83.8,83.8],[7500,89.24,89.24],[8000,94.73,94.73],[8500,100.4,100.4],[9000,106.08,106.08],[9500,111.79,111.79],[10000,117.41,117.41],[10500,150.02,150.02],[11000,164.58,164.58],[11500,170.66,170.66],[12000,176.14,176.14],[12500,181.44,181.44],[13000,186.9,186.9],[13500,192.42,192.42],[14000,197.88,197.88],[14500,202.81,202.81],[15000,206.55,206.55],[null,210.45,210.45]]},"UY":{"gate":1200,"id":48391,"rows":[[100,5.7,8.31],[200,5.7,10.2],[300,5.7,11.91],[400,5.7,13.78],[500,9.13,15.68],[600,9.13,18.71],[700,9.13,20.62],[800,9.13,22.51],[900,11.5,24.4],[1000,11.5,26.28],[1500,11.5,32.09],[2000,40.58,42.68],[2500,50.39,53.0],[3000,60.18,63.29],[3500,70.92,74.59],[4000,80.34,84.49],[4500,89.06,93.67],[5000,99.81,104.97],[5500,109.38,115.04],[6000,119.61,125.8],[6500,131.1,137.88],[7000,138.43,145.59],[7500,149.28,157.0],[8000,159.85,168.12],[8500,168.17,176.87],[9000,178.69,187.93],[9500,188.69,198.45],[10000,199.01,209.31],[10500,208.84,219.64],[11000,215.28,226.41],[11500,225.78,237.45],[12000,234.96,247.12],[12500,244.44,257.08],[13000,254.81,267.99],[13500,260.92,274.41],[14000,270.73,284.74],[14500,278.37,292.77],[15000,287.42,302.29],[null,287.42,302.29]]}};
 function packageQuote(site){
-  const card=officialFreightData[site], bill=number('bill'), actual=number('grams'), sides=['length','width','height'].map(number);
-  const hasSides=sides.every(n=>n>0);
-  const volWeight=hasSides?sides.reduce((a,b)=>a*b,1)/6:null;
+  const card=officialFreightData[site];
+  if(!card||!Array.isArray(card.rows)||!card.rows.length)return {card,error:site==='UY'?'美客多官方 Direct-to-Consumer 目前支持墨西哥、巴西、智利、哥伦比亚和阿根廷，暂不支持乌拉圭站；请切换实际可用物流方式。':(rules[site]?.name||site)+'暂无可核验的中国直发官方运费档位；请填写该线路实际报价。系统不会套用其他国家费表。'};
+  const bill=number('bill'), actual=number('grams');
+  const sides=['length','width','height'].map(number);
+  const anySide=sides.some(n=>n!=null), hasSides=sides.every(n=>n!=null&&n>0);
+  if(anySide&&!hasSides)return {card,error:'长、宽、高必须全部填写，或全部留空，不能用不完整尺寸估算。'};
+  if(actual!=null&&actual>0&&actual<50)return {card,error:'美客多刊登包裹实重最低为 50 g，请核实最终打包实重。'};
+  if(hasSides&&sides.some(n=>n<3))return {card,error:'美客多刊登包裹长、宽、高每一边均不得小于 3 cm。'};
+  const weightRule=$('weightRule')?.value||'mx';
+  const officialVolumeKg=hasSides?sides.reduce((a,b)=>a*b,1)/5000:null;
+  if(hasSides&&!(officialVolumeKg>0.02))return {card,error:'美客多包裹体积校验未通过：长×宽×高÷5000 必须大于 0.02。'};
+  const divisor=weightRule==='mx'?5000:weightRule==='custom'?number('divisor'):null;
+  const volumeKg=hasSides&&divisor>0?sides.reduce((a,b)=>a*b,1)/divisor:null;
+  const volWeight=volumeKg==null?null:volumeKg*1000;
   let weight=null, weightBasis='';
-  if(bill>0){ weight=bill; weightBasis='平台计费重'; }
-  else if(actual>0 && volWeight!=null){ weight=Math.max(actual,volWeight); weightBasis=volWeight>actual?'体积重（长×宽×高÷6000）':'打包实重'; }
-  else if(actual>0){ weight=actual; weightBasis='打包实重（未填三边）'; }
-  else if(volWeight!=null){ weight=volWeight; weightBasis='体积重（未填实重）'; }
-  if(!(weight>0))return {card,error:'填入打包实重（g）或长宽高（cm），即可实时显示官方运费档位。'};
-  const index=card.rows.findIndex(row=>row[0]===null||weight<=row[0]+1e-8), row=card.rows[index];
-  const atEdge=row[0]!==null&&Math.abs(row[0]-weight)<1e-8, next=card.rows[index+1], prev=index>0?card.rows[index-1]:null;
-  const low=atEdge&&next?Math.max(row[1],next[1]):row[1], high=atEdge&&next?Math.max(row[2],next[2]):row[2];
-  return {card,index,row,prev,next,weight,volWeight,weightBasis,low,high,atEdge,upper:row[0],note:weightBasis+' '+Number(weight.toFixed(2))+' g。低价档 '+usd(low)+'，高价档 '+usd(high)+'。'+(atEdge?'恰好处在相邻重量边界，预算采用相邻档较高运费；请核对后台。':next?'距下一档还有 '+Number((row[0]-weight).toFixed(2))+' g。':'')};
+  if(bill>0){
+    weight=bill;weightBasis='手填平台报价计费重';
+  } else if(actual>0&&volWeight!=null){
+    weight=Math.max(actual,volWeight);
+    weightBasis=weight===volWeight&&volWeight>actual?'官方体积公式（L×W×H÷5000）':'打包实重';
+    if(weightRule==='custom')weightBasis='自定义渠道体积重（非官方）';
+  } else if(actual>0){
+    weight=actual;weightBasis='打包实重（未填三边）';
+  }
+  if(!(weight>0))return {card,error:'请填写最终包装实重（至少 50 g）和可选的完整三边尺寸。'};
+  const index=card.rows.findIndex(row=>row[0]===null||weight<=row[0]+1e-8);
+  if(index<0)return {card,error:'当前计费重量超过官方费表最后一档，请先核对该站点的超重规则。'};
+  const row=card.rows[index],next=card.rows[index+1]||null,prev=index>0?card.rows[index-1]:null;
+  const atEdge=row[0]!==null&&Math.abs(row[0]-weight)<1e-8;
+  const low=row[1],high=row[2];
+  const remaining=row[0]!=null?Math.max(0,Number((row[0]-weight).toFixed(2))):null;
+  const note=weightBasis+' '+Number(weight.toFixed(2))+' g。命中 ≤ '+(row[0]==null?'15,000+':row[0].toLocaleString())+
+    ' g 档，低价档 '+usd(low)+'，高价档 '+usd(high)+'。'+(atEdge?'恰好达到本档上限，按本档官方费率计算。':next?'距下一档还有 '+remaining+' g。':'');
+  return {card,index,row,prev,next,weight,volWeight,weightBasis,low,high,atEdge,upper:row[0],note};
 }
 function netRateEstimate(net,{site,local,standard,logistics}){
  const rule=rules[site], pct=categoryInfo()?.rate??number('bridgePercent'), autoFee=$('bridgeFixedMode').value==='official', autoShip=$('bridgeFreight').value==='cainiao';
@@ -2372,18 +2422,24 @@ function update() {
   const complete = packageValues.every(n => n != null);
   const weightRule = $('weightRule').value;
   hide('divisorField',weightRule !== 'custom');
-  const divisor = weightRule === 'mx' && site === 'MX' ? 6000 : weightRule === 'custom' ? number('divisor') : null;
+  const divisor = weightRule === 'mx' ? 5000 : weightRule === 'custom' ? number('divisor') : null;
   const measured = number('bill');
-  const volume = complete && divisor ? packageValues.slice(1).reduce((a,b) => a*b,1) / divisor * 1000 : null;
-  const estimated = volume == null ? null : Math.max(packageValues[0],volume);
+  const dimensionsComplete = packageValues.slice(1).every(n => n != null && n > 0);
+  const volume = dimensionsComplete && divisor ? packageValues.slice(1).reduce((a,b) => a*b,1) / divisor * 1000 : null;
+  const officialVolumeKg = dimensionsComplete ? packageValues.slice(1).reduce((a,b) => a*b,1) / 5000 : null;
+  const estimated = volume == null || packageValues[0] == null ? null : Math.max(packageValues[0],volume);
+  const packageWarnings = [];
+  if (packageValues[0] != null && packageValues[0] < 50) packageWarnings.push('实重不得低于 50 g');
+  if (dimensionsComplete && packageValues.slice(1).some(n => n < 3)) packageWarnings.push('每条边不得低于 3 cm');
+  if (dimensionsComplete && !(officialVolumeKg > 0.02)) packageWarnings.push('长×宽×高÷5000 必须大于 0.02');
   const weight = measured != null ? '平台计费重 ' + measured.toLocaleString() + ' g' :
     estimated != null ? '估算计费重 ' + Math.round(estimated).toLocaleString() + ' g' :
     '输入最终包装的尺寸和实重，用于向平台询价。';
   const sizeCheck = complete && mxFull;
   const oversized = sizeCheck && (packageValues[0] > 25000 || Math.max(...packageValues.slice(1)) > 48);
   const sizeNote = sizeCheck ? (oversized ? ' · 超出墨西哥 Full 常规公开规格（25 kg、各边 48 cm），请核对大件白名单' : ' · 符合官网公开墨西哥 Full 重量和尺寸限制') : '';
-  text('weightResult',(volume == null ? '' : '体积重 ' + Math.round(volume).toLocaleString() + ' g · ') +
-    (weightRule === 'mx' && site !== 'MX' ? '÷6000 示例仅用于墨西哥。' : weight) + sizeNote);
+  text('weightResult',(volume == null ? '' : (weightRule === 'mx' ? '美客多官方体积公式计费重 ' : '体积重（自定义除数） ') + Math.round(volume).toLocaleString() + ' g · ') +
+    weight + (packageWarnings.length ? ' · 包裹校验：' + packageWarnings.join('；') : '') + sizeNote);
   const quoteHint = full ? '仅填实际由卖家额外承担的物流费用。' :
     logistics === 'warehouse' && crossBorder ? '填卖家实付尾程。另计的海外仓头程可填在其他费用。' :
     '按当前 SKU、包装、履约及售价档取卖家实付报价。整段物流报价仅填一次。';
@@ -2425,8 +2481,16 @@ function update() {
     return flatFreight;
   };
   const cost = fx && buy != null && inbound != null ? (buy + inbound) / fx : null;
+  const returnRateInput = $('returnRatePct').value.trim();
+  const returnRatePct = returnRateInput === '' ? 0 : number('returnRatePct');
+  const returnLossInput = $('returnLossPerReturn').value.trim();
+  const returnLossOverride = returnLossInput === '' ? null : number('returnLossPerReturn');
+  const returnLossPerReturn = returnLossInput !== '' && returnLossOverride == null ? null :
+    returnLossOverride ?? (cost != null && shipping != null ? cost + shipping + (storage ?? 0) : null);
+  const expectedReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
+    (returnLossPerReturn == null ? null : returnLossPerReturn * returnRatePct / 100);
   const retained = commission != null && variable != null ? 1 - (commission + variable + taxRate) / 100 : 0;
-  const ready = [cost,extra,fixed,discount].every(n => n != null) && retained > 0;
+  const ready = [cost,extra,fixed,discount,expectedReturnLoss].every(n => n != null) && retained > 0;
   const ratesReady = paired ? shipStart != null && lowFreight != null && highFreight != null :
     flatFreight != null && (quoteScope === 'unknown' || shipStart != null);
   const listPrice = price == null ? null : cents(price);
@@ -2439,11 +2503,11 @@ function update() {
     const delivery = freightAt(listingCent);
     if (!ready || delivery == null || listingCent == null) return null;
     const listing = listingCent / 100, sale = cents(listing * factor);
-    return sale * retained - feeAtPrice(listing,sale) - delivery - cost - extra;
+    return sale * retained - feeAtPrice(listing,sale) - delivery - cost - extra - expectedReturnLoss;
   };
   const profit = listPrice == null ? null : profitAt(Math.round(listPrice * 100));
   const solve = (amount, margin) => !ready || !ratesReady || minimum == null ? null :
-    solveFreightBands({required:cost+extra+amount,retained:retained-margin,factor,minimum,
+    solveFreightBands({required:cost+extra+amount+expectedReturnLoss,retained:retained-margin,factor,minimum,
       feeStart,shipStart,fee:fixed,freightAt});
   const target = goal == null ? null : solve(marginMode ? 0 : goal,marginMode ? goal / 100 : 0);
   const breakEven = solve(0,0);
@@ -2474,7 +2538,7 @@ function update() {
   text('quoteContext',context);
   $('profit').classList.toggle('negative',profit != null && profit < 0);
   text('margin',profit == null || !sales ? '—' : (profit / sales * 100).toFixed(1) + '%');
-  text('sales',usd(sales)); text('fixedOut',usd(actualFixed));
+  text('sales',usd(sales)); text('discountAmount',listPrice!=null&&sales!=null?usd(Math.max(0,listPrice-sales)):'—'); text('fixedOut',usd(actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
   text('commissionOut',usd(sales == null || commission == null ? null : sales * commission / 100));
   text('shippingOut',usd(shipping)); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
@@ -2597,29 +2661,32 @@ function update() {
   const pkgInfoForNet = packageQuote(site);
   const useOfficialFreightNet = mode === 'standard' && logistics === 'direct' && !pkgInfoForNet.error;
   const requiresOfficialDtcFreight = mode === 'standard' && logistics === 'direct';
-  const netReverse = activeNetTarget > 0 && rawCommission != null &&
-    (!requiresOfficialDtcFreight || useOfficialFreightNet) ? MeliCalcEngine.reverseNetToListingPrice({
-    netProceeds: activeNetTarget,
-    commissionPct: rawCommission,
-    discountPct: number('discount') ?? 0,
-    localRate: local,
-    minUsd: publishedMin ?? 0,
-    useOfficialFee: rawUseTiers && rule.fee != null && rule.threshold != null,
-    feeThresholdLocal: rule.threshold,
-    feeAmountLocal: rule.fee,
-    manualFixedUsd: number('fixed') ?? 0,
-    usePairedFreight: useOfficialFreightNet || (paired && lowFreight != null && highFreight != null),
-    freightGateLocal: useOfficialFreightNet ? pkgInfoForNet.card.gate : gate,
-    lowFreightUsd: useOfficialFreightNet ? pkgInfoForNet.low : lowFreight,
-    highFreightUsd: useOfficialFreightNet ? pkgInfoForNet.high : highFreight,
-    flatFreightUsd: flatFreight ?? (useOfficialFreightNet ? pkgInfoForNet.high : 0),
-    miscUsd: number('bridgeMisc') ?? 0
-  }) : null;
+  const reverseCommissionPct = rawCommission;
+  const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&
+    (!requiresOfficialDtcFreight||useOfficialFreightNet) ? MeliCalcEngine.reverseNetToListingPrice({
+      netProceeds:activeNetTarget,
+      commissionPct:rawCommission,
+      discountPct:number('discount')??0,
+      localRate:local,
+      minUsd:publishedMin??0,
+      useOfficialFee:rawUseTiers&&rule.fee!=null&&rule.threshold!=null,
+      feeThresholdLocal:rule.threshold,
+      feeAmountLocal:rule.fee,
+      manualFixedUsd:number('fixed')??0,
+      usePairedFreight:useOfficialFreightNet||(paired&&lowFreight!=null&&highFreight!=null),
+      freightGateLocal:useOfficialFreightNet?pkgInfoForNet.card.gate:gate,
+      lowFreightUsd:useOfficialFreightNet?pkgInfoForNet.low:lowFreight,
+      highFreightUsd:useOfficialFreightNet?pkgInfoForNet.high:highFreight,
+      flatFreightUsd:flatFreight??(useOfficialFreightNet?pkgInfoForNet.high:0),
+      miscUsd:number('bridgeMisc')??0
+    }):null;
+  const netReverse = netReverseEstimate;
 
   renderOfficialFeePanel({
-    site, rule, info: pkgInfoForNet, netReverse,
-    commissionPct: rawCommission, category: selectedCategory,
-    publicCommission, useOfficialFreight: useOfficialFreightNet, local
+    site,rule,info:pkgInfoForNet,netReverse,netReverseEstimate,
+    commissionPct:reverseCommissionPct,category:selectedCategory,
+    publicCommission,useOfficialFreight:useOfficialFreightNet,
+    local
   });
 
   if (netReverse) {
@@ -2627,7 +2694,7 @@ function update() {
     hide('quickNetStrip', false);
     text('quickNetOut', usd(netReverse.listingPrice));
     text('quickNetLocal', netReverse.localListingPrice ? '约 ' + asLocal(netReverse.localListingPrice, rule.currency) : '');
-    text('quickNetDetail', '目标净收益 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : ''));
+    text('quickNetDetail', '目标净收益 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd || 0) > 0 ? ' ＋ 其他平台费 ' + usd(netReverse.miscUsd) : ''));
     hide('bridgeSummary', false);
     text('bridgeHighlight', usd(netReverse.listingPrice));
     text('bridgeSummaryNote', '按净收益 ' + usd(netReverse.netProceeds) + ' 自动倒推前台价（' + (netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '') + '）');
@@ -2639,7 +2706,7 @@ function update() {
       hide('targetGuide', false);
       const netProfitEst = cost != null && extra != null ? (netReverse.netProceeds * (1 - (variable ?? 0) / 100 - taxRate / 100) - cost - extra - (shipping ?? 0)) : null;
       const netMarginOnListing = netProfitEst != null && netReverse.salePrice > 0 ? (netProfitEst / netReverse.salePrice * 100).toFixed(1) + '%' : '—';
-      text('targetGuide', '卖家净收益 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : ''));
+      text('targetGuide', ''+'卖家净收益 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 运费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
       if (netProfitEst != null) {
         text('profit', usd(netProfitEst));
         $('profit').classList.toggle('negative', netProfitEst < 0);
@@ -2666,6 +2733,7 @@ function update() {
       for (const id of ['copyQuote', 'saveQuote']) $(id).disabled = false;
       text('mainShipping', usd(netReverse.shippingUsd));
       text('sales', usd(netReverse.salePrice));
+      text('discountAmount', usd(Math.max(0, netReverse.listingPrice - netReverse.salePrice)));
       text('commissionOut', usd(netReverse.commissionUsd));
       text('fixedOut', usd(netReverse.fixedFeeUsd));
       text('shippingOut', usd(netReverse.shippingUsd));
@@ -2682,12 +2750,13 @@ function update() {
       ? '请先输入目标 Net Proceeds（平台净结算额）。'
       : pkgInfoForNet.error
         ? pkgInfoForNet.error
-        : !Number.isFinite(rawCommission)
+        : !Number.isFinite(reverseCommissionPct)
           ? '请先获取或填写有效的商品类目佣金率。'
           : '当前条件无法倒推出有效售价，请检查站点费用参数。';
     text('targetGuide', reverseBlockReason);
     text('mainShipping', '—');
     text('sales', '—');
+    text('discountAmount', '—');
     text('commissionOut', '—');
     text('fixedOut', '—');
     text('shippingOut', '—');
@@ -2699,21 +2768,20 @@ function update() {
   }
 
   updateRoasPanel({
-    site, rule, fx, local, full,
-    salePrice: (isNetReverseMode && netReverse) ? netReverse.salePrice : (isNetReverseMode && mode === 'standard' && logistics === 'direct' ? null : (sales ?? targetSales)),
-    usingTargetPrice: (isNetReverseMode && netReverse) ? true : (sales == null && targetSales != null),
-    costUsd: cost,
-    commissionPct: (isNetReverseMode && netReverse) ? rawCommission : (full ? 0 : (commission ?? 0)),
-    fixedFeeUsd: (isNetReverseMode && netReverse) ? netReverse.fixedFeeUsd : (full ? 0 : (actualFixed ?? (target != null ? feeAtPrice(target, targetSales) : 0) ?? 0)),
-    shippingUsd: (isNetReverseMode && netReverse) ? netReverse.shippingUsd : (shipping ?? (target != null ? freightAt(Math.round(target * 100)) : null)),
-    storageUsd: storage ?? 0,
-    taxRatePct: taxRate,
-    withholdingUsd: withholding ?? 0,
-    otherFixedUsd: other ?? 0,
-    nonAdVarPct: variableNonAd ?? 0,
-    goalType: $('goalType').value,
-    goalValue: goal,
-    baseProfit: profit
+    site,rule,fx,local,full,
+    salePrice:(isNetReverseMode&&netReverse)?netReverse.salePrice:
+      (isNetReverseMode&&mode==='standard'&&logistics==='direct'?null:(sales??targetSales)),
+    usingTargetPrice:(isNetReverseMode&&netReverse)?true:(sales==null&&targetSales!=null),
+    costUsd:cost,
+    commissionPct:(isNetReverseMode&&netReverse)?reverseCommissionPct:(full?0:(commission??0)),
+    fixedFeeUsd:(isNetReverseMode&&netReverse)?netReverse.fixedFeeUsd:(full?0:(actualFixed??(target!=null?feeAtPrice(target,targetSales):0)??0)),
+    shippingUsd:(isNetReverseMode&&netReverse)?netReverse.shippingUsd:(shipping??(target!=null?freightAt(Math.round(target*100)):null)),
+    storageUsd:storage??0,
+    taxRatePct:taxRate,
+    withholdingUsd:withholding??0,
+    otherFixedUsd:other??0,
+    returnLossUsd:expectedReturnLoss,
+    nonAdVarPct:variableNonAd??0,
   });
 }
 
@@ -2765,7 +2833,7 @@ function renderWeightTierPanel(site, rule, full, publicChina) {
     { text: '低价档 (<' + info.card.gate.toLocaleString() + ' ' + rule.currency + '): ' + usd(info.low), active: true },
     { text: '高价档 (≥' + info.card.gate.toLocaleString() + ' ' + rule.currency + '): ' + usd(info.high), active: true }
   ];
-  if (info.volWeight != null) pillData.push({ text: '体积重 ' + Math.round(info.volWeight) + ' g', active: false });
+  if (info.volWeight != null) pillData.push({ text: '体积计费重 ' + Math.round(info.volWeight) + ' g', active: false });
   if (info.next && info.upper != null) pillData.push({ text: '距下一档余量 ' + Math.max(0, Number((info.upper - info.weight).toFixed(1))) + ' g', active: false });
   pills.replaceChildren(...pillData.map(p => {
     const sp = document.createElement('span');
@@ -2773,7 +2841,8 @@ function renderWeightTierPanel(site, rule, full, publicChina) {
     sp.textContent = p.text;
     return sp;
   }));
-  text('weightTierDesc', info.note + (publicChina ? ' 已自动带入主报价计算。' : ' 点击上方按钮可一键自动套用到本次报价。'));
+  text('weightTierDesc', info.note + (publicChina ? ' 已自动带入主报价计算。' : ' 点击上方按钮可一键自动套用到本次报价。') +
+    (info.weightBasis === '自定义渠道体积重（非官方）' ? ' 当前为自定义估算，不标记为美客多官方计费重。' : ''));
 
   const sliceRows = [];
   if (info.prev) sliceRows.push({ row: info.prev, tag: '上一档（减重可省）', hit: false });
@@ -2810,77 +2879,84 @@ function commissionSourceDescription(category, rate, publicCommission) {
   return '未取得可用佣金费率';
 }
 
-function renderOfficialFeePanel({site, rule, info, netReverse, commissionPct, category, publicCommission, useOfficialFreight, local}) {
-  const eligible = mode === 'standard' && $('fulfillment').value === 'direct' && $('pricingBasis').value === 'net';
-  hide('officialFeePanel', !eligible);
-  if (!eligible) return;
-
-  const set = (id, value) => text(id, value == null || value === '' ? '—' : String(value));
-  const hasWeight = Boolean(info && !info.error);
-  const freightLink = $('officialFreightSourceLink');
-  if (freightLink) {
-    freightLink.href = hasWeight
-      ? 'https://global-selling.mercadolibre.com/help/' + info.card.id
-      : 'https://global-selling.mercadolibre.com/listings/cost-calculator';
-    freightLink.textContent = hasWeight ? '本站菜鸟官方运费表 ↗' : '美客多官方运费计算器 ↗';
+function renderOfficialFeePanel({site,rule,info,netReverse,netReverseEstimate,commissionPct,category,publicCommission,useOfficialFreight,local}) {
+  const eligible=mode==='standard'&&$('fulfillment').value==='direct'&&$('pricingBasis').value==='net';
+  hide('officialFeePanel',!eligible);
+  if(!eligible)return;
+  const set=(id,value)=>text(id,value==null||value===''?'—':String(value));
+  const hasWeight=Boolean(info&&!info.error);
+  const freightLink=$('officialFreightSourceLink');
+  if(freightLink){
+    freightLink.href=hasWeight?'https://global-selling.mercadolibre.com/help/'+info.card.id:'https://global-selling.mercadolibre.com/listings/cost-calculator';
+    freightLink.textContent=hasWeight?'本站菜鸟官方运费表 ↗':'美客多官方运费计算器 ↗';
   }
-  const commissionLink = $('officialCommissionSourceLink');
-  if (commissionLink) commissionLink.href = 'https://global-selling.mercadolibre.com/landing/selling-fee?country=' + rule.countrySlug;
+  const commissionLink=$('officialCommissionSourceLink');
+  if(commissionLink)commissionLink.href='https://global-selling.mercadolibre.com/landing/selling-fee?country='+rule.countrySlug;
 
-  set('officialFeeCommission', Number.isFinite(commissionPct) ? commissionPct.toFixed(2) + '%' : '未获取');
-  set('officialFeeCommissionMeta', commissionSourceDescription(category, commissionPct, publicCommission) +
-    (netReverse ? ' · 佣金金额 ' + usd(netReverse.commissionUsd) : ''));
+  set('officialFeeCommission',Number.isFinite(commissionPct)?commissionPct.toFixed(2)+'%':'未获取');
+  set('officialFeeCommissionMeta',commissionSourceDescription(category,commissionPct,publicCommission)+
+    (netReverse?' · 佣金金额 '+usd(netReverse.commissionUsd):''));
 
-  if (hasWeight) {
-    const upper = info.upper != null ? '≤ ' + info.upper.toLocaleString() + ' g' : '> 15,000 g';
-    set('officialFeeWeight', Number(info.weight.toFixed(1)).toLocaleString('zh-CN') + ' g');
-    set('officialFeeWeightMeta', info.weightBasis +
-      (info.volWeight != null ? ' · 体积重 ' + Number(info.volWeight.toFixed(1)).toLocaleString('zh-CN') + ' g' : '') +
-      ' · 命中 ' + upper);
-    set('officialFeeShippingMeta', '官方费表低价档 ' + usd(info.low) + ' / 高价档 ' + usd(info.high));
-  } else {
-    set('officialFeeWeight', '待填写');
-    set('officialFeeWeightMeta', info?.error || '填入打包实重或长宽高');
-    set('officialFeeShippingMeta', '尚未匹配重量档');
+  if(hasWeight){
+    const upper=info.upper!=null?'≤ '+info.upper.toLocaleString()+' g':'> 15,000 g';
+    set('officialFeeWeight',Number(info.weight.toFixed(1)).toLocaleString('zh-CN')+' g');
+    set('officialFeeWeightMeta',info.weightBasis+
+      (info.volWeight!=null?' · 体积重 '+Number(info.volWeight.toFixed(1)).toLocaleString('zh-CN')+' g':'')+
+      ' · 命中 '+upper);
+  }else{
+    set('officialFeeWeight','待填写');
+    set('officialFeeWeightMeta',info?.error||'填入打包实重或长宽高');
   }
 
-  if (netReverse && hasWeight && useOfficialFreight) {
-    set('officialFeeShipping', usd(netReverse.shippingUsd));
-    set('officialFeeFreightBand', netReverse.hitHighFreight ? '高价档' : '低价档');
-    const saleLocal = local > 0 ? netReverse.salePrice * local : null;
-    const nearGate = saleLocal != null && Math.abs(saleLocal - info.card.gate) <= 0.01;
-    set('officialFeeFreightBandMeta', '门槛 ' + info.card.gate.toLocaleString() + ' ' + rule.currency +
-      ' · 折后成交价 ' + (saleLocal != null ? asLocal(saleLocal, rule.currency) : usd(netReverse.salePrice)) +
-      (nearGate ? ' · 门槛边界按较高档' : ''));
-    set('officialFeeFixed', usd(netReverse.fixedFeeUsd));
-    set('officialFeeFixedMeta', netReverse.fixedFeeUsd > 0
-      ? '按站点低价单件费规则计入'
-      : '当前倒推售价未触发固定单件费');
-    const total = netReverse.commissionUsd + netReverse.shippingUsd + netReverse.fixedFeeUsd + (netReverse.miscUsd || 0);
-    set('officialFeeTotal', usd(total));
-    set('officialFeeTotalMeta', '佣金 + 菜鸟运费 + 固定单件费 + 其他平台加项');
-    const officialCommission = category?.source === 'live' || category?.source === 'official_br';
-    const accountCommission = category?.source === 'custom' || (!category && number('commission') != null);
-    set('officialFeeStatus', officialCommission
-      ? '官方佣金 + 官方运费表'
-      : accountCommission ? '官方运费表 + 店铺佣金' : '官方运费表 + 佣金参考');
-    set('officialFeeNote', '刊登前核算：运费来自美客多中国直发公开费表，佣金按上方来源标识计算。该结果不是已成交订单的实际扣费；已刊登商品可通过官方商品详情 net_proceeds.additional_concepts 核对 shipping_cost 与 sale_fee。');
-  } else {
-    set('officialFeeShipping', '待匹配');
-    set('officialFeeFreightBand', '待计算');
-    set('officialFeeFreightBandMeta', '需要有效的目标净收益与官方运费重量档');
-    set('officialFeeFixed', '—');
-    set('officialFeeFixedMeta', '等待计算');
-    set('officialFeeTotal', '—');
-    set('officialFeeTotalMeta', '等待费用数据齐全');
-    set('officialFeeStatus', !hasWeight ? '等待重量/尺寸' : !Number.isFinite(commissionPct) ? '等待佣金费率' : '等待目标净收益');
-    set('officialFeeNote', !hasWeight
-      ? info.error
-      : !Number.isFinite(commissionPct)
-        ? '请选择商品细分类目并查询官方佣金，或填写已核实的店铺实际扣点。'
-        : '输入目标净收益后，系统将倒推出售价并自动匹配低价/高价运费档。');
+  const reverseReady=Boolean(netReverse&&hasWeight&&useOfficialFreight);
+  if(reverseReady){
+    set('officialFeeShippingLabel','菜鸟公开费表运费');
+    set('officialFeeShipping',usd(netReverse.shippingUsd));
+    set('officialFeeFreightBand',netReverse.hitHighFreight?'高价档':'低价档');
+    set('officialFeeFreightBandMeta','门槛 '+info.card.gate.toLocaleString()+' '+rule.currency+
+        ' · 折后成交价 '+(local>0?asLocal(netReverse.salePrice*local,rule.currency):usd(netReverse.salePrice))+
+        (Math.abs(netReverse.salePrice*local-info.card.gate)<0.01?' · 门槛边界':''));
+    set('officialFeeFixed',usd(netReverse.fixedFeeUsd));
+    set('officialFeeFixedMeta',netReverse.fixedFeeUsd>0?'按站点低价单件费规则计入':'当前倒推售价未触发固定单件费');
+    set('officialFeeListingPrice',usd(netReverse.listingPrice));
+    set('officialFeeListingPriceMeta','活动前前台刊登标价');
+    set('officialFeeSalePrice',usd(netReverse.salePrice));
+    set('officialFeeSalePriceMeta','活动折扣后实际成交价');
+    set('officialFeeDiscount',usd(Math.max(0,netReverse.listingPrice-netReverse.salePrice)));
+    set('officialFeeDiscountMeta','卖家承担折扣金额');
+    set('officialFeeNetProceeds',usd(netReverse.netProceeds));
+    set('officialFeeNetProceedsMeta','倒推目标卖家净结算额');
+    set('officialFeeCommissionAmount',usd(netReverse.commissionUsd));
+    set('officialFeeCommissionAmountMeta','按 '+(Number.isFinite(commissionPct)?commissionPct.toFixed(2):'—')+'% 计算');
+    set('officialFeeMisc',usd(netReverse.miscUsd||0));
+    set('officialFeeMiscMeta','手动其他平台加项');
+    const total=netReverse.commissionUsd+netReverse.shippingUsd+netReverse.fixedFeeUsd+(netReverse.miscUsd||0);
+    set('officialFeeTotal',usd(total));
+    set('officialFeeTotalMeta','佣金 + 运费 + 固定单件费 + 其他平台费用');
+    set('officialFeeAchievedNet',usd(netReverse.achievedNet));
+    set('officialFeeAchievedNetMeta','倒推结果与目标净结算额的差额 '+usd(netReverse.achievedNet-netReverse.netProceeds));
+    const officialCommission=category?.source==='live'||category?.source==='official_br';
+    const accountCommission=category?.source==='custom'||(!category&&number('commission')!=null);
+    set('officialFeeStatus',officialCommission?'官方佣金 + 官方运费表':
+      accountCommission?'官方运费表 + 店铺佣金':'官方运费表 + 佣金参考');
+    set('officialFeeNote','运费来自各站公开费表，重量按包裹校验/体积规则计算；佣金按上方来源标识计算。');
+  }else{
+    set('officialFeeShipping','待匹配');
+    set('officialFeeFreightBand','待计算');
+    set('officialFeeFreightBandMeta','需要有效的目标净收益与运费重量档');
+    set('officialFeeFixed','—');
+    set('officialFeeFixedMeta','等待计算');
+    for(const id of ['officialFeeListingPrice','officialFeeSalePrice','officialFeeDiscount','officialFeeNetProceeds','officialFeeCommissionAmount','officialFeeMisc','officialFeeTotal','officialFeeAchievedNet'])set(id,'—');
+    for(const id of ['officialFeeListingPriceMeta','officialFeeSalePriceMeta','officialFeeDiscountMeta','officialFeeNetProceedsMeta','officialFeeCommissionAmountMeta','officialFeeMiscMeta','officialFeeTotalMeta','officialFeeAchievedNetMeta'])set(id,'等待计算');
+    set('officialFeeStatus',!hasWeight?'等待重量/尺寸':!Number.isFinite(commissionPct)?'等待佣金费率':'等待目标净收益');
+    set('officialFeeNote',!hasWeight
+      ?info?.error||'填入打包实重和完整尺寸。'
+      :!Number.isFinite(commissionPct)
+        ?'请选择商品细分类目并查询官方佣金，或手动填写已知佣金率。'
+        :'输入目标净收益后，系统将倒推出售价并自动匹配低价/高价运费档。');
   }
 }
+
 
 function renderQuickNetStrip(bridge, rule, local) {
   const qNet = ($('pricingBasis').value === 'net') ? number('price') : null;
@@ -2911,6 +2987,8 @@ function runInputValidation({fx, local, buy, inbound, discount, commission, vari
   mark('commission', !full && !$('commissionField').hidden && rawVal('commission') !== '' && (numVal('commission') < 0 || numVal('commission') >= 100), '类目扣点必须在 0% 到 99.99% 之间。');
   mark('taxRate', rawVal('taxRate') !== '' && (numVal('taxRate') < 0 || numVal('taxRate') >= 100), '站点税率必须在 0% 到 99.99% 之间。');
   mark('adSpend', rawVal('adSpend') !== '' && numVal('adSpend') < 0, '广告花费不能为负数。');
+  mark('returnRatePct', rawVal('returnRatePct') !== '' && (numVal('returnRatePct') < 0 || numVal('returnRatePct') > 100), '退货率必须在 0% 到 100% 之间。');
+  mark('returnLossPerReturn', rawVal('returnLossPerReturn') !== '' && numVal('returnLossPerReturn') < 0, '单笔退货损失不能为负数。');
   mark('adRoasInput', $('adInputMode').value === 'budget' && rawVal('adRoasInput') !== '' && !(numVal('adRoasInput') > 0), '预期 ROAS 必须大于 0。');
   mark('adSalesInput', $('adInputMode').value === 'actual' && rawVal('adSalesInput') !== '' && numVal('adSalesInput') < 0, '广告销售额不能为负数。');
   mark('adSharePct', rawVal('adSharePct') !== '' && (numVal('adSharePct') < 1 || numVal('adSharePct') > 100), '广告销售额占比必须在 1% 到 100% 之间。');
@@ -2999,7 +3077,7 @@ function updateRoasPanel(ctx) {
   hide('adRoasField', adMode !== 'budget');
   hide('adSalesField', adMode !== 'actual');
 
-  const unitReady = ctx.salePrice > 0 && ctx.costUsd != null && ctx.shippingUsd != null;
+  const unitReady = ctx.salePrice > 0 && ctx.costUsd != null && ctx.shippingUsd != null && ctx.returnLossUsd != null;
   const unit = unitReady ? MeliCalcEngine.computeUnitEconomics(ctx) : null;
 
   if (!unit) {
@@ -3601,6 +3679,8 @@ refreshRates();
     redeemBtn.disabled = true;
   }
 })();
+
+
 
 </script>
 <style>

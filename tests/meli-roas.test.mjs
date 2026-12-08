@@ -164,7 +164,7 @@ assert.equal(adLoss.health, 'bad');
 
 console.log('ALL 8 TEST SUITES PASSED (100% deterministic formulas verified).');
 
-// Test 9: Weight-only & Volumetric Freight Tier Resolver
+// Test 9: Official package volume formula and inclusive freight-tier boundaries.
 const sampleRows = [[50, 2.05, 4.8], [100, 2.16, 5.1], [250, 3.6, 7.95], [300, 3.85, 8.35], [null, 212.95, 212.95]];
 const tGramsOnly = E.resolveWeightTier(sampleRows, 220, [null, null, null], null);
 assert.equal(tGramsOnly.basis, 'actual_only');
@@ -173,17 +173,19 @@ near(tGramsOnly.low, 3.6, 1e-6, 'Grams-only low tier');
 near(tGramsOnly.high, 7.95, 1e-6, 'Grams-only high tier');
 assert.equal(tGramsOnly.next[0], 300);
 
-// Volumetric overrides actual when L*W*H/6 > actual (20*15*10/6 = 500g > 220g)
+// Official package formula: L*W*H / 5000 = kg, converted to grams.
 const tVol = E.resolveWeightTier(sampleRows, 220, [20, 15, 10], null);
 assert.equal(tVol.basis, 'volumetric');
-near(tVol.weight, 500, 1e-6, 'Volumetric weight');
+near(tVol.weight, 600, 1e-6, 'Official volumetric weight');
 assert.equal(tVol.upper, null);
 
-// Boundary edge conservative pricing (weight == 250g takes max of 250g & 300g tier)
+// Exactly 250 g belongs to the <=250 g row, not the next row.
 const tEdge = E.resolveWeightTier(sampleRows, 250, [10, 10, 10], null);
 assert.equal(tEdge.atEdge, true);
-near(tEdge.low, 3.85, 1e-6, 'Edge conservative low freight');
-near(tEdge.high, 8.35, 1e-6, 'Edge conservative high freight');
+near(tEdge.low, 3.6, 1e-6, 'Exact-boundary low freight');
+near(tEdge.high, 7.95, 1e-6, 'Exact-boundary high freight');
+assert.equal(E.resolveWeightTier(sampleRows, 220, [2, 10, 10], null), null, 'Reject any package edge below 3 cm');
+assert.equal(E.resolveWeightTier(sampleRows, 40, [10, 10, 10], null), null, 'Reject actual package weight below 50 g');
 
 // Test 10: Site official tax reference presets & country slugs
 for (const code of ['MX', 'BR', 'CL', 'CO', 'AR', 'UY']) {
@@ -318,3 +320,106 @@ assert.ok(html.includes('requiresOfficialDtcFreight'), 'Direct-ship net reverse 
 const feeProxy = fs.readFileSync(new URL('../supabase/functions/meli-category-fees/index.ts', import.meta.url), 'utf8');
 assert.ok(feeProxy.includes('new Set(["MLM", "MLB", "MLC", "MCO", "MLA"])'), 'Category-fee proxy must accept Brazil MLB');
 console.log('ALL 17 TEST SUITES PASSED (including official fee provenance, DTC freight guardrails and Brazil category lookup).');
+
+
+// Test 18: China-direct freight row, inclusive boundaries, and official package validation.
+assert.ok(html.includes('长×宽×高÷5000'), 'The page must use the official package-volume divisor');
+assert.ok(!html.includes('长×宽×高÷6000'), 'The old unsupported 6000 divisor must be removed from official flow');
+const freightStart = html.indexOf('const officialFreightData=');
+const freightEnd = html.indexOf(';', freightStart) + 1;
+assert.ok(freightStart >= 0 && freightEnd > freightStart, 'Official freight tables must remain embedded in the page');
+const freightContext = {};
+vm.runInNewContext('this.data = (' + html.slice(freightStart + 'const officialFreightData='.length, freightEnd - 1) + ');', freightContext);
+const br500 = freightContext.data.BR.rows.find(row => row[0] === 500);
+const br550 = freightContext.data.BR.rows.find(row => row[0] === 550);
+near(br500[1], 5.08, 1e-6, 'BR <=500g low rate');
+near(br500[2], 11.52, 1e-6, 'BR <=500g high rate');
+near(br550[1], 5.47, 1e-6, 'BR <=550g low rate');
+near(br550[2], 11.73, 1e-6, 'BR <=550g high rate');
+
+const packageStart = html.indexOf('function packageQuote(site){');
+const packageEnd = html.indexOf(String.fromCharCode(10) + 'function netRateEstimate', packageStart);
+assert.ok(packageStart >= 0 && packageEnd > packageStart, 'Production packageQuote must be extractable');
+const packageCode = html.slice(packageStart, packageEnd);
+let packageInputs = { grams: 500, length: 10, width: 10, height: 10, weightRule: 'mx', divisor: null, bill: null };
+const makePackageContext = () => ({
+  officialFreightData: freightContext.data,
+  rules: { BR: { siteId: 'MLB' } },
+  number: id => packageInputs[id] == null ? null : packageInputs[id],
+  $: id => id === 'weightRule' ? { value: packageInputs.weightRule } :
+    null,
+  usd: value => '$' + Number(value).toFixed(2)
+});
+const packageContext = makePackageContext(null);
+vm.runInNewContext(packageCode + String.fromCharCode(10) + 'this.packageQuote = packageQuote;', packageContext);
+const br500Quote = packageContext.packageQuote('BR');
+assert.equal(br500Quote.upper, 500);
+near(br500Quote.low, 5.08, 1e-6, 'Displayed BR 500g pill low rate');
+near(br500Quote.high, 11.52, 1e-6, 'Displayed BR 500g pill high rate');
+assert.equal(br500Quote.next[0], 550);
+
+packageInputs.grams = 550;
+const br550Quote = packageContext.packageQuote('BR');
+assert.equal(br550Quote.upper, 550);
+near(br550Quote.low, 5.47, 1e-6, 'Displayed BR 550g pill low rate');
+near(br550Quote.high, 11.73, 1e-6, 'Displayed BR 550g pill high rate');
+
+packageInputs.grams = 40;
+assert.ok(packageContext.packageQuote('BR').error.includes('50 g'));
+packageInputs.grams = 500;
+packageInputs.length = 2;
+assert.ok(packageContext.packageQuote('BR').error.includes('3 cm'));
+packageInputs.length = 3;
+packageInputs.width = 3;
+packageInputs.height = 3;
+assert.ok(packageContext.packageQuote('BR').error.includes('0.02'));
+console.log('ALL 18 TEST SUITES PASSED (exact BR freight tier and official volume validation).');
+
+// Test 19: Every China-direct target country must retain its own official rate table.
+const countryTableStart = html.indexOf('const officialFreightData=');
+const countryTableEnd = html.indexOf(';', countryTableStart) + 1;
+const allCountryTablesContext = {};
+vm.runInNewContext('this.data = (' + html.slice(countryTableStart + 'const officialFreightData='.length, countryTableEnd - 1) + ');', allCountryTablesContext);
+for (const code of ['MX', 'BR', 'CL', 'CO', 'AR']) {
+  const card = allCountryTablesContext.data[code];
+  assert.ok(card && card.id && Array.isArray(card.rows) && card.rows.length > 0, code + ' must have its own published China-direct rate table');
+  const limits = card.rows.map(row => row[0]).filter(Number.isFinite);
+  assert.ok(limits.length > 0, code + ' must expose weight bands');
+  for (let i = 1; i < limits.length; i++) assert.ok(limits[i] > limits[i - 1], code + ' weight bands must be strictly increasing');
+  const quote = E.resolveWeightTier(card.rows, 220, [20, 15, 10], null);
+  assert.equal(quote.basis, 'volumetric', code + ' must use official volumetric weight when it exceeds actual weight');
+  near(quote.weight, 600, 1e-6, code + ' volumetric weight uses L×W×H/5000');
+}
+assert.ok(html.includes('id="officialFeeShippingLabel"'), 'Freight provenance must be visible in the reverse-price breakdown');
+assert.ok(html.includes('if(!card||!Array.isArray(card.rows)||!card.rows.length)return {card,error:'), 'Sites without a published official China-direct rate card must fail safely instead of borrowing another country rate');
+assert.ok(html.includes('美客多官方 Direct-to-Consumer 目前支持墨西哥、巴西、智利、哥伦比亚和阿根廷，暂不支持乌拉圭站'), 'Uruguay must be identified as unsupported for official DTC shipping');
+console.log('ALL 19 TEST SUITES PASSED (MX/BR/CL/CO/AR country tables and official volumetric weight).');
+
+
+// Test 20: Expected return loss must reduce pre-ad and post-ad profit.
+assert.ok(!html.includes('id="meliApiPanel"'), 'Manual calculator must not expose a Mercado Libre account/API connection panel');
+assert.ok(!html.includes('id="meliAdsApiPanel"'), 'Manual calculator must not expose connected Product Ads synchronization');
+assert.ok(!html.includes('MELI_ACCOUNT_ENDPOINT'), 'Manual calculator must not call a connected account backend');
+assert.ok(!html.includes('mercadolibre.com/authorization'), 'Manual calculator must not initiate Mercado Libre OAuth');
+assert.ok(html.includes('id="discount"'), 'Seller-funded activity discount simulation must remain available');
+assert.ok(html.includes('id="adSpend"'), 'Manual advertising spend input must remain available');
+assert.ok(html.includes('id="returnRatePct"'), 'Calculator must expose a return-rate input');
+assert.ok(html.includes('id="returnLossPerReturn"'), 'Calculator must expose an optional per-return unrecoverable loss override');
+assert.ok(html.includes('id="returnLossOut"'), 'Calculator must show expected return loss in the fee breakdown');
+assert.ok(html.includes('returnLossPerReturn * returnRatePct / 100'), 'Return rate must be converted into expected loss per order');
+assert.ok(html.includes("returnRateInput === '' ? 0 : number('returnRatePct')"), 'Invalid non-empty return rates must not silently default to zero');
+assert.ok(html.includes('ctx.returnLossUsd != null'), 'Invalid or incomplete return-loss inputs must block profit output');
+const returnLossZero = E.computeUnitEconomics({
+  salePrice: 100, costUsd: 20, commissionPct: 10, shippingUsd: 5,
+  returnLossUsd: 0
+});
+const returnLossTen = E.computeUnitEconomics({
+  salePrice: 100, costUsd: 20, commissionPct: 10, shippingUsd: 5,
+  returnLossUsd: 10
+});
+near(returnLossZero.preAdProfit, 65, 1e-8, 'zero expected return loss');
+near(returnLossTen.preAdProfit, 55, 1e-8, 'expected return loss reduces unit profit');
+near(returnLossTen.totalPreAdCost - returnLossZero.totalPreAdCost, 10, 1e-8, 'return loss included in total cost');
+const returnLossAd = E.computeAdMetrics(returnLossTen, { mode: 'actual', adSpend: 0, adSales: 0, adSharePct: 100 });
+near(returnLossAd.postAdUnitProfitBlended, 55, 1e-8, 'post-ad unit profit retains expected return loss');
+console.log('ALL 20 TEST SUITES PASSED (expected return loss included in pricing and advertising profit).');
