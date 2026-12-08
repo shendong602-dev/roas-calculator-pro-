@@ -2549,8 +2549,10 @@ function update() {
   const full = fullyManaged || (netAvailable && $('pricingBasis').value === 'net');
   hide('pricingBasisField',!netAvailable);
   hide('publishedField',!fullyManaged);
-  const publicChina=standard && logistics==='direct' && !full && $('cnMode').value==='official';
-  const officialFreight=standard && site==='MX' && logistics==='warehouse' && !full;
+  hide('catRootFilterField',fullyManaged);
+  hide('catPlanField',fullyManaged);
+  const publicChina=false;
+  const officialFreight=false;
   const paired=!full && $('freightMode').value==='bands';
   hide('freightPlanning',full);hide('freightGateField',!paired || officialFreight);hide('singleBandField',!officialFreight||paired);hide('freightLowField',!paired);hide('freightHighField',!paired);
   $('shipping').parentElement.hidden=paired;hide('noShipping',paired);
@@ -2596,20 +2598,20 @@ function update() {
   hide('fixedModeField',!publicSchedule || rule.fee == null);
   hide('fulfillmentField',!crossBorder);
   text('commissionLabel',fti ? 'FTI 实际扣点 %（含减免）' : '类目扣点 %');
-  text('priceLabel',full ? '平台结算到账额 · USD（未扣采购成本）' : '当前前台标价 · USD');
+  text('priceLabel',full ? '目标供货净收益 global_net_proceeds · USD' : '当前前台标价 · USD');
   $('price').placeholder = full && mode === 'standard' && logistics === 'direct'
     ? '输入希望美客多扣除佣金与卖家运费后的净结算金额'
     : '填后显示当前利润';
-  text('targetLabel',full ? (fullyManaged ? '建议供货净结算额' : '建议卖家净结算额') : '建议活动前标价');
+  text('targetLabel',full ? (fullyManaged ? '建议供货净收益 global_net_proceeds' : '建议卖家净结算额') : '建议活动前标价');
   text('salesLabel',full ? '平台净结算额' : '折后成交价');
   text('shippingLabel',full ? '净结算之外的物流费' : '卖家实付尾程 / 全程运费');
   text('modeNote',full ? (fullyManaged ?
-    '全托管按供货结算到账额核算。官网说明发布后该值只能下调，请先核算成本。' :
+    '全托管按 global_net_proceeds（卖家期望每笔交易获得的净收入）核算；美客多管理买家售价及后续仓储配送。国内送东莞官方交货点的费用仍计入卖家成本。发布后该值的调整受平台规则限制。' :
     (mode === 'standard' && logistics === 'direct'
-      ? '你填写的是目标平台结算到账额（平台扣完佣金和平台运费后打给你账户的金额），不是商品利润。系统按美客多公开菜鸟运费表和适用佣金倒推刊登售价；采购、贴标、头程等成本另行核算。刊登前运费为官方费表估算，实际扣费以已刊登商品和订单结算为准。'
-      : '按后台净收益核算。平台依据适用费用生成买家售价，已计入的佣金和运费无需重复扣除。')) :
-    mode === 'local' ? '本土店模式：适用当地站点本土经典/优质刊登佣金与本地物流/税费规则。' : mode === 'semi' ? '按成交价核算。后台只给净结算额时，可使用净结算模型。' :
-      fti ? '工贸一体。填写 FTI 后台已含减免的实际扣点、单件费和物流报价。' :
+      ? '你填写的是平台净结算额，不是商品利润。倒推时只使用实际佣金、平台费用明细中的 shipping_cost 和其他已核实费用；国内送东莞官方交货点的费用另计入卖家成本，不再套用拉美买家末端运费表。'
+      : '按后台净收益核算。平台已计入净收益的佣金和物流不重复扣除；国内送东莞交货点费用仍单独计入卖家成本。')) :
+    mode === 'local' ? '本土店模式：适用当地站点本土经典/优质刊登佣金与本地物流/税费规则。' : mode === 'semi' ? '半托管：优先按店铺后台实际扣点/净结算口径核算；国内送东莞交货点费用按本店物流商重量档单独计入。' :
+      fti ? 'FTI：优先使用店铺已绑定/导入的实际扣点；官网公开类目费率仅作基准，合同减免需单独核实。国内送东莞交货点费用独立计入。' :
       (logistics === 'warehouse' && !rule.warehouseMin
         ? '提示：按美客多 Global Selling 公开规则，跨境官方海外仓（Full）目前仅开放墨西哥（MX）与智利（CL）；' + rule.name + '站跨境店通常走自发货（IDS），请核对店铺权限。'
         : '按成交价核算。先选履约方式，再按站点和类目查询官方费用。'));
@@ -2623,26 +2625,20 @@ function update() {
     publicCommission !== 'manual' && site !== 'BR' ? '此公开佣金选项只适用巴西站。' : '');
   const packageValues = ['grams','length','width','height'].map(number);
   const complete = packageValues.every(n => n != null);
-  const weightRule = $('weightRule').value;
-  hide('divisorField',weightRule !== 'custom');
-  const divisor = weightRule === 'mx' ? 5000 : weightRule === 'custom' ? number('divisor') : null;
-  const measured = number('bill');
   const dimensionsComplete = packageValues.slice(1).every(n => n != null && n > 0);
-  const volume = dimensionsComplete && divisor ? packageValues.slice(1).reduce((a,b) => a*b,1) / divisor * 1000 : null;
-  const officialVolumeKg = dimensionsComplete ? packageValues.slice(1).reduce((a,b) => a*b,1) / 5000 : null;
-  const estimated = volume == null || packageValues[0] == null ? null : Math.max(packageValues[0],volume);
-  const packageWarnings = [];
-  if (packageValues[0] != null && packageValues[0] < 50) packageWarnings.push('实重不得低于 50 g');
-  if (dimensionsComplete && packageValues.slice(1).some(n => n < 3)) packageWarnings.push('每条边不得低于 3 cm');
-  if (dimensionsComplete && !(officialVolumeKg > 0.02)) packageWarnings.push('长×宽×高÷5000 必须大于 0.02');
-  const weight = measured != null ? '平台计费重 ' + measured.toLocaleString() + ' g' :
-    estimated != null ? '估算计费重 ' + Math.round(estimated).toLocaleString() + ' g' :
-    '输入最终包装的尺寸和实重，用于向平台询价。';
+  hide('weightRuleField',true);
+  hide('divisorField',true);
+  const measured = number('bill');
   const sizeCheck = complete && mxFull;
   const oversized = sizeCheck && (packageValues[0] > 25000 || Math.max(...packageValues.slice(1)) > 48);
   const sizeNote = sizeCheck ? (oversized ? ' · 超出墨西哥 Full 常规公开规格（25 kg、各边 48 cm），请核对大件白名单' : ' · 符合官网公开墨西哥 Full 重量和尺寸限制') : '';
-  text('weightResult',(volume == null ? '' : (weightRule === 'mx' ? '美客多官方体积公式计费重 ' : '体积重（自定义除数） ') + Math.round(volume).toLocaleString() + ' g · ') +
-    weight + (packageWarnings.length ? ' · 包裹校验：' + packageWarnings.join('；') : '') + sizeNote);
+  const handoffCard=weightRateCards[freightContext().key];
+  const handoffInfo=handoffCard?freightMatch(handoffCard):null;
+  const weightResultText=handoffInfo
+    ? (handoffInfo.note||handoffInfo.error||'等待重量档位')+
+      (handoffInfo.volumetricGrams!=null?' · 物流商体积重 '+Number(handoffInfo.volumetricGrams.toFixed(1)).toLocaleString('zh-CN')+' g':'')
+    : '填写最终包装实重和长宽高；配置物流商体积系数与重量档位后，自动显示送东莞交货点费用。';
+  text('weightResult',weightResultText+sizeNote);
   const quoteHint = full ? '仅填实际由卖家额外承担的物流费用。' :
     logistics === 'warehouse' && crossBorder ? '填卖家实付尾程。另计的海外仓头程可填在其他费用。' :
     '按当前 SKU、包装、履约及售价档取卖家实付报价。整段物流报价仅填一次。';
@@ -2652,9 +2648,9 @@ function update() {
   const buyerPaysShipping = mode === 'semi' || mode === 'full' || $('buyerPaysShipping').checked;
   const platformCoversSellerFreight = $('buyerPaysShipping').checked && mode !== 'semi' && mode !== 'full';
   hide('buyerPaysShippingField', mode === 'semi' || mode === 'full');
-  hide('firstLegField', !((mode === 'semi' || mode === 'full')));
+  hide('firstLegField', false);
   const fx = number('fx'), local = number('local'), buy = number('cost'), inbound = optNumber('inbound', 0);
-  const firstLegCny = (mode === 'semi' || mode === 'full') ? optNumber('firstLegCny', 0) : 0;
+  const firstLegCny = optNumber('firstLegCny', 0);
   const quote = (full || buyerPaysShipping) ? 0 : number('shipping'), price = number('price');
   const goal = optNumber(marginMode ? 'goalMargin' : 'goal', 0);
   const other = optNumber('other', 0), withholding = optNumber('withholding', 0), taxRate = optNumber('taxRate', 0), intl = full ? 0 : optNumber('intl', 0);
@@ -2763,7 +2759,7 @@ function update() {
   text('fixedOut',usd(actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
   text('commissionOut',usd(sales == null || commission == null ? null : sales * commission / 100));
   text('mainShippingLabel', buyerPaysShipping ? '买家支付给美客多的运费' : '卖家承担物流');
-  text('buyerShippingLabel', '买家支付给美客多的运费（单独显示，不作为卖家收入）'); text('shippingOutLabel', buyerPaysShipping ? '卖家承担尾程运费' : '卖家承担物流'); text('shippingOut', buyerPaysShipping ? '$0.00（买家支付配送费，卖家不承担）' : usd(shipping)); text('costOutLabel', buyerPaysShipping ? '采购、头程与贴标入仓' : '商品、贴标与入仓'); text('costOut',usd(cost));
+  text('buyerShippingLabel', '买家支付给美客多的运费（单独显示，不作为卖家收入）'); text('shippingOutLabel', buyerPaysShipping ? '卖家承担尾程运费' : '卖家承担物流'); text('shippingOut', buyerPaysShipping ? '$0.00（平台配送费用未计入卖家尾程）' : usd(shipping)); text('costOutLabel', '采购、国内送东莞与贴标入仓'); text('costOut',usd(cost));
   const taxUsdDisplay = withholding == null || sales == null ? null : withholding + sales * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
   text('extraOut', usd(other == null || variableNonAd == null || sales == null ? null : other + sales * variableNonAd / 100));
@@ -2892,12 +2888,12 @@ function update() {
       ? ((priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null))
       : ((priceInputVal > 0 ? priceInputVal : null) ?? target))
     : null;
-  const pkgInfoForNet = packageQuote(site);
-  const useOfficialFreightNet = !buyerPaysShipping && (mode === 'standard' || mode === 'fti') && logistics === 'direct' && !pkgInfoForNet.error;
-  const requiresOfficialDtcFreight = !buyerPaysShipping && (mode === 'standard' || mode === 'fti') && logistics === 'direct';
   const reverseCommissionPct = rawCommission;
-  const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&
-    (!requiresOfficialDtcFreight||useOfficialFreightNet) ? MeliCalcEngine.reverseNetToListingPrice({
+  const importedPlatformShipping = number('bridgeShip');
+  const manualNetShipping = buyerPaysShipping ? 0 : inDollars(number('shipping'));
+  const netReverseShipping = importedPlatformShipping != null ? importedPlatformShipping : manualNetShipping;
+  const netReverseEstimate = activeNetTarget>0&&rawCommission!=null&&netReverseShipping!=null
+    ? MeliCalcEngine.reverseNetToListingPrice({
       netProceeds:activeNetTarget,
       commissionPct:rawCommission,
       discountPct:number('discount')??0,
@@ -2907,21 +2903,12 @@ function update() {
       feeThresholdLocal:rule.threshold,
       feeAmountLocal:rule.fee,
       manualFixedUsd:number('fixed')??0,
-      usePairedFreight:!buyerPaysShipping && (useOfficialFreightNet||(paired&&lowFreight!=null&&highFreight!=null)),
-      freightGateLocal:useOfficialFreightNet?pkgInfoForNet.card.gate:gate,
-      lowFreightUsd:buyerPaysShipping ? 0 : (useOfficialFreightNet?pkgInfoForNet.low:lowFreight),
-      highFreightUsd:buyerPaysShipping ? 0 : (useOfficialFreightNet?pkgInfoForNet.high:highFreight),
-      flatFreightUsd:buyerPaysShipping ? 0 : (flatFreight??(useOfficialFreightNet?pkgInfoForNet.high:0)),
+      usePairedFreight:false,
+      flatFreightUsd:netReverseShipping,
       miscUsd:number('bridgeMisc')??0
     }):null;
   const netReverse = netReverseEstimate;
-
-  renderOfficialFeePanel({
-    site,rule,info:pkgInfoForNet,netReverse,netReverseEstimate,
-    commissionPct:reverseCommissionPct,category:selectedCategory,
-    publicCommission,useOfficialFreight:useOfficialFreightNet,
-    local
-  });
+  hide('officialFeePanel',true);
 
   let activeReturnLoss = expectedReturnLoss;
   if (netReverse) {
@@ -2990,18 +2977,18 @@ function update() {
     hide('targetGuide', false);
     const reverseBlockReason = !(activeNetTarget > 0)
       ? '请先输入平台结算到账额（USD）。'
-      : pkgInfoForNet.error
-        ? pkgInfoForNet.error
-        : !Number.isFinite(reverseCommissionPct)
-          ? '请先获取或填写有效的商品类目佣金率。'
+      : !Number.isFinite(reverseCommissionPct)
+        ? '请先获取或填写有效的商品类目佣金率。'
+        : netReverseShipping == null
+          ? '请填写平台费用明细中的 shipping_cost，或确认没有额外平台物流扣费。'
           : '当前条件无法倒推出有效售价，请检查站点费用参数。';
     text('targetGuide', reverseBlockReason);
-    text('mainShipping', !pkgInfoForNet.error ? (usd(pkgInfoForNet.low) + ' / ' + usd(pkgInfoForNet.high)) : '—');
+    text('mainShipping', netReverseShipping==null?'待填写平台物流扣费':usd(netReverseShipping));
     text('sales', '—');
     text('discountAmount', '—');
     text('commissionOut', '—');
     text('fixedOut', '—');
-    text('shippingOut', !pkgInfoForNet.error ? (usd(pkgInfoForNet.low) + ' / ' + usd(pkgInfoForNet.high)) : '—');
+    text('shippingOut', netReverseShipping==null?'待填写平台物流扣费':usd(netReverseShipping));
     text('profit', '—');
     text('margin', '—');
     $('applyTarget').disabled = true;
@@ -3029,8 +3016,8 @@ function update() {
     baseProfit:profit
   });
   renderTierAlertPill({
-    site, rule, local, full, isNetReverseMode, pkgInfo: pkgInfoForNet,
-    netReverse, listPrice, target, profit, profitAt, paired, officialFreight,
+    site, rule, local, full, isNetReverseMode, pkgInfo: null,
+    netReverse, listPrice, target, profit, profitAt, paired, officialFreight:false,
     shipStart, lowFreight, highFreight
   });
   syncCalcModeButtons();
