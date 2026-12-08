@@ -382,79 +382,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <label for="gateCode">激活码</label>
       <input id="gateCode" type="text" autocapitalize="characters" spellcheck="false" autocomplete="off" placeholder="输入激活码（如 LM-...）" maxlength="90" required>
       <button type="submit" id="gateRedeemBtn">激活并进入</button>
-    <section class="card" id="multiSiteCard" hidden>
-  <div class="head">
-    <h2>五站同步比价（MX / BR / CL / CO / AR）</h2>
-    <button type="button" id="multiSiteRefreshBtn">刷新五站测算</button>
-  </div>
-  <p class="small" id="multiSiteHint">自动读取当前单品的采购成本、包装实重/尺寸、活动折扣、退货率与利润目标，按五国菜鸟公开费表与实时汇率并行核算。</p>
-  <div class="multi-site-wrap">
-    <table class="multi-site-table">
-      <thead>
-        <tr>
-          <th>站点</th>
-          <th>菜鸟运费（低/高）</th>
-          <th>佣金率</th>
-          <th>建议前台价（USD / 当地币）</th>
-          <th>预计单件净利</th>
-          <th>净利率</th>
-          <th>保本 ROAS</th>
-          <th>操作</th>
-        </tr>
-      </thead>
-      <tbody id="multiSiteBody">
-        <tr><td colspan="8" style="text-align:center;color:var(--muted)">请先在「单品定价与运费档」填写商品成本与包装实重（≥50g）</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-<section class="card" id="batchSkuCard" hidden>
-  <div class="head">
-    <h2>多 SKU 批量测品（粘贴表格秒算并导出）</h2>
-    <div class="inline">
-      <button type="button" id="batchDemoBtn">填入 5 个示例 SKU</button>
-      <button type="button" id="batchClearBtn">清空</button>
-    </div>
-  </div>
-  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(选填), 目标值(选填)</strong>；长宽高可留空。</p>
-  <div class="batch-toolbar">
-    <label>运费承担<select id="batchPayer" data-transient><option value="seller_cainiao">卖家承担菜鸟运费</option><option value="buyer_platform">买家/平台承担（仅付头程+贴标）</option></select></label>
-    <label>测算站点<select id="batchSite" data-transient><option value="MX">墨西哥 (MX)</option><option value="BR">巴西 (BR)</option><option value="CL">智利 (CL)</option><option value="CO">哥伦比亚 (CO)</option><option value="AR">阿根廷 (AR)</option></select></label>
-    <label>刊登类型<select id="batchPlan" data-transient><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选</option></select></label>
-    <label>定价目标口径<select id="batchGoalMode" data-transient><option value="margin">目标净利润率 %</option><option value="amount">目标单件利润 USD</option></select></label>
-    <label>默认目标值<input id="batchGoalVal" type="number" min="0" step="any" value="20" data-transient></label>
-    <label>默认活动折扣 %<input id="batchDiscount" type="number" min="0" max="99.99" step="any" value="0" data-transient></label>
-    <label>默认佣金 %<input id="batchCommission" type="number" min="0" max="99.99" step="any" value="16" data-transient></label>
-  </div>
-  <label>粘贴多行 SKU 数据<textarea id="batchInput" rows="5" data-transient placeholder="例：&#10;蓝牙耳机A1&#9;38&#9;180&#9;12&#9;9&#9;4&#9;16&#9;20&#10;保温杯B2&#9;26&#9;360&#9;22&#9;8&#9;8&#9;15&#9;25"></textarea></label>
-  <div class="batch-actions">
-    <button type="button" id="batchRunBtn" class="primary">一键批量计算</button>
-    <button type="button" id="batchExportBtn" disabled>导出结果 CSV（Excel 可直接打开）</button>
-    <span class="small" id="batchStatus" style="margin:0;align-self:center"></span>
-  </div>
-  <div class="batch-table-wrap">
-    <table class="batch-table">
-      <thead>
-        <tr>
-          <th>SKU</th>
-          <th>计费重(g)</th>
-          <th>菜鸟运费</th>
-          <th>佣金%</th>
-          <th>建议标价(USD)</th>
-          <th>折合当地币</th>
-          <th>单件净利(USD / ¥)</th>
-          <th>净利率</th>
-          <th>保本 ROAS</th>
-          <th>状态/提示</th>
-        </tr>
-      </thead>
-      <tbody id="batchBody">
-        <tr><td colspan="10" style="text-align:center;color:var(--muted)">粘贴 SKU 数据后点击「一键批量计算」</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-</form>
+    </form>
     <p class="g-err" id="gateError" role="alert" hidden></p>
         <div class="dev-prestige"><div class="dev-prestige-top"><span class="dev-prestige-title wx-rainbow">✦ 跨境智算 · 创始人亲研</span><span class="dev-prestige-badge">亿级大卖操盘手</span></div><div class="dev-wx-row"><span>联系开发者本人</span><span class="dev-wx-pill" data-wx-qr><button type="button" class="wx-btn" data-wx-qr title="点击查看微信二维码" style="text-decoration:none"><span class="wx-rainbow">yueshen0413</span></button><span class="dev-scan-tag">扫码</span></span></div></div>
     <p class="g-muted"><strong>免费试用 3 次。激活码三个计算器均可选用，但每码仅核销 1 次、仅解锁当前计算器（不跨端共用）；三个计算器都要使用需分别激活 1 次（共 3 个码）。</strong></p>
@@ -594,26 +522,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 </details>
 <p id="fxStatus" class="small" aria-live="polite">市场参考汇率每日更新。可直接输入平台结算汇率。</p>
 </section>
-<section class="card" id="categoryCard"><div class="head"><h2>2. 官网品类佣金与站点税费接入</h2><div class="inline"><button type="button" id="btnFetchOfficialCat" style="padding:5px 10px;font-size:12.5px">拉取官网实时佣金</button><a class="small" id="officialCatLinkDynamic" style="margin:0;align-self:center" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">打开本站官网佣金页 ↗</a></div></div>
-<div class="grid">
-  <label>输入商品标题 / 关键词<input id="catQuery" type="search" placeholder="如 耳机、wireless headphones、audifonos、CBT3518"></label>
-  
-  
-  <div class="inline" style="align-self:end">
-    <button type="button" id="btnPredictCat" class="primary">官网智能预测类目</button>
-  </div>
-  <label class="full-width">选择官方品类路径（选完自动显示平台佣金）<select id="catPick"><option value="">输入关键词、点智能预测，或选上方一级大类</option></select></label>
-</div>
-<div class="predict-pills" id="predictResults" hidden></div>
-<div class="fti-bar" id="ftiBar" hidden>
-  <label>FTI 协议佣金减免 %<input id="ftiDiscountPct" type="number" min="0" max="50" step="any" value="0" placeholder="如 2 表示直降 2%"></label>
-  <p class="small" style="margin:0">FTI 跨境 VIP 店可在对应品类基准扣点上自动扣减协议减免点数，减免后最低为 0%。</p>
-</div>
-<p id="catStatus" class="small helper" aria-live="polite"></p>
-<details class="price-reference"><summary>保存此品类的后台扣点</summary><div class="grid"><label>当前店铺实际佣金 %<input id="catOverride" type="number" min="0" max="99.99" step="any" placeholder="后台核实后填写"></label><div class="inline" style="align-items:end"><button id="catSave" type="button">记住扣点</button><button id="catForget" type="button">移除已存扣点</button></div></div><p class="small">按店铺模式、站点、履约、细类和刊登类型保存；下次选择该品类自动套用。</p></details><details class="price-reference"><summary>批量导入店铺类目扣点</summary><p class="small">从你的后台费率表复制多行。每行填写 CBT 细类编号、Classic 或 Premium、百分比。保存至当前店铺模式、站点及履约方式。</p>
-<label>后台核实的扣点<textarea id="catBulk" rows="3" placeholder="CBT细类编号  Classic  扣点百分比"></textarea></label>
-<button type="button" id="catImport">导入并自动套用</button><p id="catImportStatus" class="small" role="status"></p></details>
-</section>
 <section class="card" id="fees">
 <div class="head"><h2>平台费用</h2><a class="small" href="https://global-selling.mercadolibre.com/listings/cost-calculator" target="_blank" rel="noopener">查类目扣点</a></div>
 <div class="grid">
@@ -650,6 +558,26 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   </div>
 </div>
 
+</section>
+<section class="card" id="categoryCard"><div class="head"><h2>2. 官网品类佣金与站点税费接入</h2><div class="inline"><button type="button" id="btnFetchOfficialCat" style="padding:5px 10px;font-size:12.5px">拉取官网实时佣金</button><a class="small" id="officialCatLinkDynamic" style="margin:0;align-self:center" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">打开本站官网佣金页 ↗</a></div></div>
+<div class="grid">
+  <label>输入商品标题 / 关键词<input id="catQuery" type="search" placeholder="如 耳机、wireless headphones、audifonos、CBT3518"></label>
+  
+  
+  <div class="inline" style="align-self:end">
+    <button type="button" id="btnPredictCat" class="primary">官网智能预测类目</button>
+  </div>
+  <label class="full-width">选择官方品类路径（选完自动显示平台佣金）<select id="catPick"><option value="">输入关键词、点智能预测，或选上方一级大类</option></select></label>
+</div>
+<div class="predict-pills" id="predictResults" hidden></div>
+<div class="fti-bar" id="ftiBar" hidden>
+  <label>FTI 协议佣金减免 %<input id="ftiDiscountPct" type="number" min="0" max="50" step="any" value="0" placeholder="如 2 表示直降 2%"></label>
+  <p class="small" style="margin:0">FTI 跨境 VIP 店可在对应品类基准扣点上自动扣减协议减免点数，减免后最低为 0%。</p>
+</div>
+<p id="catStatus" class="small helper" aria-live="polite"></p>
+<details class="price-reference"><summary>保存此品类的后台扣点</summary><div class="grid"><label>当前店铺实际佣金 %<input id="catOverride" type="number" min="0" max="99.99" step="any" placeholder="后台核实后填写"></label><div class="inline" style="align-items:end"><button id="catSave" type="button">记住扣点</button><button id="catForget" type="button">移除已存扣点</button></div></div><p class="small">按店铺模式、站点、履约、细类和刊登类型保存；下次选择该品类自动套用。</p></details><details class="price-reference"><summary>批量导入店铺类目扣点</summary><p class="small">从你的后台费率表复制多行。每行填写 CBT 细类编号、Classic 或 Premium、百分比。保存至当前店铺模式、站点及履约方式。</p>
+<label>后台核实的扣点<textarea id="catBulk" rows="3" placeholder="CBT细类编号  Classic  扣点百分比"></textarea></label>
+<button type="button" id="catImport">导入并自动套用</button><p id="catImportStatus" class="small" role="status"></p></details>
 </section>
 <section class="card roas-card" id="ads" aria-labelledby="adsTitle">
 <div class="head"><h2 id="adsTitle">美客多广告投产与利润模拟（ROAS / ACOS / TACOS）</h2><a class="small" href="#formulaGuide">查看公式说明</a></div>
@@ -818,6 +746,78 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 </div>
 <p class="small" id="storageNote">选后台确认的尺寸档，日费计入利润。库龄费、退仓及弃置按后台预计总额折算到单件。</p>
 <p class="small"><a href="https://global-selling.mercadolibre.com/landing/pricing" target="_blank" rel="noopener">官方日费表</a> · <a href="https://global-selling.mercadolibre.com/learning-center/news/what-are-my-costs-to-operate-with-full-in-mexico" target="_blank" rel="noopener">墨西哥 Full 计费说明</a></p></details>
+<section class="card" id="multiSiteCard" hidden>
+  <div class="head">
+    <h2>五站同步比价（MX / BR / CL / CO / AR）</h2>
+    <button type="button" id="multiSiteRefreshBtn">刷新五站测算</button>
+  </div>
+  <p class="small" id="multiSiteHint">自动读取当前单品的采购成本、包装实重/尺寸、活动折扣、退货率与利润目标，按五国菜鸟公开费表与实时汇率并行核算。</p>
+  <div class="multi-site-wrap">
+    <table class="multi-site-table">
+      <thead>
+        <tr>
+          <th>站点</th>
+          <th>菜鸟运费（低/高）</th>
+          <th>佣金率</th>
+          <th>建议前台价（USD / 当地币）</th>
+          <th>预计单件净利</th>
+          <th>净利率</th>
+          <th>保本 ROAS</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="multiSiteBody">
+        <tr><td colspan="8" style="text-align:center;color:var(--muted)">请先在「单品定价与运费档」填写商品成本与包装实重（≥50g）</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="card" id="batchSkuCard" hidden>
+  <div class="head">
+    <h2>多 SKU 批量测品（粘贴表格秒算并导出）</h2>
+    <div class="inline">
+      <button type="button" id="batchDemoBtn">填入 5 个示例 SKU</button>
+      <button type="button" id="batchClearBtn">清空</button>
+    </div>
+  </div>
+  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(选填), 目标值(选填)</strong>；长宽高可留空。</p>
+  <div class="batch-toolbar">
+    <label>运费承担<select id="batchPayer" data-transient><option value="seller_cainiao">卖家承担菜鸟运费</option><option value="buyer_platform">买家/平台承担（仅付头程+贴标）</option></select></label>
+    <label>测算站点<select id="batchSite" data-transient><option value="MX">墨西哥 (MX)</option><option value="BR">巴西 (BR)</option><option value="CL">智利 (CL)</option><option value="CO">哥伦比亚 (CO)</option><option value="AR">阿根廷 (AR)</option></select></label>
+    <label>刊登类型<select id="batchPlan" data-transient><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选</option></select></label>
+    <label>定价目标口径<select id="batchGoalMode" data-transient><option value="margin">目标净利润率 %</option><option value="amount">目标单件利润 USD</option></select></label>
+    <label>默认目标值<input id="batchGoalVal" type="number" min="0" step="any" value="20" data-transient></label>
+    <label>默认活动折扣 %<input id="batchDiscount" type="number" min="0" max="99.99" step="any" value="0" data-transient></label>
+    <label>默认佣金 %<input id="batchCommission" type="number" min="0" max="99.99" step="any" value="16" data-transient></label>
+  </div>
+  <label>粘贴多行 SKU 数据<textarea id="batchInput" rows="5" data-transient placeholder="例：&#10;蓝牙耳机A1&#9;38&#9;180&#9;12&#9;9&#9;4&#9;16&#9;20&#10;保温杯B2&#9;26&#9;360&#9;22&#9;8&#9;8&#9;15&#9;25"></textarea></label>
+  <div class="batch-actions">
+    <button type="button" id="batchRunBtn" class="primary">一键批量计算</button>
+    <button type="button" id="batchExportBtn" disabled>导出结果 CSV（Excel 可直接打开）</button>
+    <span class="small" id="batchStatus" style="margin:0;align-self:center"></span>
+  </div>
+  <div class="batch-table-wrap">
+    <table class="batch-table">
+      <thead>
+        <tr>
+          <th>SKU</th>
+          <th>计费重(g)</th>
+          <th>菜鸟运费</th>
+          <th>佣金%</th>
+          <th>建议标价(USD)</th>
+          <th>折合当地币</th>
+          <th>单件净利(USD / ¥)</th>
+          <th>净利率</th>
+          <th>保本 ROAS</th>
+          <th>状态/提示</th>
+        </tr>
+      </thead>
+      <tbody id="batchBody">
+        <tr><td colspan="10" style="text-align:center;color:var(--muted)">粘贴 SKU 数据后点击「一键批量计算」</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
 </form>
 <aside class="stack result" id="results" aria-label="测算结果">
 <section class="card bridge-summary" id="bridgeSummary" hidden>
