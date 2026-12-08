@@ -1029,11 +1029,6 @@ const MeliCalcEngine = (function () {
       countrySlug: 'ar', refTaxPct: 21, refTaxLabel: '阿根廷 IVA 21%', commissionHint: '按类目（无统一公开低价单件费）',
       taxHint: '阿根廷清关与税费规则变动较快，请按后台实际结算填写代扣或税率'
     },
-    UY: {
-      code: 'UY', name: '乌拉圭', siteId: 'MLU', currency: 'UYU',
-      countrySlug: 'uy', refTaxPct: 22, refTaxLabel: '乌拉圭 IVA 22%', commissionHint: '按类目（无统一公开低价单件费）',
-      taxHint: '乌拉圭请按后台实际结算填写固定代扣或税率'
-    }
   };
 
   const r2 = n => Number.isFinite(n) ? Math.round(n * 100 + 1e-9) / 100 : null;
@@ -1251,6 +1246,40 @@ const MeliCalcEngine = (function () {
     return { index, weight, volWeight, basis, upper: row[0], low: row[1], high: row[2], atEdge, prev, next };
   }
 
+  function resolveHandoffWeight({actualGrams, dimensionsCm, divisor, platformBillableGrams, rule='dim'} = {}) {
+    const actual = Number.isFinite(actualGrams) && actualGrams > 0 ? actualGrams : null;
+    const bill = Number.isFinite(platformBillableGrams) && platformBillableGrams > 0 ? platformBillableGrams : null;
+    const dims = Array.isArray(dimensionsCm) ? dimensionsCm : [];
+    const anyDim = dims.some(n => Number.isFinite(n) && n > 0);
+    const allDims = dims.length === 3 && dims.every(n => Number.isFinite(n) && n > 0);
+    if (anyDim && !allDims) return { error: '长、宽、高必须全部填写，或全部留空。' };
+    if (bill != null) return { weight: bill, volumetricGrams: null, basis: 'platform', note: '使用平台/物流商返回的计费重。' };
+    if (rule === 'bill') return { error: '当前规则要求平台报价计费重，请先填写计费重。' };
+    if (rule === 'gross') {
+      if (actual == null) return { error: '请填写最终包装实重。' };
+      return { weight: actual, volumetricGrams: null, basis: 'actual', note: '按打包实重计费。' };
+    }
+    if (actual == null) return { error: '按体积重计费时，请填写最终包装实重。' };
+    if (!allDims) return { error: '当前物流商规则需要完整长、宽、高。' };
+    if (!(Number.isFinite(divisor) && divisor > 0)) return { error: '请填写物流商提供的体积重除数。' };
+    const volume = dims[0] * dims[1] * dims[2] / divisor * 1000;
+    if (!(Number.isFinite(volume) && volume > 0)) return { error: '体积重量计算结果无效。' };
+    return {
+      weight: Math.max(actual, volume),
+      volumetricGrams: volume,
+      basis: volume > actual ? 'volumetric' : 'actual',
+      note: volume > actual ? '实重与体积重取大，按体积重计费。' : '实重与体积重取大，按实重计费。'
+    };
+  }
+
+  function resolveHandoffBand(rows, billableGrams, boundary='inclusive') {
+    if (!Array.isArray(rows) || !rows.length || !(Number.isFinite(billableGrams) && billableGrams > 0)) return null;
+    const index = rows.findIndex(row => row[0] == null ||
+      (boundary === 'exclusive' ? billableGrams < row[0] - 1e-7 : billableGrams <= row[0] + 1e-7));
+    if (index < 0) return null;
+    return { index, row: rows[index], previous: rows[index - 1] || null, next: rows[index + 1] || null };
+  }
+
   // Reference commission table [Classic %, Premium %] by official Mercado Libre CBT top-level category (MX baseline)
   const CATEGORY_GROUP_RATES = {
     'Cell Phones and Phones': [14.5, 19.0],
@@ -1281,8 +1310,7 @@ const MeliCalcEngine = (function () {
     'Music, Movies and Series': [15.0, 19.5],
     'Other categories': [16.0, 20.5]
   };
-  // Site delta adjustments relative to MX CBT baseline (approximate reference when live API is gated)
-  const SITE_COMM_DELTA = { MX: 0, BR: -2.0, CL: -1.0, CO: -0.5, AR: -1.0, UY: -1.0 };
+  // Category-group values are planning references only. Site-specific live fees or saved account rates take precedence.
 
   function resolveCategoryCommission(opts) {
     const mode = opts.mode || 'standard';
@@ -1309,12 +1337,7 @@ const MeliCalcEngine = (function () {
     const basePair = CATEGORY_GROUP_RATES[opts.rootCategory];
     if (!basePair) return null;
     let base = plan === 'Premium' ? basePair[1] : basePair[0];
-    if (mode === 'local') {
-      // Local store Classic typically ~1.5% lower than MX CBT; Premium ~1.0% lower
-      base = Math.max(8, r2(base + (SITE_COMM_DELTA[site] || 0) - (plan === 'Premium' ? 1.0 : 1.5)));
-      return { rate: base, source: 'group_ref', label: (SITE_RULES[site]?.name || site) + '本土店大类参考（' + plan + '，可覆盖保存）' };
-    }
-    base = Math.max(10, r2(base + (SITE_COMM_DELTA[site] || 0)));
+    base = Math.max(0, r2(base));
     if (mode === 'fti') {
       const ftiCut = Number.isFinite(opts.ftiDiscountPct) ? Math.max(0, opts.ftiDiscountPct) : 0;
       const netRate = Math.max(0, r2(base - ftiCut));
@@ -1322,14 +1345,14 @@ const MeliCalcEngine = (function () {
         rate: netRate,
         source: 'group_ref',
         label: ftiCut > 0
-          ? 'FTI 大类参考 ' + base + '% − 协议减免 ' + ftiCut + '%（可覆盖保存）'
-          : 'FTI 大类参考（可填协议减免或覆盖保存）'
+          ? 'FTI 大类估算基准 ' + base + '% − 合同减免 ' + ftiCut + '%（最终以后台实际扣点为准）'
+          : 'FTI 大类估算基准（不是合同最终扣点）'
       };
     }
     if (mode === 'semi') {
-      return { rate: base, source: 'group_ref', label: '半托管大类参考（按成交价口径，可覆盖保存）' };
+      return { rate: base, source: 'group_ref', label: '半托管大类估算基准（最终以店铺后台扣点为准）' };
     }
-    return { rate: base, source: 'group_ref', label: (SITE_RULES[site]?.name || site) + '大类参考（' + plan + '，后台核实后可覆盖）' };
+    return { rate: base, source: 'group_ref', label: (SITE_RULES[site]?.name || site) + '大类估算基准（非官方实时细类费率）' };
   }
 
   function matchDomainToCbt(domainId, catalogueRows) {
@@ -1345,8 +1368,8 @@ const MeliCalcEngine = (function () {
   }
 
   function parseCommissionBulk(rawText, defaultMode, defaultSite, defaultFulfillment) {
-    const modeMap = { '普通': 'standard', '普通跨境': 'standard', '普通跨境店': 'standard', 'standard': 'standard', 'fti': 'fti', 'vip': 'fti', '半托管': 'semi', 'semi': 'semi', '本土': 'local', '本土店': 'local', 'local': 'local' };
-    const siteSet = new Set(['MX', 'BR', 'CL', 'CO', 'AR', 'UY']);
+    const modeMap = { '普通': 'standard', '普通跨境': 'standard', '普通跨境店': 'standard', 'standard': 'standard', 'fti': 'fti', 'vip': 'fti', '半托管': 'semi', 'semi': 'semi', '全托管': 'full', 'full': 'full' };
+    const siteSet = new Set(['MX', 'BR', 'CL', 'CO', 'AR']);
     const lines = String(rawText || '').trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const results = [];
     for (let i = 0; i < lines.length; i++) {
@@ -1364,8 +1387,8 @@ const MeliCalcEngine = (function () {
       } else {
         throw new Error('第 ' + (i + 1) + ' 行列数不匹配，请使用 3 列或 5 列格式。');
       }
-      if (!siteSet.has(site)) throw new Error('第 ' + (i + 1) + ' 行站点无效（需为 MX/BR/CL/CO/AR/UY）。');
-      if (!mode) throw new Error('第 ' + (i + 1) + ' 行店铺模式无效（需为 普通/FTI/半托管/本土）。');
+      if (!siteSet.has(site)) throw new Error('第 ' + (i + 1) + ' 行站点无效（需为 MX/BR/CL/CO/AR）。');
+      if (!mode) throw new Error('第 ' + (i + 1) + ' 行店铺模式无效（需为 普通/FTI/半托管/全托管）。');
       const planNorm = /^classic$/i.test(plan) ? 'Classic' : /^premium$/i.test(plan) ? 'Premium' : '';
       if (!planNorm) throw new Error('第 ' + (i + 1) + ' 行刊登类型需为 Classic 或 Premium。');
       const pct = Number(String(pctRaw).replace(/%$/, ''));
@@ -1496,6 +1519,7 @@ const MeliCalcEngine = (function () {
   return {
     SITE_RULES,
     parseQuickSpec, CATEGORY_GROUP_RATES, getStoreDefaultCommission, r2, ceil2, resolveWeightTier,
+    resolveHandoffWeight, resolveHandoffBand,
     resolveCategoryCommission, matchDomainToCbt, parseCommissionBulk,
     reverseNetToListingPrice,
     computeUnitEconomics, computeAdMetrics,
@@ -2502,7 +2526,7 @@ $('pasteOfficial').oninput=e=>e.stopPropagation();
 $('importNet').onclick=()=>{
  try{
   const obj=JSON.parse($('pasteOfficial').value), net=obj.net_proceeds;
-  const site={MLM:'MX',MLB:'BR',MLC:'CL',MCO:'CO',MLA:'AR',MLU:'UY'}[obj.site_id];
+  const site={MLM:'MX',MLB:'BR',MLC:'CL',MCO:'CO',MLA:'AR'}[obj.site_id];
   if(!site||!net||net.currency_id!=='USD'||!(net.amount>0)||!Number.isFinite(net.amount)||!Array.isArray(net.additional_concepts))throw Error('请使用支持站点的美元商品净收益明细（含 additional_concepts）。');
   const sums={sale_fee:null,shipping_cost:null};let other=0;
   for(const x of net.additional_concepts){if(typeof x.id!=='string'||!Number.isFinite(x.amount))throw Error('报价明细缺少有效金额。');if(Object.hasOwn(sums,x.id))sums[x.id]=(sums[x.id]??0)+x.amount;else other+=x.amount;}
