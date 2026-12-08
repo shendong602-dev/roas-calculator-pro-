@@ -474,7 +474,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 
 <div class="grid">
 <label>站点<select id="site"><option value="MX">墨西哥</option><option value="BR">巴西</option><option value="CL">智利</option><option value="CO">哥伦比亚</option><option value="AR">阿根廷</option></select></label>
-<label id="fulfillmentField">履约方式<select id="fulfillment"><option value="direct">自发货 · IDS</option><option value="warehouse">官方海外仓 · Full</option><option value="other">美国转运仓 / 其他</option></select></label>
+<label id="fulfillmentField">履约方式<select id="fulfillment"><option value="direct">美客多中国直邮（自发货 · IDS）</option><option value="warehouse">官方海外仓 · Full</option><option value="other">美国转运仓 / 其他</option></select></label>
 <label>人民币 / 1 USD<input id="fx" type="number" min=".0001" step="any" placeholder="输入结汇汇率"></label>
 <label>商品成本 · 人民币<input id="cost" type="number" min="0" step="any" placeholder="单件采购或生产成本"></label>
 <label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="0"></label>
@@ -502,7 +502,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>高 · cm<input id="height" type="number" min=".01" step="any"></label>
 </div>
 <div class="grid" style="margin-top:13px">
-<label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">美客多中国自发货官方公式 · ÷5000</option><option value="cainiao6000">墨西哥/阿根廷海外仓 & 菜鸟航空 · ÷6000</option><option value="cl4000">智利海外仓 / 本土官方公式 · ÷4000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数</option></select></label>
+<label id="weightRuleField">体积重规则<select id="weightRule"><option value="mx">美客多中国直邮（自发货 · IDS）官方公式 · ÷5000</option><option value="cainiao6000">墨西哥/阿根廷海外仓 & 菜鸟航空 · ÷6000</option><option value="cl4000">智利海外仓 / 本土官方公式 · ÷4000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数</option></select></label>
 <label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
 <label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
 
@@ -3112,7 +3112,7 @@ function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
   text('weightResult', '当前计费重 ' + Number(info.weight.toFixed(1)) + ' g（' + info.weightBasis + '）' +
     (info.actualGrams > 0 ? ' · 实重 ' + Number(info.actualGrams.toFixed(1)) + ' g' : '') +
     (info.volGrams > 0 ? ' · 体积重 ' + Number(info.volGrams.toFixed(1)) + ' g' : '') + warnSuffix);
-  text('weightTierDesc', '以下为 ' + rule.name + '站美客多中国自发货参考运费档位（按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 查表，仅作买家运费与重量跳档参考，不扣卖家利润）。' + warnSuffix);
+  text('weightTierDesc', '以下为 ' + rule.name + '站美客多中国直邮（自发货 · IDS）参考运费档位（按 ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g 查表，仅作买家运费与重量跳档参考，不扣卖家利润）。' + warnSuffix);
 
   const rows = [];
   if (info.prev) {
@@ -3481,20 +3481,22 @@ function update() {
   const heroShowsBuyerOnly = !fullyManaged && displayedFreightSource === 'buyer_paid_only';
   const heroBuyerDisplay = buyerShippingUsd != null
     ? usd(buyerShippingUsd)
-    : (refShipFromWeight != null ? usd(refShipFromWeight) : '未配置');
+    : (refShipFromWeight != null ? usd(refShipFromWeight) : '填重量自动参考');
   const heroBuyerLabel = buyerShippingUsd != null
-    ? '买家支付运费（平台收取）'
-    : (refShipFromWeight != null ? '买家支付运费（按重量参考，不扣利润）' : '买家支付运费（平台收取）');
+    ? '买家支付运费（平台收取，不扣利润）'
+    : (refShipFromWeight != null ? '买家支付运费（按重量参考，不扣利润）' : '买家支付运费（平台收取，不扣利润）');
   text('mainShippingLabel', fullyManaged ? '平台履约配送' : (heroShowsBuyerOnly ? heroBuyerLabel : '卖家承担尾程运费'));
   text('mainShipping', fullyManaged ? '美客多管理，不重复扣除' : (heroShowsBuyerOnly ? heroBuyerDisplay : usd(displayedPlatformFreight)));
   if (buyerShippingInput == null && refShipFromWeight != null) {
     text('buyerShippingOut', usd(refShipFromWeight) + '（按重量参考：低价档 ' + usd(cainiaoAuto.low) + ' / 高价档 ' + usd(cainiaoAuto.high) + '，不计入卖家成本）');
   }
-  text('buyerShippingLabel', '买家支付给美客多的运费（receiver.cost，仅买家费用展示，不计入卖家成本或收入）');
-  text('shippingOutLabel', fullyManaged ? '平台履约物流' : '卖家实付尾程运费（senders.cost / shipping_cost，计入卖家成本）');
-  text('shippingOut', fullyManaged ? '由美客多负责，不从 global_net_proceeds 重复扣除' :
+  text('buyerShippingLabel', '买家支付运费（平台收取，不扣利润）');
+  text('shippingOutLabel', fullyManaged ? '平台履约物流' : '卖家实付尾程运费（计入成本）');
+  text('shippingOut', fullyManaged ? '由美客多负责，不重复扣除' :
     (displayedPlatformFreight == null ? '待填写卖家实际承担运费（或勾选买家承担）' : usd(displayedPlatformFreight) + freightSourceNote));
-  text('costOutLabel', '采购成本 + 贴标与入仓'); text('costOut',usd(cost));
+  text('costOutLabel', '采购成本 + 贴标与入仓');
+  const fmtCnyVal = n => Number(Number(n || 0).toFixed(2)).toString();
+  text('costOut', cost == null ? '—' : usd(cost) + '（采购 ¥' + fmtCnyVal(buy) + ' + 贴标入仓 ¥' + fmtCnyVal(inbound) + '）');
   const taxBaseSale = isNetReverseMode && netReverse ? netReverse.salePrice : (sales ?? targetSales);
   const taxUsdDisplay = withholding == null || taxBaseSale == null ? null : withholding + taxBaseSale * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
@@ -3584,6 +3586,87 @@ function update() {
     }
   }
   if (oversized) advice('包装超出墨西哥 Full 常规规格','提交前确认大件白名单与运价，或重新测量可入仓的最终包装。',true);
+  // 重量与体积运营建议（美客多中国直邮 / 自发货）
+  if (!fullyManaged && cainiaoAuto) {
+    const wCur = cainiaoAuto.weight;
+    const isLowBandRef = refSalePriceUsd != null && local > 0 && refSalePriceUsd * local < cainiaoAuto.gate;
+    const curRefFee = isLowBandRef ? cainiaoAuto.low : cainiaoAuto.high;
+    if (cainiaoAuto.actualGrams > 0 && cainiaoAuto.volGrams > 0 && cainiaoAuto.volGrams > cainiaoAuto.actualGrams + 5) {
+      const diffG = Math.round(cainiaoAuto.volGrams - cainiaoAuto.actualGrams);
+      advice('抛重提醒：体积重比实重多出 ' + diffG + ' g',
+        '当前按体积重 ' + Number(cainiaoAuto.volGrams.toFixed(1)) + ' g 计费（打包实重 ' + Number(cainiaoAuto.actualGrams.toFixed(1)) + ' g）。建议压缩外盒尺寸或改用紧凑包材，可减少抛重并降低运费档位。', true);
+    }
+    if (cainiaoAuto.prev && cainiaoAuto.prev[0] != null) {
+      const prevUpper = cainiaoAuto.prev[0];
+      const excessG = wCur - prevUpper;
+      const prevFee = isLowBandRef ? cainiaoAuto.prev[1] : cainiaoAuto.prev[2];
+      const saveFee = curRefFee - prevFee;
+      if (excessG > 0 && excessG <= Math.max(80, prevUpper * 0.15) && saveFee > 0.01) {
+        advice('包装降档机会：减重 ' + Number(excessG.toFixed(1)) + ' g 可降入 ≤' + prevUpper.toLocaleString() + ' g 档',
+          '当前计费重 ' + Number(wCur.toFixed(1)) + ' g 刚超出上一档，若通过精简包装减重 ' + Number(excessG.toFixed(1)) + ' g，参考运费可从 ' + usd(curRefFee) + ' 降至 ' + usd(prevFee) + '（省 ' + usd(saveFee) + '/件），有助于提升前台转化。', false);
+      }
+    }
+    if (cainiaoAuto.upper != null && cainiaoAuto.next) {
+      const leftToJump = cainiaoAuto.upper - wCur;
+      const nextFee = isLowBandRef ? cainiaoAuto.next[1] : cainiaoAuto.next[2];
+      if (leftToJump >= 0 && leftToJump <= Math.max(30, cainiaoAuto.upper * 0.1) && nextFee > curRefFee + 0.01) {
+        advice('防跳档提醒：距下一重量档仅剩 ' + Number(leftToJump.toFixed(1)) + ' g',
+          '当前计费重 ' + Number(wCur.toFixed(1)) + ' g，接近本档上限 ' + cainiaoAuto.upper.toLocaleString() + ' g。打包贴标或仓库复测一旦超重，参考运费将跳至 ' + usd(nextFee) + '。', true);
+      }
+    }
+    if (refSalePriceUsd != null && local > 0 && cainiaoAuto.gate > 0 && Math.abs(cainiaoAuto.high - cainiaoAuto.low) > 0.01) {
+      const localRefVal = refSalePriceUsd * local;
+      if (Math.abs(localRefVal - cainiaoAuto.gate) <= cainiaoAuto.gate * 0.12) {
+        advice('靠近售价运费分界（' + localFmt(cainiaoAuto.gate) + '）',
+          '当前折合当地币约 ' + localFmt(localRefVal) + '，跨过 ' + localFmt(cainiaoAuto.gate) + ' 门槛后，参考运费档位会在 ' + usd(cainiaoAuto.low) + '（低价档）与 ' + usd(cainiaoAuto.high) + '（高价档）间切换，调价时请注意。', true);
+      }
+    }
+    if (Array.isArray(cainiaoAuto.warnings) && cainiaoAuto.warnings.length) {
+      advice('包裹规格合规提示', cainiaoAuto.warnings.join('；') + '。', true);
+    }
+  }
+  // 右侧利润与定价运营建议（覆盖净收益倒推与正向核算）
+  const adviceSalePrice = isNetReverseMode && netReverse ? netReverse.salePrice : (sales ?? targetSales);
+  const adviceNetReturnPer = returnLossInput !== '' && returnLossOverride == null ? null :
+    returnLossOverride ?? (cost != null && netReverse ? cost + netReverse.shippingUsd + (storage ?? 0) : null);
+  const adviceReturnLoss = isNetReverseMode && netReverse
+    ? (returnRatePct == null ? null : returnRatePct === 0 ? 0 : (adviceNetReturnPer == null ? null : adviceNetReturnPer * returnRatePct / 100))
+    : expectedReturnLoss;
+  const adviceProfit = isNetReverseMode && netReverse && cost != null && extra != null && adviceReturnLoss != null && variableNonAd != null && taxRate != null
+    ? MeliCalcEngine.computeUnitEconomics({
+        salePrice: netReverse.salePrice,
+        costUsd: cost,
+        commissionPct: reverseCommissionPct,
+        fixedFeeUsd: netReverse.fixedFeeUsd,
+        shippingUsd: netReverse.shippingUsd,
+        storageUsd: storage ?? 0,
+        taxRatePct: taxRate,
+        withholdingUsd: withholding ?? 0,
+        otherFixedUsd: (other ?? 0) + (netReverse.miscUsd || 0),
+        returnLossUsd: adviceReturnLoss,
+        nonAdVarPct: variableNonAd
+      })?.preAdProfit ?? null
+    : profit;
+  const adviceMarginPct = adviceProfit != null && adviceSalePrice > 0 ? (adviceProfit / adviceSalePrice * 100) : null;
+  if (adviceProfit != null && adviceSalePrice > 0) {
+    const beRoasEst = adviceMarginPct > 0 ? (100 / adviceMarginPct).toFixed(2) : null;
+    const profitCnyStr = fx ? '（约 ¥' + (adviceProfit * fx).toFixed(2) + '）' : '';
+    if (adviceProfit < 0) {
+      advice('亏损预警：当前每件预计亏 ' + usd(Math.abs(adviceProfit)) + profitCnyStr,
+        '当前售价未能覆盖采购+贴标入仓（合计 ¥' + fmtCnyVal((buy ?? 0) + (inbound ?? 0)) + '）及平台扣费。建议提高目标净收益或标价、降低活动折扣，或优化供应链成本。', true);
+    } else if (adviceMarginPct < 15) {
+      advice('薄利提醒：广告前毛利率仅 ' + adviceMarginPct.toFixed(1) + '%',
+        '当前单件赚 ' + usd(adviceProfit) + profitCnyStr + (beRoasEst ? '，盈亏平衡 ROAS 高达 ' + beRoasEst : '') + '。抗广告波动与退货风险偏弱，建议适度提价或控本，将广告前毛利率留到 20% 以上。', true);
+    } else {
+      advice('利润结构健康：广告前毛利率 ' + adviceMarginPct.toFixed(1) + '%',
+        '单件预计赚 ' + usd(adviceProfit) + profitCnyStr + (beRoasEst ? '，纯广告盈亏平衡 ROAS 为 ' + beRoasEst + '（投放 ROAS 高于此值即可盈利）' : '') + '。', false);
+    }
+    if (displayDiscountPct > 0 && displayListingForDiscount != null && displaySaleForDiscount != null && displayListingForDiscount > displaySaleForDiscount + 0.005) {
+      const discLoss = displayListingForDiscount - displaySaleForDiscount;
+      advice('活动折扣影响（-' + displayDiscountPct.toFixed(1).replace(/\.0$/, '') + '%）',
+        '每件由卖家让利 ' + usd(discLoss) + '，折后成交价 ' + usd(displaySaleForDiscount) + '。大促期间建议关注折后利润是否仍能覆盖站内广告花费。', adviceProfit < 0 || adviceMarginPct < 12);
+    }
+  }
   renderAdvice(messages);
   const bridge=updateNetBridge({mode,logistics,full,fullyManaged,site,rule,local,cost,extra,intl,variable,goal,marginMode,shipping,target});
   orderDiagnostics({bridge,mode,rule,standard,publicSchedule,full,local,factor,marginMode,goal,target,targetSales,profitAt,uncertainFreight});
@@ -3633,7 +3716,7 @@ function update() {
       text('discountAmount',usd(revDiscUsd));
       text('commissionOut',usd(netReverse.commissionUsd));
       text('fixedOut',usd(netReverse.fixedFeeUsd));
-      text('shippingOutLabel','卖家实付尾程运费（senders.cost / shipping_cost，计入卖家成本）');
+      text('shippingOutLabel','卖家实付尾程运费（计入成本）');
       text('shippingOut',usd(netReverse.shippingUsd)+freightSourceNote);
       text('targetLabel', revDiscUsd > 0.005 ? ('活动后商品售价（日常原价 ' + usd(netReverse.listingPrice) + ' · ' + revDiscPct + '% 折扣 · 实收净结算 ' + usd(netReverse.achievedNet) + '）') : ('自动倒推前台售价（按到账额 ' + usd(netReverse.netProceeds) + '）'));
       text('target', usd(revDiscUsd > 0.005 ? netReverse.salePrice : netReverse.listingPrice));
@@ -3643,6 +3726,9 @@ function update() {
       if (revDiscUsd > 0.005) {
         text('heroSaleLabel', '日常活动前原价');
         text('heroSalePrice', usd(netReverse.listingPrice));
+      } else {
+        text('heroSaleLabel', '平台预计到账净额');
+        text('heroSalePrice', usd(netReverse.netProceeds));
       }
       hide('targetGuide', false);
       const netProfitUnit = cost != null && extra != null && activeReturnLoss != null &&

@@ -274,7 +274,7 @@ test('buyer shipping (receiver.cost) and seller shipping (senders.cost) are stri
   assert.equal(scenSplit.shippingUsd, 3.50);
   assert.equal(scenSplit.returnLossUsd, 2.35);
   assert.match(html, /buyerShippingOut/);
-  assert.match(html, /卖家实付尾程运费（senders\.cost \/ shipping_cost，计入卖家成本）/);
+  assert.match(html, /卖家实付尾程运费（计入成本）/);
 });
 
 test('direct shipping reverse pricing prioritizes actual platform shipping_cost then buyer-paid fallback', () => {
@@ -444,7 +444,7 @@ test('net-proceeds result displays the seller discount amount and actual platfor
   assert.match(html, /text\('discountAmount',usd\(revDiscUsd\)\)/);
   assert.match(html, /text\('commissionOut',usd\(netReverse\.commissionUsd\)\)/);
   assert.match(html, /text\('fixedOut',usd\(netReverse\.fixedFeeUsd\)\)/);
-  assert.match(html, /卖家实付尾程运费（senders\.cost \/ shipping_cost，计入卖家成本）/);
+  assert.match(html, /卖家实付尾程运费（计入成本）/);
   assert.match(html, /卖家承担活动折扣\(/);
 });
 
@@ -1017,4 +1017,16 @@ test('net-proceeds reverse pricing updates selling price when taxRatePct or with
   assert.ok(base && withTax);
   assert.ok(withTax.listingPrice > base.listingPrice, 'Entering taxRatePct and withholdingUsd must increase the reverse selling price');
   assert.ok(withTax.achievedNet >= 15, 'Achieved net after commission + tax + withholding must still reach target net proceeds');
+});
+
+test('direct shipping uses IDS wording, displays CNY cost breakdown, and provides weight/profit operational advice', () => {
+  assert.match(html, /美客多中国直邮（自发货 · IDS）/);
+  assert.match(html, /填重量自动参考/);
+  assert.match(html, /采购 ¥' \+ fmtCnyVal\(buy\) \+ ' \+ 贴标入仓 ¥' \+ fmtCnyVal\(inbound\)/);
+  assert.match(html, /平台预计到账净额/);
+  assert.match(html, /抛重提醒：/);
+  assert.match(html, /包装降档机会：/);
+  assert.match(html, /防跳档提醒：/);
+  assert.match(html, /亏损预警：/);
+  assert.match(html, /薄利提醒：/);
 });
