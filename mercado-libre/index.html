@@ -3063,8 +3063,6 @@ function renderWeightTierPanel(site, rule) {
   const card=weightRateCards[freightContext().key];
   const info=card?freightMatch(card):null;
   const pills=$('weightTierPills'), tbody=$('weightTierBody');
-  const btn=$('applyOfficialFreightBtn');
-  if(btn)btn.hidden=true;
   if(!card){
     text('weightTierTitle','尚未配置当前模式/站点的物流商重量档位');
     text('weightTierDesc','展开「设置运价表」，录入物流商体积重除数和重量上限/人民币运费。未配置前只采用手动填写的国内送仓费用，不会套用拉美买家末端运费表。');
