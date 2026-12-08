@@ -265,6 +265,35 @@ async function itemSnapshot(ctx: { connection: any; accessToken: string }, itemI
   } catch (error) {
     shippingError = error instanceof Error ? error.message : "shipping_cost_unavailable";
   }
+
+  const attributes = Array.isArray(detail?.attributes) ? detail.attributes : [];
+  const packageAttribute = (id: string) => {
+    const row = attributes.find((attribute: any) => attribute?.id === id);
+    return row?.value_name ?? row?.value_id ?? null;
+  };
+  const packageAttributes = {
+    weight: packageAttribute("PACKAGE_WEIGHT"),
+    length: packageAttribute("PACKAGE_LENGTH"),
+    width: packageAttribute("PACKAGE_WIDTH"),
+    height: packageAttribute("PACKAGE_HEIGHT")
+  };
+
+  // Mercado Libre exposes declared-vs-validated package measurements for free-shipping items.
+  // This endpoint is supplementary; shipping_options/cost remains the source for current billable_weight.
+  let packageValidation: any = null;
+  let packageValidationError: string | null = null;
+  const freeShipping = shipping?.free_shipping === true || detail?.shipping?.free_shipping === true;
+  if (freeShipping) {
+    try {
+      packageValidation = await meliRequest(ctx,
+        "/marketplace/items/" + encodeURIComponent(itemId) +
+        "/shipping_compensation?weight_unit=g&dimensions_unit=cm"
+      );
+    } catch (error) {
+      packageValidationError = error instanceof Error ? error.message : "package_validation_unavailable";
+    }
+  }
+
   const concepts = Array.isArray(detail?.net_proceeds?.additional_concepts) ? detail.net_proceeds.additional_concepts : [];
   const amountFor = (id: string) => {
     const row = concepts.find((concept: any) => concept?.id === id);
@@ -275,6 +304,10 @@ async function itemSnapshot(ctx: { connection: any; accessToken: string }, itemI
   const otherConcepts = concepts.filter((concept: any) => concept?.id !== "sale_fee" && concept?.id !== "shipping_cost");
   const otherFee = otherConcepts.reduce((sum: number, concept: any) =>
     sum + (Number.isFinite(concept?.amount) ? concept.amount : 0), 0);
+  const netCurrency = detail?.net_proceeds?.currency_id ?? detail?.currency_id ?? "USD";
+  const optionsShipping = Number.isFinite(shipping?.shipping_fee) ? shipping.shipping_fee : null;
+  const optionsCurrency = shipping?.currency_id ?? null;
+
   return {
     source: "Mercado Libre official API",
     fetched_at: nowIso(),
@@ -288,7 +321,7 @@ async function itemSnapshot(ctx: { connection: any; accessToken: string }, itemI
       currency_id: detail.currency_id,
       seller_id: detail.seller_id,
       listing_type_id: detail.listing_type_id,
-      user_product_id: detail.user_product_id ?? detail.parent_user_product_id ?? null
+      package_attributes: packageAttributes
     },
     net_proceeds: detail.net_proceeds ?? null,
     sale_fee: saleFee,
@@ -303,13 +336,19 @@ async function itemSnapshot(ctx: { connection: any; accessToken: string }, itemI
       free_shipping: shipping.free_shipping ?? null
     } : null,
     shipping_error: shippingError,
+    package_validation: packageValidation,
+    package_validation_error: packageValidationError,
     billable_weight: shipping?.billable_weight ?? null,
-    shipping_options_cost: Number.isFinite(shipping?.shipping_fee) ? shipping.shipping_fee : null,
-    shipping_options_currency: shipping?.currency_id ?? null,
-    shipping_fee: netShipping != null ? netShipping : (Number.isFinite(shipping?.shipping_fee) ? shipping.shipping_fee : null),
-    shipping_cost_source: netShipping != null ? "net_proceeds.additional_concepts.shipping_cost" : "shipping_options/cost fallback",
-    shipping_currency: netShipping != null ? (detail?.net_proceeds?.currency_id ?? detail?.currency_id ?? "USD") : (shipping?.currency_id ?? detail?.currency_id ?? "USD"),
-    net_currency: detail?.net_proceeds?.currency_id ?? detail?.currency_id ?? "USD"
+    shipping_options_cost: optionsShipping,
+    shipping_options_currency: optionsCurrency,
+    // Prefer the seller-side Net Proceeds shipping_cost. Keep the item shipping-options
+    // result separate because it is a different API view and may not equal seller net cost.
+    shipping_fee: netShipping != null ? netShipping : optionsShipping,
+    shipping_cost_source: netShipping != null
+      ? "net_proceeds.additional_concepts.shipping_cost"
+      : optionsShipping != null ? "shipping_options/cost fallback (not Net Proceeds shipping_cost)" : "unavailable",
+    shipping_currency: netShipping != null ? netCurrency : (optionsCurrency ?? detail?.currency_id ?? "USD"),
+    net_currency: netCurrency
   };
 }
 
