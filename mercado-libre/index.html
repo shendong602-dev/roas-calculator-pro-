@@ -3020,7 +3020,6 @@ function update() {
       publishedMin ? '公开最低刊登价 ' + usd(publishedMin) + '。' : '') +
     '请用建议售价重新核对官方运费，跨档时更新后再算。');
   populateRootFilter(); renderSiteBannerAndTax(rule, full, publishedMin);
-  renderWeightTierPanel(site, rule, full, publicChina);
   renderQuickNetStrip(bridge, rule, local);
   updateOzonStyleChrome(rule, selectedCategory, commission, profit, target, missing, full, rawCommission);
   runInputValidation({fx, local, buy, inbound, discount, commission, variable, taxRate, retained, full});
@@ -3170,45 +3169,6 @@ function renderSiteBannerAndTax(rule, full, publishedMin) {
   if ($('applySiteRefTax')) $('applySiteRefTax').textContent = '一键套用 ' + (rule.refTaxLabel || (rule.refTaxPct + '%'));
 }
 
-function renderWeightTierPanel(site, rule) {
-  const card=weightRateCards[freightContext().key];
-  const info=card?freightMatch(card):null;
-  const pills=$('weightTierPills'), tbody=$('weightTierBody');
-  // Domestic handoff tier UI is retired; package weight remains for buyer/platform freight.
-  if(!pills || !tbody) return;
-  if(!card){
-    text('weightTierTitle','尚未配置当前模式/站点的物流商重量档位');
-    text('weightTierDesc','展开「设置运价表」，录入物流商体积重除数和重量上限/人民币运费。未配置前只采用手动填写的国内送仓费用，不会套用拉美买家末端运费表。');
-    pills.replaceChildren();hide('weightTierTable',true);return;
-  }
-  if(!info||!info.row){
-    text('weightTierTitle','等待有效包装重量与尺寸');
-    text('weightTierDesc',info?.note||'请填写最终包装实重、完整长宽高和物流商体积系数。');
-    pills.replaceChildren();hide('weightTierTable',true);return;
-  }
-  const upper=info.upper!=null?'≤ '+info.upper.toLocaleString()+' g':'当前最后一档';
-  text('weightTierTitle','当前计费重量 '+Number(info.weight.toFixed(1)).toLocaleString('zh-CN')+' g · 命中 '+upper);
-  const pillData=[
-    {text:'本档国内交运费用 ¥'+Number(info.row[1]).toFixed(2),active:true},
-    {text:info.basis==='volumetric'?'体积重量 '+Number(info.volumetricGrams.toFixed(1))+' g':'计费依据 '+(info.basis==='platform'?'平台计费重':'实际重量'),active:false}
-  ];
-  if(info.next)pillData.push({text:'下一档 ≤ '+info.next[0].toLocaleString()+' g · ¥'+Number(info.next[1]).toFixed(2),active:false});
-  pills.replaceChildren(...pillData.map(p=>{const el=document.createElement('span');el.className='tier-pill'+(p.active?' active':'');el.textContent=p.text;return el;}));
-  let desc='物流商：'+card.name+'。'+info.note+' 该金额计入卖家中国境内交运成本，不是买家支付给美客多的运费。';
-  if(site==='AR')desc+=' 注意：官方 Cainiao 派送偏好文档列出的示例站点不含阿根廷，需核实该店铺的承运商授权。';
-  text('weightTierDesc',desc);
-  const rows=[];
-  if(info.previous)rows.push({row:info.previous,tag:'上一档',hit:false});
-  rows.push({row:info.row,tag:'当前命中档位',hit:true});
-  if(info.next)rows.push({row:info.next,tag:'下一档',hit:false});
-  tbody.replaceChildren(...rows.map(item=>{
-    const tr=document.createElement('tr');if(item.hit)tr.className='is-hit';
-    const limit=item.row[0]!=null?'≤ '+item.row[0].toLocaleString()+' g':'最后一档';
-    [limit,'¥'+Number(item.row[1]).toFixed(2),item.hit?'当前命中':'参考',item.tag].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td);});
-    return tr;
-  }));
-  hide('weightTierTable',false);
-}
 
 function commissionSourceDescription(category, rate, publicCommission) {
   if (!Number.isFinite(rate)) return '未取得可用佣金费率';
