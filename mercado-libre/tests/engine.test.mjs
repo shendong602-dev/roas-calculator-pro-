@@ -1163,13 +1163,18 @@ test('cost & profit-goal auto-drive selling price across all 8 factors without l
   assert.ok(pComm20 > pGoal5 + 0.3, `Commission 16->20% must increase price (${pGoal5} -> ${pComm20})`);
   elemMap.get('commission').value = '16';
 
-  // 5) Discount: 0% -> 10% -> pre-discount listing price rises so post-discount profit still meets $5
+  // 5) Discount: 0% -> 10% lowers checkout price & profit; switching back to 0% (无折扣) immediately restores higher profit!
+  const profBeforeDisc = readUsd('profit');
   elemMap.get('discount').value = '10';
   sb.__autoTest.update();
   const pDisc10 = readUsd('target');
-  assert.ok(pDisc10 > pGoal5 + 1, `Discount 0->10% must increase listing price (${pGoal5} -> ${pDisc10})`);
-  assert.ok(Math.abs(readUsd('profit') - 5) < 0.05, `Post-discount profit must still achieve $5 target, got ${readUsd('profit')}`);
+  const profDisc10 = readUsd('profit');
+  assert.ok(pDisc10 < pGoal5 - 0.5, `10% campaign discount must lower checkout selling price (${pGoal5} -> ${pDisc10})`);
+  assert.ok(profDisc10 < profBeforeDisc - 0.5, `10% campaign discount must reduce profit (${profBeforeDisc} -> ${profDisc10})`);
   elemMap.get('discount').value = '0';
+  sb.__autoTest.update();
+  assert.equal(readUsd('target'), pGoal5, 'Switching back to 0% (无折扣) must restore full selling price');
+  assert.ok(readUsd('profit') > profDisc10 + 0.5, 'Switching back to 0% (无折扣) must restore higher profit');
 
   // 6) Ad spend / ROAS: adSpend=300, ROAS=6 -> ROAS=4 -> selling price rises to cover ad cost
   elemMap.get('adSpend').value = '300';

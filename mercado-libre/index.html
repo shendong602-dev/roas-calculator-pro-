@@ -1709,6 +1709,38 @@ const MeliCalcEngine = (function () {
     const feeGateCent = useOfficialFee ? Math.floor((opts.feeThresholdLocal / localRate) * 100 + 1e-8) + 1 : null;
     const feeAtCent = c => useOfficialFee ? (c < feeGateCent ? opts.feeAmountLocal / localRate : 0) : (opts.manualFixedUsd ?? 0);
 
+    // Step 1: Solve regular (0% discount) listing price driven by live cost, fees, ads & profit goal.
+    if (discountPct > 0) {
+      const base = solveAutoNetPricing({ ...opts, discountPct: 0 });
+      if (!base) return null;
+      const salePrice = r2(base.listingPrice * factor);
+      if (!(salePrice > 0)) return null;
+      const saleCent = Math.round(salePrice * 100);
+      const actualFixed = feeAtCent(saleCent);
+      const commissionUsd = salePrice * commPct / 100;
+      const taxUsd = salePrice * taxRatePct / 100 + withholdingUsd;
+      const achievedNet = salePrice - commissionUsd - taxUsd - actualFixed - shippingUsd - miscUsd;
+      const adCostUsd = salePrice * adRatePct / 100;
+      return {
+        netProceeds: base.netProceeds,
+        salePrice,
+        listingPrice: base.listingPrice,
+        commissionUsd,
+        taxUsd,
+        fixedFeeUsd: actualFixed,
+        shippingUsd,
+        miscUsd,
+        achievedNet,
+        adCostUsd,
+        adRatePct,
+        autoDriven: true,
+        localSalePrice: localRate > 0 ? salePrice * localRate : null,
+        localListingPrice: localRate > 0 ? base.listingPrice * localRate : null,
+        hitHighFreight: false,
+        hitLowFixedFee: useOfficialFee ? saleCent < feeGateCent : actualFixed > 0
+      };
+    }
+
     const fixedNeed = costUsd + shippingUsd + storageUsd + withholdingUsd + otherFixedUsd + miscUsd + returnLossUsd + goalAmountUsd;
     const floorCent = Math.max(1, Math.round(ceil2(minUsd) * 100));
     const starts = [...new Set([floorCent, feeGateCent].filter(n => Number.isSafeInteger(n) && n >= floorCent))].sort((a, b) => a - b);
@@ -1720,16 +1752,9 @@ const MeliCalcEngine = (function () {
       if (!Number.isFinite(fixed) || fixed < 0) continue;
       const reqSaleCent = Math.max(start, Math.ceil(((fixedNeed + fixed) / retained) * 100 - 1e-8));
       if (!Number.isSafeInteger(reqSaleCent) || reqSaleCent >= end) continue;
-      let listingCent = Math.max(1, Math.ceil((reqSaleCent - 0.5 - 1e-9) / factor));
-      let actualSaleCent = Math.round(listingCent * factor + 1e-9);
-      while (actualSaleCent < reqSaleCent) {
-        listingCent += 1;
-        actualSaleCent = Math.round(listingCent * factor + 1e-9);
-      }
-      if (actualSaleCent < start || actualSaleCent >= end) continue;
-      const actualFixed = feeAtCent(actualSaleCent);
-      const salePrice = actualSaleCent / 100;
-      const listingPrice = listingCent / 100;
+      const actualFixed = feeAtCent(reqSaleCent);
+      const salePrice = reqSaleCent / 100;
+      const listingPrice = salePrice;
       const commissionUsd = salePrice * commPct / 100;
       const taxUsd = salePrice * taxRatePct / 100 + withholdingUsd;
       const achievedNet = salePrice - commissionUsd - taxUsd - actualFixed - shippingUsd - miscUsd;
@@ -1753,7 +1778,7 @@ const MeliCalcEngine = (function () {
         localSalePrice: localRate > 0 ? salePrice * localRate : null,
         localListingPrice: localRate > 0 ? listingPrice * localRate : null,
         hitHighFreight: false,
-        hitLowFixedFee: useOfficialFee ? actualSaleCent < feeGateCent : actualFixed > 0
+        hitLowFixedFee: useOfficialFee ? reqSaleCent < feeGateCent : actualFixed > 0
       };
     }
     return null;
@@ -3849,14 +3874,15 @@ function update() {
       text('shippingOut',usd(netReverse.shippingUsd)+freightSourceNote);
       if (useAutoNetMode) {
         text('targetLabel', revDiscUsd > 0.005
-          ? ('建议活动前标价（自动联动 · 折后成交 ' + usd(netReverse.salePrice) + ' · ' + revDiscPct + '% 折扣）')
+          ? ('活动后商品售价（日常原价 ' + usd(netReverse.listingPrice) + ' · ' + revDiscPct + '% 折扣 · 实收净结算 ' + usd(netReverse.achievedNet) + '）')
           : ('建议前台售价（自动随成本与目标利润联动）'));
-        text('target', usd(netReverse.listingPrice));
-        text('targetLocalLabel', revDiscUsd > 0.005 ? '建议标价折合当地币' : '建议前台价折合当地币');
-        text('targetLocal', netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '—');
+        text('target', usd(revDiscUsd > 0.005 ? netReverse.salePrice : netReverse.listingPrice));
+        text('targetLocalLabel', revDiscUsd > 0.005 ? '活动后售价折合当地币' : '建议前台价折合当地币');
+        const autoLocalVal = revDiscUsd > 0.005 ? netReverse.localSalePrice : netReverse.localListingPrice;
+        text('targetLocal', autoLocalVal ? asLocal(autoLocalVal, rule.currency) : '—');
         if (revDiscUsd > 0.005) {
-          text('heroSaleLabel', '活动后折后成交价');
-          text('heroSalePrice', usd(netReverse.salePrice));
+          text('heroSaleLabel', '日常活动前原价');
+          text('heroSalePrice', usd(netReverse.listingPrice));
         } else {
           text('heroSaleLabel', '自动目标净结算额');
           text('heroSalePrice', usd(netReverse.achievedNet));
@@ -3896,7 +3922,7 @@ function update() {
       // engine exactly once; never subtract shipping again from net proceeds.
       const netProfitEst = netProfitUnit?.preAdProfit ?? null;
       const netMarginOnListing = netProfitEst != null && netReverse.salePrice > 0 ? (netProfitEst / netReverse.salePrice * 100).toFixed(1) + '%' : '—';
-      text('targetGuide', (revDiscUsd > 0.005 ? '活动前标价 ' + usd(netReverse.listingPrice) + ' · 卖家承担活动优惠 ' + usd(revDiscUsd) + '（' + revDiscPct + '%）· 折后成交价 ' + usd(netReverse.salePrice) + ' · ' : '') + (revDiscUsd > 0.005 ? '实收净结算 ' + usd(netReverse.achievedNet) : '平台到账额 ' + usd(netReverse.netProceeds)) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 平台尾程物流费 ' + usd(netReverse.shippingUsd) + freightSourceNote + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
+      text('targetGuide', (revDiscUsd > 0.005 ? '活动前标价 ' + usd(netReverse.listingPrice) + ' · 卖家承担活动优惠 ' + usd(revDiscUsd) + '（' + revDiscPct + '%）· 折后成交价 ' + usd(netReverse.salePrice) + ' · ' : '') + (revDiscUsd > 0.005 ? '实收净结算 ' + usd(netReverse.achievedNet) : '平台到账额 ' + usd(netReverse.netProceeds)) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 平台尾程物流费 ' + usd(netReverse.shippingUsd) + freightSourceNote + (netReverse.taxUsd > 0.005 ? ' · 税费 ' + usd(netReverse.taxUsd) : '') + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
       if (netProfitEst != null) {
         text('profit', usd(netProfitEst));
         $('profit').classList.toggle('negative', netProfitEst < 0);
