@@ -2198,8 +2198,10 @@ const weightRateCards = readSaved(freightRateKey,{});
 let currentFreightRoute = '';
 const freightControlled = new Map();
 function readFreightRows(raw, paired) {
+  const source = String(raw ?? '').trim();
+  if (!source) throw new Error('请至少填写一档重量和对应运费。');
   const rows = [];
-  for (const [index, line] of raw.trim().split(/\r?\n/).entries()) {
+  for (const [index, line] of source.split(/\r?\n/).entries()) {
     const cells = line.trim().split(/[\s,，;；]+/);
     const nums = cells.map(Number);
     if (cells.length !== (paired ? 3 : 2) || cells.some(c => !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(c)) ||
@@ -2329,6 +2331,33 @@ let buyerShippingAutoSnapshot=null;
 function buyerCurrencyForSite(site) {
   return rules[site]?.currency || 'USD';
 }
+// Old or manually edited browser storage must never prevent the calculator from starting.
+function normalizeBuyerShippingCards(saved) {
+  const normalized = {};
+  const currencies = new Set(['USD','MXN','BRL','CLP','COP','ARS']);
+  for (const [site, card] of Object.entries(saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {})) {
+    if (!Object.hasOwn(rules,site) || !card || typeof card !== 'object' || Array.isArray(card)) continue;
+    const rows = card.rows;
+    const validRows = Array.isArray(rows) && rows.length > 0 &&
+      rows.every((row,index) => Array.isArray(row) && row.length >= 2 &&
+        Number.isSafeInteger(row[0]) && row[0] > (index ? rows[index-1]?.[0] : 0) &&
+        Number.isFinite(row[1]) && row[1] >= 0);
+    if (!validRows || !['dim','gross','bill'].includes(card.rule) ||
+        !currencies.has(card.currency) ||
+        (card.rule === 'dim' && !(Number.isFinite(card.divisor) && card.divisor > 0)) ||
+        !['inclusive','exclusive'].includes(card.boundary)) continue;
+    normalized[site] = {
+      name: typeof card.name === 'string' ? card.name.slice(0,80) : rules[site].name + ' 买家运费',
+      currency: card.currency,
+      rule: card.rule,
+      divisor: Number(card.divisor) || 0,
+      boundary: card.boundary,
+      rows: rows.map(row => [row[0],row[1]])
+    };
+  }
+  return normalized;
+}
+Object.assign(buyerShippingCards,normalizeBuyerShippingCards(buyerShippingCards));
 function clearBuyerShippingQuote({clearValue=false}={}) {
   if(!buyerShippingAutoSnapshot)return;
   const input=$('buyerShippingPaid'), currency=$('buyerShippingCurrency');
