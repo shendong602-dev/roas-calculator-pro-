@@ -508,7 +508,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 
 </div>
 <p id="weightResult" class="small" aria-live="polite">根据打包实重、长宽高或平台 billable_weight 计算计费重量，用于买家运费重量档匹配。</p>
-<div class="grid" style="margin-top:10px"><label class="full-width" id="quickTailFreightField">平台/买家尾程运费 · USD（留空按实重自动匹配五国菜鸟公开费表，手填优先）<input id="quickTailFreightUsd" type="number" min="0" step="any" placeholder="留空按重量自动查五国菜鸟公开费表；有实际运费可直接手填覆盖"></label></div>
 <p id="cainiaoTierSummary" class="small" aria-live="polite" hidden></p>
 <div class="weight-tier-box" id="weightTierBox">
   <div class="weight-tier-head">
@@ -1138,15 +1137,15 @@ const MeliCalcEngine = (function () {
       adSales = spend != null && roas != null ? spend * roas : null;
     }
 
-    const acos = adSales > 0 && spend != null ? (spend / adSales) * 100 : null;
+    const acos = adSales > 0 && spend != null ? (spend / adSales) * 100 : (spend == null && roas > 0 ? 100 / roas : null);
     const totalSales = adSales != null ? adSales / share : null;
     const organicSales = totalSales != null && adSales != null ? Math.max(0, totalSales - adSales) : null;
-    const tacos = totalSales > 0 && spend != null ? (spend / totalSales) * 100 : null;
+    const tacos = totalSales > 0 && spend != null ? (spend / totalSales) * 100 : (spend == null && acos != null ? acos * share : null);
 
     const adOrders = adSales != null ? adSales / unit.salePrice : null;
     const totalOrders = totalSales != null ? totalSales / unit.salePrice : null;
-    const cpa = adOrders > 0 && spend != null ? spend / adOrders : null;
-    const blendedAdPerUnit = totalOrders > 0 && spend != null ? spend / totalOrders : (spend === 0 ? 0 : null);
+    const cpa = adOrders > 0 && spend != null ? spend / adOrders : (spend == null && roas > 0 ? unit.salePrice / roas : null);
+    const blendedAdPerUnit = totalOrders > 0 && spend != null ? spend / totalOrders : (spend === 0 ? 0 : (spend == null && roas > 0 ? (unit.salePrice * share) / roas : null));
 
     const postAdUnitProfitAdOnly = cpa != null ? unit.preAdProfit - cpa : null;
     const postAdUnitProfitBlended = blendedAdPerUnit != null ? unit.preAdProfit - blendedAdPerUnit : null;
@@ -2760,10 +2759,14 @@ function lookupCainiaoAutoFreight(site) {
   const hasSides = sides.every(n => n != null && n > 0);
   const warnings = [];
   if (anySide && !hasSides) warnings.push('长、宽、高需全部填写才会计算体积重');
-  if (actual != null && actual > 0 && actual < 50) warnings.push('美客多刊登要求包裹实重 ≥ 50g（当前按 ≤50g 最低档估算）');
-  if (hasSides && sides.some(n => n < 3)) warnings.push('美客多刊登要求每边 ≥ 3cm');
+  const isUnderWeight = actual != null && actual > 0 && actual < 50;
+  const isUnderSide = hasSides && sides.some(n => n < 3);
   const officialVolKg = hasSides ? sides.reduce((a,b) => a*b, 1) / 5000 : null;
-  if (hasSides && !(officialVolKg > 0.02)) warnings.push('美客多刊登要求 长×宽×高÷5000 > 0.02（当前仍可按实重/体积重正常匹配运费档）');
+  const isUnderVol = hasSides && !(officialVolKg > 0.02);
+  const isUltraSmall = isUnderWeight || isUnderSide || isUnderVol;
+  if (isUnderWeight) warnings.push('美客多官方刊登要求实重 ≥ 50g（当前按官方最低 ≤50g 档估算）');
+  if (isUnderSide) warnings.push('美客多官方刊登要求每边 ≥ 3cm');
+  if (isUnderVol) warnings.push('美客多官方刊登要求 长×宽×高÷5000 > 0.02');
   const ruleVal = $('weightRule')?.value || 'mx';
   const div = ruleVal === 'mx' ? 5000 : ruleVal === 'cainiao6000' ? 6000 : ruleVal === 'custom' ? number('divisor') : null;
   const volGrams = hasSides && div > 0 ? sides.reduce((a,b) => a*b, 1) / div * 1000 : null;
@@ -2776,6 +2779,10 @@ function lookupCainiaoAutoFreight(site) {
   else if (actual != null && actual > 0) { w = actual; weightBasis = '打包实重'; }
   else if (volGrams != null && volGrams > 0) { w = volGrams; weightBasis = '体积重（÷' + div + '）'; }
   if (!(w > 0)) return null;
+  if (w < 50) {
+    w = 50;
+    weightBasis = '按美客多官方最低 50g 档';
+  }
   const idx = card.rows.findIndex(r => r[0] === null || w <= r[0] + 1e-8);
   if (idx < 0) return null;
   const row = card.rows[idx];
@@ -3031,7 +3038,7 @@ function update() {
   const lowFreightResolution = resolveTailFreight(number('freightLow'));
   const highFreightResolution = resolveTailFreight(number('freightHigh'));
   const flatFreightResolution = resolveTailFreight(quote);
-  const quickTailGross = number('quickTailFreightUsd');
+  const quickTailGross = null;
   const cainiaoAutoGross = !fullyManaged ? lookupCainiaoAutoFreight(site) : null;
   const effectiveFlatFreightResolution = quickTailGross != null
     ? { amount: quickTailGross, source: 'manual_quick_freight', estimated: false }
@@ -3131,7 +3138,7 @@ function update() {
       : ((priceInputVal > 0 ? priceInputVal : null) ?? target))
     : null;
   const reverseCommissionPct = rawCommission;
-  const quickTailFreight = number('quickTailFreightUsd');
+  const quickTailFreight = null;
   const cainiaoAuto = !fullyManaged ? lookupCainiaoAutoFreight(site) : null;
   renderCainiaoThreeTierBox(rule, cainiaoAuto, quickTailFreight);
   const netReverseFreightResolution = MeliCalcEngine.resolvePlatformTailFreight({
