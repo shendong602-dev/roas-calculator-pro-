@@ -197,11 +197,16 @@ test('net-proceeds result displays the seller discount amount and actual platfor
   assert.match(html, /卖家承担活动折扣\(/);
 });
 
-test('Dongguan domestic handoff rate card is shared by all four models and five sites', () => {
-  assert.match(html, /key:'dongguan-official-dropoff'/);
-  assert.match(html, /weightRateCards\['dongguan-official-dropoff'\]/);
-  assert.match(html, /这张运价表由四种经营模式和五个站点共用/);
+test('Dongguan domestic handoff rate cards are scoped to each operating model and site', () => {
+  assert.match(html, /key:\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)/);
+  assert.match(html, /weightRateCards\[ctx\.key\]/);
+  assert.match(html, /运价表按经营模式和目的站点分别保存在此浏览器/);
   assert.match(html, /const firstLegCny = optNumber\('firstLegCny', 0\)/);
+  const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
+  const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
+  assert.ok(multi && batch);
+  assert.match(multi[1], /weightRateCards\[\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)\]/);
+  assert.match(batch[1], /weightRateCards\[\[mode,site,'dongguan-official-dropoff'\]\.join\('\|'\)\]/);
 });
 
 test('official public category lookup covers standard, FTI and semi-managed models', () => {
