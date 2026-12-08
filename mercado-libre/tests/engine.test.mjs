@@ -178,7 +178,7 @@ test('calculator exposes exactly four operating models and five requested sites'
   assert.deepEqual(Object.keys(engine.SITE_RULES).sort(), ['AR', 'BR', 'CL', 'CO', 'MX']);
   assert.match(html, /id="firstLegCny"/);
   assert.match(html, /buyerShippingRateKey='meli-buyer-shipping-rate-cards-v1'/);
-  assert.match(html, /国内段送东莞官方交货点费用/);
+  assert.match(html, /国内交运运价表由普通跨境、FTI、半托管、全托管四种模式及五个站点共用/);
 });
 
 test('multi-site and batch tools no longer use consumer Cainiao last-mile rate tables', () => {
@@ -201,7 +201,7 @@ test('net-proceeds result displays the seller discount amount and actual platfor
 test('Dongguan domestic handoff rate card is shared by all four models and five sites', () => {
   assert.match(html, /return \{site, key:'domestic-shipping'\}/);
   assert.match(html, /weightRateCards\[ctx\.key\]/);
-  assert.match(html, /这张运价表由四种经营模式和五个站点共用/);
+  assert.match(html, /国内交运运价表由普通跨境、FTI、半托管、全托管四种模式及五个站点共用/);
   assert.match(html, /const firstLegCny = optNumber\('firstLegCny', 0\)/);
   const multi = html.match(/function computeMultiSiteComparison\(\) \{([\s\S]*?)\n\}\n\nfunction renderMultiSiteComparison/);
   const batch = html.match(/function runBatchSkuPricing\(\) \{([\s\S]*?)\n\}\n\nfunction exportBatchCsv/);
