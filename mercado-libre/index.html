@@ -2175,14 +2175,14 @@ async function requestCategory(){
     if(hostedRates){
       const params=new URLSearchParams({site:siteId,id,domain:data[1],plan});
       const reply=await fetch('https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/meli-category-fees?'+params,{headers:{Authorization:'Bearer '+ratesAnon},signal:AbortSignal.timeout(9000)});
-      if(reply.ok){const quote=await reply.json();if(Number.isFinite(quote.rate)&&quote.rate>0&&quote.rate<100)officialCatCache.set(k,{rate:quote.rate,label:'官网当前细类费率'});}
+      if(reply.ok){const quote=await reply.json();if(Number.isFinite(quote.rate)&&quote.rate>=0&&quote.rate<100)officialCatCache.set(k,{rate:quote.rate,label:'官网当前细类费率'});}
       return;
     }
     const res=await fetch(path,{credentials:'omit',signal:AbortSignal.timeout(4500)});
     if(res.ok){const result=await res.json(),v=result.find(r=>r.site_id===siteId)?.[plan];const raw=v?.sale_fee_amount??v?.sale_fee_details?.percentage_fee;
       const rate=typeof raw==='number'?raw:typeof raw==='string'&&/^\d+(?:\.\d+)?$/.test(raw)?Number(raw):null;
-      if(!v?.error&&Number.isFinite(rate)&&rate>0&&rate<100)officialCatCache.set(k,{rate,label:'官网当前细类费率'});}
-  } catch {} finally {if(catBusy===k)catBusy='';update();}
+      if(!v?.error&&Number.isFinite(rate)&&rate>=0&&rate<100)officialCatCache.set(k,{rate,label:'官网当前细类费率'});}
+  } catch {} finally {if(catBusy===k)catBusy='';if(!officialCatCache.has(k)&&fetchedFor===k)fetchedFor='';update();}
 }
 $('catQuery').addEventListener('input',()=>fillCategoryChoices(''));
 $('catPick').addEventListener('input',()=>{ $('catOverride').value='';requestCategory(); });
