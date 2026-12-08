@@ -2180,8 +2180,7 @@ function categoryInfo(){
 function showCategory(){
   hide('ftiBar', mode !== 'fti');
   const selected=$('catPick').value, rootVal=$('catRootFilter')?.value||'', found=categoryInfo();
-  const arPremNote = ($('site').value === 'AR' && $('catPlan').value === 'Premium' && mode === 'standard') ? '（注：阿根廷跨境公开表通常仅提供 Classic，Premium 请以卖家后台为准）' : '';
-  text('catStatus',found?$('catPlan').value+' · 平台佣金 '+found.rate+'% · '+found.label+'。已自动带入本次测算。'+arPremNote:
+  text('catStatus',found?$('catPlan').value+' · 平台佣金 '+found.rate+'% · '+found.label+'。已自动带入本次测算。':
     (selected||rootVal)?(catBusy===catKey()?'正在查询该站点的官网公开扣点…':'暂未匹配到该细类费率，可手动输入并记住后台扣点。'):'选择官方大类、搜索关键词或点击「官网智能预测类目」，选完自动显示对应店铺与站点的平台佣金。');
   $('catSave').disabled=!selected||number('catOverride')==null;
   $('catForget').disabled=!selected||!Object.hasOwn(catLibrary,catKey());
@@ -2190,7 +2189,8 @@ function showCategory(){
 async function requestCategory(){
   const id=$('catPick').value,k=catKey(),data=catalogue.find(r=>r[0]===id);
   const siteId={MX:'MLM',BR:'MLB',CO:'MCO',CL:'MLC',AR:'MLA'}[$('site').value];
-  if(!id||!data||!siteId||(siteId==='MLA'&&$('catPlan').value==='Premium')||mode!=='standard'||$('fulfillment').value!=='direct'||categoryInfo()||fetchedFor===k)return;
+  const lookupEligible = mode === 'semi' || ((mode === 'standard' || mode === 'fti') && $('fulfillment').value === 'direct');
+  if(!id||!data||!siteId||(siteId==='MLA'&&$('catPlan').value==='Premium')||!lookupEligible||categoryInfo()||fetchedFor===k)return;
   fetchedFor=k;catBusy=k;showCategory();
   const plan=$('catPlan').value.toLowerCase();
   try {
@@ -2234,55 +2234,56 @@ function readFreightRows(raw, paired) {
   return rows;
 }
 function freightContext() {
-  const site = $('site').value, fulfillment = $('fulfillment').value;
-  const cross = mode === 'standard' || mode === 'fti';
-  const net = mode === 'full' || ((!cross || fulfillment === 'direct') && $('pricingBasis').value === 'net');
-  return {site, net, key:[mode,site,cross ? fulfillment : mode,net ? 'extra' : 'seller'].join('|'),
-    mxFull:mode==='standard' && site==='MX' && fulfillment==='warehouse',
-    mxChinaEntry:mode==='standard' && site==='MX' && fulfillment==='direct'};
+  const site = $('site').value;
+  return {site, key:[mode,site,'dongguan-official-dropoff'].join('|')};
 }
 function editFreightHints() {
-  const ctx = freightContext(), paired = $('weightRateType').value === 'two';
-  const currency = rules[ctx.site].currency;
   hide('weightRateDivField',$('weightRateRule').value !== 'dim');
-  hide('weightRateGateField',!paired);
-  text('weightRateGateLabel','进入高价档的订单金额 · '+currency+'（含等号）');
-  $('weightRateGate').readOnly = ctx.mxFull;
-  if (ctx.mxFull) $('weightRateGate').value='299';
-  text('weightRatePasteLabel',paired ? '粘贴报价 · 重量上限 g、低价档运费、高价档运费' : '粘贴报价 · 重量上限 g、每件运费');
-  $('weightRateRows').placeholder = paired ? '每行格式：上限克数  低价运费  高价运费' : '每行格式：上限克数  运费';
-  text('weightRateLocal',currency+' · 站点币');
+  hide('weightRateGateField',true);
+  $('weightRateCurrency').value='CNY';
+  $('weightRateCurrency').disabled=true;
+  $('weightRateType').value='one';
+  $('weightRateType').disabled=true;
+  text('weightRatePasteLabel','粘贴物流商报价 · 重量上限 g、送东莞官方交货点费用 CNY');
+  $('weightRateRows').placeholder='每行格式：重量上限克数  国内段费用人民币\n例如：500  3.5\n1000  5.8\n2000  8.0';
+  text('weightRateLocal','CNY · 人民币');
 }
 function loadFreightEditor(ctx,card) {
-  const values = {weightRateName:card?.name ?? '',weightRateCurrency:card?.currency ?? 'USD',weightRateRule:card?.rule ?? 'gross',
-    weightRateBoundary:card?.boundary ?? 'inclusive',weightRateDiv:card?.divisor ?? '',weightRateType:card?.paired ? 'two' : 'one',
-    weightRateGate:card?.gate ?? '',weightRateRows:card?.rows.map(r=>r.join('\t')).join('\n') ?? ''};
+  const values = {
+    weightRateName:card?.name ?? '送东莞美客多官方交货点',
+    weightRateCurrency:'CNY',
+    weightRateRule:card?.rule ?? 'dim',
+    weightRateBoundary:card?.boundary ?? 'inclusive',
+    weightRateDiv:card?.divisor ?? '',
+    weightRateType:'one',
+    weightRateGate:'',
+    weightRateRows:card?.rows.map(r=>r.join('\t')).join('\n') ?? ''
+  };
   Object.entries(values).forEach(([id,value])=>{$(id).value=value;});
-  $('weightRateType').disabled=ctx.net;
-  if(ctx.net) $('weightRateType').value='one';
-  text('weightRateScope','运价表会保存在这个浏览器，按店铺模式、站点和履约方式分开使用。' +
-    (ctx.net ? '当前仅用于净结算之外另付的单件运费。' : '请使用这一条线路的卖家实付报价。'));
+  $('weightRateCurrency').disabled=true;
+  $('weightRateType').disabled=true;
+  text('weightRateScope','运价表按经营模式和目的站点分别保存在此浏览器。费用只代表卖家把货送到东莞官方交货点的国内段成本，不代表美客多跨境尾程运费。');
   text('weightRateEditorNote','');
   editFreightHints();
 }
-function freightMatch(card) {
-  const measured=number('bill'), gross=number('grams');
-  let grams=measured, reason='平台计费重';
-  if (!(grams>0) && card.rule==='gross') {grams=gross; reason='打包实重';}
-  if (!(grams>0) && card.rule==='dim') {
-    const sides=['length','width','height'].map(number);
-    if (gross>0 && sides.every(x=>x>0)) {grams=Math.max(gross,sides.reduce((v,x)=>v*x,1)/card.divisor*1000);reason='实重与体积重取大';}
+function freightMatch(card, input=null) {
+  const actualGrams = input ? input.actualGrams : number('grams');
+  const dimensionsCm = input ? input.dimensionsCm : ['length','width','height'].map(number);
+  const platformBillableGrams = input ? input.platformBillableGrams : number('bill');
+  const weightInfo = MeliCalcEngine.resolveHandoffWeight({
+    actualGrams, dimensionsCm, platformBillableGrams,
+    divisor:card.divisor, rule:card.rule
+  });
+  if (weightInfo.error) return {error:weightInfo.error,note:weightInfo.error,...weightInfo};
+  const band = MeliCalcEngine.resolveHandoffBand(card.rows,weightInfo.weight,card.boundary);
+  if (!band) {
+    const note='计费重量 '+Number(weightInfo.weight.toFixed(1))+' g 超出当前运价表最后一档，请补充更高重量档。';
+    return {error:note,note,...weightInfo};
   }
-  if (!(grams>0)) return {note:card.rule==='dim' ? '填写打包实重和三边，或直接填写平台报价计费重。' :
-    card.rule==='bill' ? '填写平台报价计费重，即可匹配运费。' : '填写打包实重，即可匹配运费。'};
-  const idx=card.rows.findIndex(([limit])=>card.boundary==='inclusive' ? grams<=limit+1e-7 : grams<limit-1e-7);
-  const g=n=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:3}).format(n)+' g';
-  if (idx<0) return {note:reason+' '+g(grams)+' 已超出最后一档，请补充该线路更重档位的报价。'};
-  const row=card.rows[idx], next=card.rows[idx+1];
-  const room=Math.max(0,row[0]-grams);
-  const bound=card.boundary==='inclusive' ? '≤' : '<';
-  return {row,next,note:reason+' '+g(grams)+'，匹配 '+bound+' '+g(row[0])+' 这一档。'+
-    (room<1e-7 ? '重量已在本档上限。' : '距本档上限还有 '+g(room)+'。')};
+  const upper=band.row[0];
+  const note=(weightInfo.basis==='volumetric'?'实重与体积重取大，体积重 '+Number(weightInfo.volumetricGrams.toFixed(1))+' g':'按'+(weightInfo.basis==='platform'?'平台计费重':'打包实重')+'计费')+
+    '，计费重 '+Number(weightInfo.weight.toFixed(1))+' g，命中 ≤ '+upper.toLocaleString()+' g 档。';
+  return {...weightInfo,...band,upper,note};
 }
 function setFreightQuote(id,value) {
   const input=$(id);
@@ -2301,59 +2302,51 @@ function syncFreightCard() {
   if (currentFreightRoute!==ctx.key) {
     clearFreightQuote(); currentFreightRoute=ctx.key;loadFreightEditor(ctx,card);
     $('weightRatesDetails').open=false;hide('weightRateEditor',true);
+    $('weightRateUse').value='auto';
   }
   const source=$('weightCardSource');
-  source.href=ctx.mxChinaEntry?'https://global-selling.mercadolibre.com/help/41817':'https://global-selling.mercadolibre.com/listings/cost-calculator';
-  source.textContent=ctx.mxChinaEntry?'中国及香港 → 墨西哥菜鸟官方费表 ↗':'查官方物流报价 ↗';
-  const cnAllowed=mode==='standard' && $('fulfillment').value==='direct' && !ctx.net;
-  hide('cainiaoOption',!cnAllowed);
-  const publicCn=cnAllowed && $('cnMode').value==='official';
-  hide('weightRateUseField',!card||publicCn);
-  hide('weightRatesDetails',publicCn);if(publicCn)hide('weightRateEditor',true);
-  if(publicCn){
-    const info=packageQuote(ctx.site);
-    source.href='https://global-selling.mercadolibre.com/help/'+info.card.id;
-    source.textContent='查看本站菜鸟官方运价表';
-    setFreightQuote('currency','USD');setFreightQuote('freightMode','bands');setFreightQuote('freightGate',info.card.gate);
-    setFreightQuote('freightLow',info.low);setFreightQuote('freightHigh',info.high);setFreightQuote('shipping',null);
-    $('noShipping').disabled=true;
-    text('weightRateStatus',(info.error||info.note)+' 中国直发菜鸟官网报价，按一单一件估算，等于售价门槛时按较高档预算。');return;
-  }
+  source.href='https://global-selling.mercadolibre.com/devsite/zh_cn/diao-du-xin-xi';
+  source.textContent='查看美客多官方交货网点说明';
+  hide('cainiaoOption',true);
+  hide('weightRateUseField',!card);
+  hide('weightRatesDetails',false);
+  hide('weightRateEditor',!$('weightRatesDetails').open);
   const status=$('weightRateStatus');
   status.classList.remove('weight-rate-warn');
-  if (!card || $('weightRateUse').value==='manual') {
+  if (!card) {
     clearFreightQuote();
-    status.textContent=card?'本次使用手填报价，运价表仍保存在此浏览器。':'保存这条线路的报价后，换商品只需输入包装重量。';
+    status.textContent='当前模式/站点尚未配置物流商运价表。可展开「设置运价表」录入体积系数与重量档；也可在上方手动填写送东莞交货点费用。';
     return;
   }
-  const match=freightMatch(card), row=match.row;
-  const code=card.currency==='local'?rules[ctx.site].currency:card.currency;
-  const money=n=>Number(n).toLocaleString('zh-CN',{maximumFractionDigits:6})+' '+code;
-  setFreightQuote('currency',card.currency);
-  setFreightQuote('freightMode',card.paired?'bands':'single');
-  if(card.paired){setFreightQuote('freightGate',card.gate);setFreightQuote('freightLow',row?.[1]);setFreightQuote('freightHigh',row?.[2]);}
-  else setFreightQuote('singleBand','unknown');
-  setFreightQuote('shipping',card.paired?null:row?.[1]);
-  $('noShipping').disabled=true;
-  let info='我的运价表 · '+card.name+'。'+match.note;
-  if(row){
-    info+=card.paired?' 低价档 '+money(row[1])+'，高价档 '+money(row[2])+'。':' 本单运费 '+money(row[1])+'。';
-    if(match.next) info+=card.paired?' 下一重量档对应 '+money(match.next[1])+' / '+money(match.next[2])+'。':' 下一重量档 '+money(match.next[1])+'。';
-  } else status.classList.add('weight-rate-warn');
-  status.textContent=info;
+  if ($('weightRateUse').value==='manual') {
+    clearFreightQuote();
+    status.textContent='当前使用手动填写的国内段送仓费用；已保存的物流商重量档仍保留。';
+    return;
+  }
+  const match=freightMatch(card);
+  if (!match.row) {
+    clearFreightQuote();
+    status.classList.add('weight-rate-warn');
+    status.textContent=match.note;
+    return;
+  }
+  const amount=Number(match.row[1]);
+  setFreightQuote('firstLegCny',amount.toFixed(2));
+  $('noShipping').disabled=false;
+  status.textContent='东莞官方交货点国内段费用：¥'+amount.toFixed(2)+'。物流商：'+card.name+'。'+match.note+
+    (match.next?' 下一档上限 '+match.next[0].toLocaleString()+' g，费用 ¥'+Number(match.next[1]).toFixed(2)+'。':'');
 }
 $('weightRatesDetails').addEventListener('toggle',()=>{hide('weightRateEditor',!$('weightRatesDetails').open);});
 $('weightRateEditor').addEventListener('input',e=>{e.stopPropagation();editFreightHints();text('weightRateEditorNote','修改后点击保存以更新报价。');});
+$('weightRateUse').addEventListener('change',()=>{update();remember();});
 $('form').addEventListener('reset',()=>{clearFreightQuote();currentFreightRoute='';});
 $('weightRateSave').addEventListener('click',()=>{
   try {
     const ctx=freightContext(), name=$('weightRateName').value.trim(), rule=$('weightRateRule').value;
     if (!name) throw new Error('请填写线路或承运商名称。');
-    const paired=!ctx.net && $('weightRateType').value==='two', divisor=number('weightRateDiv');
-    const gate=ctx.mxFull?299:number('weightRateGate');
-    if(rule==='dim' && !(divisor>0)) throw new Error('请填写运价表规定的体积重除数。');
-    if(paired && !(gate>0)) throw new Error('请填写进入高价档的订单金额。');
-    const newCard={name,currency:$('weightRateCurrency').value,rule,divisor,boundary:$('weightRateBoundary').value,paired,gate,rows:readFreightRows($('weightRateRows').value,paired)};
+    const divisor=number('weightRateDiv');
+    if(rule==='dim' && !(divisor>0)) throw new Error('请填写物流商提供的体积重除数。');
+    const newCard={name,currency:'CNY',rule,divisor,boundary:$('weightRateBoundary').value,paired:false,gate:null,rows:readFreightRows($('weightRateRows').value,false)};
     const saved=saveLocal(freightRateKey,{...weightRateCards,[ctx.key]:newCard});
     clearFreightQuote(); weightRateCards[ctx.key]=newCard;
     $('weightRateUse').value='auto'; update();remember();
@@ -3068,63 +3061,52 @@ function renderSiteBannerAndTax(rule, full, publishedMin) {
   if ($('applySiteRefTax')) $('applySiteRefTax').textContent = '一键套用 ' + (rule.refTaxLabel || (rule.refTaxPct + '%'));
 }
 
-function renderWeightTierPanel(site, rule, full, publicChina) {
-  const info = packageQuote(site);
-  const pills = $('weightTierPills');
-  const table = $('weightTierTable');
-  const tbody = $('weightTierBody');
-  const btn = $('applyOfficialFreightBtn');
-  if (btn) {
-    const canCn = mode === 'standard' && $('fulfillment').value === 'direct' && !full;
-    btn.hidden = !canCn;
-    btn.textContent = publicChina ? '✓ 已自动套用本站菜鸟官方运费' : '自动套用本站菜鸟官方运费';
+function renderWeightTierPanel(site, rule) {
+  const card=weightRateCards[freightContext().key];
+  const info=card?freightMatch(card):null;
+  const pills=$('weightTierPills'), tbody=$('weightTierBody');
+  const btn=$('applyOfficialFreightBtn');
+  if(btn)btn.hidden=true;
+  if(!card){
+    text('weightTierTitle','尚未配置当前模式/站点的物流商重量档位');
+    text('weightTierDesc','展开「设置运价表」，录入物流商体积重除数和重量上限/人民币运费。未配置前只采用手动填写的国内送仓费用，不会套用拉美买家末端运费表。');
+    pills.replaceChildren();hide('weightTierTable',true);return;
   }
-  if (info.error) {
-    text('weightTierTitle', '输入打包实重（g）或长宽高（cm），实时显示 ' + rule.name + ' 站费用档位');
-    text('weightTierDesc', info.error + ' 当前站点高价运费门槛：' + info.card.gate.toLocaleString() + ' ' + rule.currency + '。');
-    pills.replaceChildren();
-    hide('weightTierTable', true);
-    return;
+  if(!info||!info.row){
+    text('weightTierTitle','等待有效包装重量与尺寸');
+    text('weightTierDesc',info?.note||'请填写最终包装实重、完整长宽高和物流商体积系数。');
+    pills.replaceChildren();hide('weightTierTable',true);return;
   }
-  const upperLabel = info.upper != null ? '≤ ' + info.upper.toLocaleString() + ' g 档' : '超 15,000 g 档';
-  text('weightTierTitle', rule.name + '站命中档位：' + upperLabel + '（' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g）');
-  const pillData = [
-    { text: '低价档 (<' + info.card.gate.toLocaleString() + ' ' + rule.currency + '): ' + usd(info.low), active: true },
-    { text: '高价档 (≥' + info.card.gate.toLocaleString() + ' ' + rule.currency + '): ' + usd(info.high), active: true }
+  const upper=info.upper!=null?'≤ '+info.upper.toLocaleString()+' g':'当前最后一档';
+  text('weightTierTitle','当前计费重量 '+Number(info.weight.toFixed(1)).toLocaleString('zh-CN')+' g · 命中 '+upper);
+  const pillData=[
+    {text:'本档送东莞费用 ¥'+Number(info.row[1]).toFixed(2),active:true},
+    {text:info.basis==='volumetric'?'体积重量 '+Number(info.volumetricGrams.toFixed(1))+' g':'计费依据 '+(info.basis==='platform'?'平台计费重':'实际重量'),active:false}
   ];
-  if (info.volWeight != null) pillData.push({ text: '体积计费重 ' + Math.round(info.volWeight) + ' g', active: false });
-  if (info.next && info.upper != null) pillData.push({ text: '距下一档余量 ' + Math.max(0, Number((info.upper - info.weight).toFixed(1))) + ' g', active: false });
-  pills.replaceChildren(...pillData.map(p => {
-    const sp = document.createElement('span');
-    sp.className = 'tier-pill' + (p.active ? ' active' : '');
-    sp.textContent = p.text;
-    return sp;
-  }));
-  text('weightTierDesc', info.note + (publicChina ? ' 已自动带入主报价计算。' : ' 点击上方按钮可一键自动套用到本次报价。') +
-    (info.weightBasis === '自定义渠道体积重（非官方）' ? ' 当前为自定义估算，不标记为美客多官方计费重。' : ''));
-
-  const sliceRows = [];
-  if (info.prev) sliceRows.push({ row: info.prev, tag: '上一档（减重可省）', hit: false });
-  sliceRows.push({ row: info.row, tag: '当前命中档位', hit: true });
-  if (info.next) sliceRows.push({ row: info.next, tag: '下一档（超重预警）', hit: false });
-  tbody.replaceChildren(...sliceRows.map(item => {
-    const tr = document.createElement('tr');
-    if (item.hit) tr.className = 'is-hit';
-    const lim = item.row[0] != null ? '≤ ' + item.row[0].toLocaleString() + ' g' : '> 15,000 g';
-    [lim, usd(item.row[1]), usd(item.row[2]), item.tag].forEach(val => {
-      const td = document.createElement('td');
-      td.textContent = val;
-      tr.append(td);
-    });
+  if(info.next)pillData.push({text:'下一档 ≤ '+info.next[0].toLocaleString()+' g · ¥'+Number(info.next[1]).toFixed(2),active:false});
+  pills.replaceChildren(...pillData.map(p=>{const el=document.createElement('span');el.className='tier-pill'+(p.active?' active':'');el.textContent=p.text;return el;}));
+  let desc='物流商：'+card.name+'。'+info.note+' 该金额计入卖家国内段成本。';
+  if(site==='AR')desc+=' 注意：官方 Cainiao 派送偏好文档列出的示例站点不含阿根廷，需核实该店铺的承运商授权。';
+  text('weightTierDesc',desc);
+  const rows=[];
+  if(info.previous)rows.push({row:info.previous,tag:'上一档',hit:false});
+  rows.push({row:info.row,tag:'当前命中档位',hit:true});
+  if(info.next)rows.push({row:info.next,tag:'下一档',hit:false});
+  tbody.replaceChildren(...rows.map(item=>{
+    const tr=document.createElement('tr');if(item.hit)tr.className='is-hit';
+    const limit=item.row[0]!=null?'≤ '+item.row[0].toLocaleString()+' g':'最后一档';
+    [limit,'¥'+Number(item.row[1]).toFixed(2),item.hit?'当前命中':'参考',item.tag].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td);});
     return tr;
   }));
-  hide('weightTierTable', false);
+  hide('weightTierTable',false);
 }
 
 function commissionSourceDescription(category, rate, publicCommission) {
   if (!Number.isFinite(rate)) return '未取得可用佣金费率';
   if (category) {
-    if (category.source === 'live') return '美客多官网当前细分类目费率';
+    if (category.source === 'live') return (mode === 'fti' || mode === 'semi')
+      ? '美客多官网公开细类基准费率；FTI 合同/半托管实际扣点以店铺后台为准'
+      : '美客多官网当前细分类目费率';
     if (category.source === 'official_br') return '美客多巴西站公开 CBT ' + $('catPlan').value + ' 费率';
     if (category.source === 'custom') return '本店保存/导入的后台实际扣点（非实时接口）';
     if (category.source === 'group_ref') return '商品大类参考费率（不是官方细类实时费率）';
