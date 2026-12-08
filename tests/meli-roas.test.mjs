@@ -493,6 +493,7 @@ for (const code of ['MX', 'BR', 'CL', 'CO', 'AR']) {
 }
 assert.ok(html.includes('id="officialFeeShippingLabel"'), 'Freight provenance must be visible in the reverse-price breakdown');
 assert.ok(html.includes('if(!card||!Array.isArray(card.rows)||!card.rows.length)return {card,error:'), 'Sites without a published official China-direct rate card must fail safely instead of borrowing another country rate');
+assert.ok(html.includes('美客多官方 Direct-to-Consumer 目前支持墨西哥、巴西、智利、哥伦比亚和阿根廷，暂不支持乌拉圭站'), 'Uruguay must be identified as unsupported for official DTC shipping');
 console.log('ALL 21 TEST SUITES PASSED (MX/BR/CL/CO/AR country tables and official volumetric weight).');
 
 
