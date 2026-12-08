@@ -103,7 +103,9 @@ function siteFromItemId(itemId: string): string {
   return itemId.slice(0, 3);
 }
 function validDate(value: unknown): value is string {
-  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 function promotionDates(start: unknown, finish: unknown): { start: string; finish: string } {
   if (!validDate(start) || !validDate(finish)) throw new Error("promotion_dates_invalid");
@@ -314,7 +316,9 @@ async function getAdMetrics(ctx: { connection: any; accessToken: string }, itemI
   if (days > 92) throw new Error("ad_period_max_93_days");
   const site = siteFromItemId(itemId);
   const advertisersResponse = await meliRequest(ctx, "/advertising/advertisers?product_id=PADS");
-  const advertisers = Array.isArray(advertisersResponse?.advertisers) ? advertisersResponse.advertisers : [];
+  const advertisers = Array.isArray(advertisersResponse)
+    ? advertisersResponse
+    : Array.isArray(advertisersResponse?.advertisers) ? advertisersResponse.advertisers : [];
   const siteAdvertisers = advertisers.filter((entry: any) => entry.site_id === site);
   if (!advertiserId) return { needs_advertiser: true, advertisers: siteAdvertisers, site_id: site };
   if (!/^\d{1,20}$/.test(advertiserId) || !siteAdvertisers.some((entry: any) => String(entry.advertiser_id) === advertiserId)) {
@@ -478,7 +482,7 @@ async function oauthCallback(request: Request): Promise<Response> {
 }
 
 Deno.serve(async request => {
-  if (request.method === "GET" && new URL(request.url).searchParams.has("code")) {
+  if (request.method === "GET" && (new URL(request.url).searchParams.has("code") || new URL(request.url).searchParams.has("error"))) {
     return await oauthCallback(request);
   }
   if (request.method === "OPTIONS") {
