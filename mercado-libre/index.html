@@ -2543,10 +2543,14 @@ function update() {
     return flatFreight;
   };
   const cost = fx && buy != null && inbound != null ? (buy + inbound) / fx : null;
-  const returnRatePct = number('returnRatePct') ?? 0;
-  const returnLossOverride = number('returnLossPerReturn');
-  const returnLossPerReturn = returnLossOverride ?? (cost != null && shipping != null ? cost + shipping + (storage ?? 0) : null);
-  const expectedReturnLoss = returnRatePct === 0 ? 0 : (returnLossPerReturn == null ? null : returnLossPerReturn * returnRatePct / 100);
+  const returnRateInput = $('returnRatePct').value.trim();
+  const returnRatePct = returnRateInput === '' ? 0 : number('returnRatePct');
+  const returnLossInput = $('returnLossPerReturn').value.trim();
+  const returnLossOverride = returnLossInput === '' ? null : number('returnLossPerReturn');
+  const returnLossPerReturn = returnLossInput !== '' && returnLossOverride == null ? null :
+    returnLossOverride ?? (cost != null && shipping != null ? cost + shipping + (storage ?? 0) : null);
+  const expectedReturnLoss = returnRatePct == null ? null : returnRatePct === 0 ? 0 :
+    (returnLossPerReturn == null ? null : returnLossPerReturn * returnRatePct / 100);
   const retained = commission != null && variable != null ? 1 - (commission + variable + taxRate) / 100 : 0;
   const ready = [cost,extra,fixed,discount,expectedReturnLoss].every(n => n != null) && retained > 0;
   const ratesReady = paired ? shipStart != null && lowFreight != null && highFreight != null :
@@ -2861,7 +2865,7 @@ function update() {
     taxRatePct:useActualApi?0:taxRate,
     withholdingUsd:useActualApi?0:(withholding??0),
     otherFixedUsd:other??0,
-    returnLossUsd:expectedReturnLoss??0,
+    returnLossUsd:expectedReturnLoss,
     nonAdVarPct:useActualApi?0:(variableNonAd??0),
     goalType:$('goalType').value,
     goalValue:goal,
@@ -3296,7 +3300,7 @@ function updateRoasPanel(ctx) {
   hide('adRoasField', adMode !== 'budget');
   hide('adSalesField', adMode !== 'actual');
 
-  const unitReady = ctx.salePrice > 0 && ctx.costUsd != null && ctx.shippingUsd != null;
+  const unitReady = ctx.salePrice > 0 && ctx.costUsd != null && ctx.shippingUsd != null && ctx.returnLossUsd != null;
   const unit = unitReady ? MeliCalcEngine.computeUnitEconomics(ctx) : null;
 
   if (!unit) {
