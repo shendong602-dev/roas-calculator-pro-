@@ -3500,7 +3500,9 @@ function update() {
   const taxBaseSale = isNetReverseMode && netReverse ? netReverse.salePrice : (sales ?? targetSales);
   const taxUsdDisplay = withholding == null || taxBaseSale == null ? null : withholding + taxBaseSale * taxRate / 100;
   text('taxOut', usd(taxUsdDisplay));
-  text('extraOut', usd(other == null || variableNonAd == null || sales == null ? null : other + sales * variableNonAd / 100));
+  const extraBaseSale = isNetReverseMode && netReverse ? netReverse.salePrice : (sales ?? targetSales);
+  const extraMisc = isNetReverseMode && netReverse ? (netReverse.miscUsd || 0) : 0;
+  text('extraOut', usd(other == null || variableNonAd == null || extraBaseSale == null ? null : other + extraMisc + extraBaseSale * variableNonAd / 100));
   text('ruleSummary',full ? '当前按卖家净结算额核算。平台已计入净结算的佣金和物流不再另扣。' :
     (publishedMin ? '当前履约公开最低刊登价 ' + usd(publishedMin) + '。' : '') +
     (rule.fee != null ? '本站公开低价单件费 ' + rule.fee.toLocaleString() + ' ' + rule.currency +
@@ -3751,16 +3753,19 @@ function update() {
       // engine exactly once; never subtract shipping again from net proceeds.
       const netProfitEst = netProfitUnit?.preAdProfit ?? null;
       const netMarginOnListing = netProfitEst != null && netReverse.salePrice > 0 ? (netProfitEst / netReverse.salePrice * 100).toFixed(1) + '%' : '—';
-      text('targetGuide', (revDiscUsd > 0.005 ? '活动前标价 ' + usd(netReverse.listingPrice) + ' · 卖家承担活动优惠 ' + usd(revDiscUsd) + '（' + revDiscPct + '%）· 折后成交价 ' + usd(netReverse.salePrice) + ' · ' : '') + '平台到账额 ' + usd(netReverse.netProceeds) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 平台尾程物流费 ' + usd(netReverse.shippingUsd) + freightSourceNote + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
+      text('targetGuide', (revDiscUsd > 0.005 ? '活动前标价 ' + usd(netReverse.listingPrice) + ' · 卖家承担活动优惠 ' + usd(revDiscUsd) + '（' + revDiscPct + '%）· 折后成交价 ' + usd(netReverse.salePrice) + ' · ' : '') + (revDiscUsd > 0.005 ? '实收净结算 ' + usd(netReverse.achievedNet) : '平台到账额 ' + usd(netReverse.netProceeds)) + ' · 平台佣金 ' + usd(netReverse.commissionUsd) + ' · 平台尾程物流费 ' + usd(netReverse.shippingUsd) + freightSourceNote + (netReverse.fixedFeeUsd > 0 ? ' · 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd||0)>0?' · 其他平台费 '+usd(netReverse.miscUsd):''));
       if (netProfitEst != null) {
         text('profit', usd(netProfitEst));
         $('profit').classList.toggle('negative', netProfitEst < 0);
         text('margin', netMarginOnListing);
         if (fx) text('profitCny', '¥' + (netProfitEst * fx).toFixed(2));
       }
-      if (breakEven != null) {
+      const netBreakEven = cost != null && other != null && activeReturnLoss != null && variableNonAd != null
+        ? ceiling(cost + other + activeReturnLoss + netReverse.salePrice * variableNonAd / 100)
+        : breakEven;
+      if (netBreakEven != null) {
         text('breakEvenLabel', '保本净结算额');
-        text('breakEven', usd(breakEven));
+        text('breakEven', usd(netBreakEven));
       }
       if (cost != null && netProfitEst != null) {
         const pill = $('heroStatusPill');
@@ -3773,7 +3778,7 @@ function update() {
         (netReverse.localListingPrice ? '（' + asLocal(netReverse.localListingPrice, rule.currency) + '）' : '') +
         ' · 卖家净收益 ' + usd(netReverse.netProceeds) +
         (netProfitEst != null ? ' · 单件净利 ' + usd(netProfitEst) + '（' + netMarginOnListing + '）' : '') +
-        (breakEven != null ? ' · 保本净结算 ' + usd(breakEven) : '');
+        (netBreakEven != null ? ' · 保本净结算 ' + usd(netBreakEven) : '');
       quoteResult = { target: netReverse.netProceeds, listingPrice: netReverse.listingPrice, summary: netSummary, context };
       for (const id of ['copyQuote', 'saveQuote']) $(id).disabled = false;
       text('mainShipping', heroShowsBuyerOnly ? heroBuyerDisplay : usd(netReverse.shippingUsd));
@@ -3781,7 +3786,7 @@ function update() {
       text('discountAmount', usd(Math.max(0, netReverse.listingPrice - netReverse.salePrice)));
       text('commissionOut', usd(netReverse.commissionUsd));
       text('fixedOut', usd(netReverse.fixedFeeUsd));
-      text('shippingOut', usd(netReverse.shippingUsd));
+      text('shippingOut', usd(netReverse.shippingUsd) + freightSourceNote);
     }
   } else if (isNetReverseMode && (mode === 'standard' || mode === 'fti') && logistics === 'direct') {
     hide('quickNetStrip', true);

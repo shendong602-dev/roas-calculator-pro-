@@ -1030,3 +1030,10 @@ test('direct shipping uses IDS wording, displays CNY cost breakdown, and provide
   assert.match(html, /亏损预警：/);
   assert.match(html, /薄利提醒：/);
 });
+
+test('net-proceeds break-even and extraOut do not double-count shipping/tax or understate variable fees', () => {
+  assert.match(html, /const netBreakEven = cost != null && other != null && activeReturnLoss != null && variableNonAd != null/);
+  assert.match(html, /const extraBaseSale = isNetReverseMode && netReverse \? netReverse\.salePrice : \(sales \?\? targetSales\)/);
+  assert.match(html, /revDiscUsd > 0\.005 \? '实收净结算 ' \+ usd\(netReverse\.achievedNet\)/);
+  assert.match(html, /text\('shippingOut', usd\(netReverse\.shippingUsd\) \+ freightSourceNote\)/);
+});
