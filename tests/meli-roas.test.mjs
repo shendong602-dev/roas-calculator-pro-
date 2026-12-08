@@ -314,7 +314,7 @@ console.log('ALL 16 TEST SUITES PASSED (including independent per-store-type def
 
 // Test 17: Direct-ship Net Proceeds fee transparency and safe freight guardrails.
 assert.ok(html.includes('id="officialFeePanel"'), 'Direct-ship net mode must expose fee provenance');
-assert.ok(html.includes('目标净收益 / Net Proceeds'), 'Net Proceeds input must be labelled explicitly');
+assert.ok(html.includes('平台结算到账额（Net Proceeds）'), 'Net Proceeds input must be labelled explicitly');
 assert.ok(html.includes('requiresOfficialDtcFreight'), 'Direct-ship net reverse must require a valid official freight tier');
 const feeProxy = fs.readFileSync(new URL('../supabase/functions/meli-category-fees/index.ts', import.meta.url), 'utf8');
 assert.ok(feeProxy.includes('new Set(["MLM", "MLB", "MLC", "MCO", "MLA"])'), 'Category-fee proxy must accept Brazil MLB');
