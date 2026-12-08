@@ -423,3 +423,24 @@ near(returnLossTen.totalPreAdCost - returnLossZero.totalPreAdCost, 10, 1e-8, 're
 const returnLossAd = E.computeAdMetrics(returnLossTen, { mode: 'actual', adSpend: 0, adSales: 0, adSharePct: 100 });
 near(returnLossAd.postAdUnitProfitBlended, 55, 1e-8, 'post-ad unit profit retains expected return loss');
 console.log('ALL 20 TEST SUITES PASSED (expected return loss included in pricing and advertising profit).');
+
+
+// Test 21: Net Proceeds input synchronization regression (main field <-> bridge field).
+assert.ok(html.includes("const bridgeNetInputVal = number('bridgeNet');"), 'Reverse pricing must read the bridge Net Proceeds value as a fallback');
+assert.ok(html.includes("(priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null)"), 'A positive value in either Net Proceeds field must activate reverse pricing');
+assert.ok(html.includes("$('bridgeNet').addEventListener('input'"), 'Editing the bridge Net Proceeds field must synchronize the main pricing field');
+assert.ok(html.includes("$('price').addEventListener('input'"), 'Editing the main Net Proceeds field must synchronize the bridge field');
+const brNetRegression = E.reverseNetToListingPrice({
+  netProceeds: 5,
+  commissionPct: 16,
+  discountPct: 0,
+  localRate: 5.692859,
+  minUsd: 0,
+  useOfficialFee: false,
+  manualFixedUsd: 0,
+  usePairedFreight: false,
+  flatFreightUsd: 5.08
+});
+assert.ok(brNetRegression && brNetRegression.listingPrice > 5, 'BRL net proceeds input must produce a valid reverse listing price');
+near(brNetRegression.achievedNet, 5, 0.01, 'BRL reverse pricing must meet the requested $5 net proceeds');
+console.log('ALL 21 TEST SUITES PASSED (Net Proceeds input synchronization and BRL reverse-price regression).');
