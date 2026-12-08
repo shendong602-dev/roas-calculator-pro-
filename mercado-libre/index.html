@@ -866,6 +866,8 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div class="metric">当前净利润率<strong id="margin">—</strong></div>
 <div class="metric" ><span id="breakEvenLabel">保本标价</span><strong id="breakEven">—</strong></div>
 <div class="metric"><span id="mainShippingLabel">卖家承担物流</span><strong id="mainShipping">—</strong></div>
+<div class="metric"><span id="heroSaleLabel">折后成交价</span><strong id="heroSalePrice">—</strong></div>
+<div class="metric"><span id="heroCommissionLabel">平台佣金</span><strong id="heroCommission">—</strong></div>
 </div>
 <div class="metrics-roas">
 <div class="metric">盈亏平衡 ROAS<strong id="heroBeRoas">—</strong></div>
@@ -3429,7 +3431,16 @@ function update() {
   text('discountAmount',displayListingForDiscount != null && displaySaleForDiscount != null
     ? usd(Math.max(0,displayListingForDiscount-displaySaleForDiscount)) : '—');
   text('fixedOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.fixedFeeUsd : actualFixed)); text('returnLossOut',usd(expectedReturnLoss));
-  text('commissionOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.commissionUsd : (sales == null || commission == null ? null : sales * commission / 100)));
+  const activeSaleForHero = isNetReverseMode && netReverse ? netReverse.salePrice : (sales ?? targetSales);
+  const activeCommPctForHero = fullyManaged ? 0 : (isNetReverseMode ? reverseCommissionPct : commission);
+  const activeCommUsdForHero = fullyManaged ? 0 : (isNetReverseMode && netReverse
+    ? netReverse.commissionUsd
+    : (activeSaleForHero != null && activeCommPctForHero != null ? activeSaleForHero * activeCommPctForHero / 100 : null));
+  text('commissionOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(activeCommUsdForHero));
+  text('heroSaleLabel', fullyManaged ? '供货净收益' : (displayDiscountPct > 0 ? '活动后折后成交价' : '前台成交价'));
+  text('heroSalePrice', isNetReverseMode && !netReverse ? '—' : usd(activeSaleForHero));
+  text('heroCommissionLabel', fullyManaged ? '平台佣金（全托管）' : (Number.isFinite(activeCommPctForHero) ? '平台佣金 (' + Number(activeCommPctForHero.toFixed(2)) + '%)' : '平台佣金'));
+  text('heroCommission', fullyManaged ? '$0.00' : (isNetReverseMode && !netReverse ? '—' : usd(activeCommUsdForHero)));
   const displayedPlatformFreight = isNetReverseMode ? (netReverse ? netReverse.shippingUsd : netReverseShipping) : shipping;
   const grossFreightResolution = paired && listPrice != null && shipStart != null &&
     Math.round(listPrice * 100) >= shipStart ? highFreightResolution : lowFreightResolution;
