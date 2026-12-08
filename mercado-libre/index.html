@@ -278,7 +278,22 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 .official-fee-links{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;font-size:12px}
 .official-fee-links a{color:#d9f99b;text-underline-offset:3px}
 .official-fee-note{margin:9px 0 0;font-size:11.5px;line-height:1.5;color:#b7d1bd}
-@media(max-width:520px){.official-fee-grid{grid-template-columns:1fr}}
+.meli-api-panel{margin-top:12px;padding:12px;border:1px solid #456b58;border-radius:10px;background:#132820;color:#eaf5eb}
+.meli-api-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.meli-api-head strong{font-size:13px}
+.meli-api-status{font-size:11px;color:#c8e4cc}
+.meli-api-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.meli-api-cell{padding:9px;border:1px solid #315546;border-radius:8px;background:#1c382d;min-width:0}
+.meli-api-cell span{display:block;font-size:11px;color:#b7d1bd}
+.meli-api-cell strong{display:block;margin-top:3px;font-size:14px;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.meli-api-cell small{display:block;margin-top:3px;color:#b7d1bd;font-size:11px;line-height:1.4}
+.meli-api-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px}
+.meli-api-actions label{flex:1 1 170px;min-width:150px}
+.meli-api-actions input{width:100%}
+.meli-api-actions button{flex:0 0 auto}
+.meli-api-message{margin:8px 0 0;color:#c8e4cc;font-size:11.5px;line-height:1.5}
+.meli-api-warning{color:#ffe0a6}
+@media(max-width:520px){.official-fee-grid,.meli-api-grid{grid-template-columns:1fr}.meli-api-actions button{width:100%}}
 .pref-summary-strip{margin-top:16px;padding:11px 14px;border-radius:10px;background:#f2f6ee;border:1px solid #d9e5d2;font-size:13.5px;color:#2c4d3b}
 .prefs .prefs-grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 @media(max-width:1020px){.prefs .prefs-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -432,7 +447,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>高 · cm<input id="height" type="number" min=".01" step="any"></label>
 </div>
 <div class="grid" style="margin-top:13px">
-<label>体积重规则<select id="weightRule"><option value="quote">采用平台报价计费重</option><option value="mx">墨西哥卖家学院示例 · ÷6000</option><option value="custom">我的渠道有指定除数</option></select></label>
+<label>体积重规则<select id="weightRule"><option value="mx">美客多官方包裹体积公式 · ÷5000</option><option value="quote">只采用实重或平台/API计费重</option><option value="custom">自定义渠道除数（非官方）</option></select></label>
 <label id="divisorField" hidden>渠道除数<input id="divisor" type="number" min="1" step="any"></label>
 <label>平台报价计费重 · g<input id="bill" type="number" min="1" step="any" placeholder="可选，优先使用"></label>
 
@@ -445,7 +460,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <strong id="weightTierTitle">输入打包实重（g）或长宽高（cm），实时显示命中运费档位</strong>
       <div class="weight-tier-pills" id="weightTierPills"></div>
     </div>
-    <p class="small" id="weightTierDesc" style="margin:0">仅填实重即可直接匹配档位；补填长宽高自动按 ÷6000 核算体积重并取较大值。</p>
+    <p class="small" id="weightTierDesc" style="margin:0">填入最终包装实重和三边。默认按美客多刊登包裹体积校验公式 ÷5000 计算体积重，再与实重比较；已刊登商品可用官方 API 返回的计费重量替代估算。</p>
     <table class="tier-table-mini" id="weightTierTable" hidden>
       <thead><tr><th>重量档位（上限）</th><th>低价档运费 (USD)</th><th>高价档运费 (USD)</th><th>档位说明</th></tr></thead>
       <tbody id="weightTierBody"></tbody>
@@ -502,7 +517,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label id="thresholdBasisField" hidden>低价档使用哪种价格<select id="thresholdBasis"><option value="sale">折后成交价</option><option value="listing">活动前标价</option></select></label>
 <label id="fixedField">单件费 · USD<input id="fixed" type="number" min="0" step="any" placeholder="确认免收时填 0"></label>
 <label id="localField" hidden><span id="localLabel">当地币 / 1 USD</span><input id="local" type="number" min=".0001" step="any" placeholder="使用平台汇率"></label>
-<label>卖家承担折扣 %<input id="discount" type="number" min="0" max="99.99" step="any" value="0"></label>
+<label>活动折扣（卖家承担）%<input id="discount" type="number" min="0" max="99.99" step="any" value="0"></label>
 </div><div class="inline inline-actions"><button id="publicFees" type="button" hidden>套用本站公开单件费</button></div>
 <p id="officialNote" class="small"></p>
 <div class="sub-block" id="siteTaxBlock">
@@ -542,6 +557,16 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <label>目标周期总净利润 · USD（选填反推）<input id="adTargetProfit" type="number" min="0" step="any" placeholder="如 1000，反推预算与销量"></label>
   <label>单次点击费用 CPC · USD（选填）<input id="adCpc" type="number" min="0.001" step="any" placeholder="如 0.18"></label>
   <label>广告转化率 CVR · %（选填）<input id="adCvr" type="number" min="0.01" max="100" step="any" placeholder="如 8.5"></label>
+</div>
+<div class="meli-api-panel" id="meliAdsApiPanel">
+  <div class="meli-api-head"><strong>官方 Product Ads 广告数据同步</strong><span class="meli-api-status" id="meliAdsApiStatus">等待账户连接</span></div>
+  <div class="meli-api-actions">
+    <label>Advertiser ID<input id="meliAdvertiserId" type="text" inputmode="numeric" placeholder="同步时自动列出可用账户"></label>
+    <label>统计开始日期<input id="adDateFrom" type="date"></label>
+    <label>统计结束日期<input id="adDateTo" type="date"></label>
+    <button type="button" id="meliSyncAdsBtn">同步广告实际花费与销售额</button>
+  </div>
+  <p class="meli-api-message" id="meliAdsApiMessage">按商品 ID 查询广告组，导入官方 COST、TOTAL_AMOUNT 和 ORGANIC_UNITS_AMOUNT；数据按当前站点汇率折算为 USD 后填入实际广告复盘。</p>
 </div>
 <div class="roas-presets" aria-label="广告占比快捷预设">
   <button type="button" data-ad-share="100">纯广告单 (100%)</button>
@@ -724,6 +749,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <p class="hero-formula-line">折后成交价 − 采购入仓 − 平台佣金 − 低价单件费 − 物流仓储 − 税费与变动费</p>
 <details class="hero-breakdown" id="breakdown" open><summary>▾ 单件费用明细（含跨境运费、税费与广告分摊）</summary><dl>
 <div><dt id="salesLabel">折后成交价</dt><dd id="sales">—</dd></div>
+<div id="discountAmountLine"><dt>活动折扣金额（卖家承担）</dt><dd id="discountAmount">—</dd></div>
 <div><dt id="targetLocalLabel">建议价折合当地币</dt><dd id="targetLocal">—</dd></div>
 <div id="commissionLine"><dt>类目佣金</dt><dd id="commissionOut">—</dd></div>
 <div id="fixedLine"><dt>低价单件费</dt><dd id="fixedOut">—</dd></div>
@@ -754,7 +780,39 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
     <a id="officialCommissionSourceLink" href="https://global-selling.mercadolibre.com/landing/selling-fee" target="_blank" rel="noopener">美客多官方佣金页 ↗</a>
     <a href="https://global-selling.mercadolibre.com/devsite/en_us/authentication-and-authorization-global-selling/global-listing" target="_blank" rel="noopener">已刊登商品费用明细 API ↗</a>
   </div>
-  <p class="official-fee-note" id="officialFeeNote">刊登前按公开规则估算；实际成交费用以商品详情和订单结算为准。</p>
+  <p class="official-fee-note" id="officialFeeNote">未刊登商品按美客多公开费表和包裹校验公式估算；已刊登商品可连接官方 API 获取真实 sale_fee、shipping_cost 和 billable_weight。</p>
+  <div class="meli-api-panel" id="meliApiPanel">
+    <div class="meli-api-head">
+      <strong>已刊登商品 · 官方 API 实际费用校准</strong>
+      <span class="meli-api-status" id="meliApiStatus">尚未连接美客多账户</span>
+    </div>
+    <div class="meli-api-actions">
+      <button type="button" id="meliConnectBtn">连接美客多账户</button>
+      <button type="button" id="meliDisconnectBtn" hidden>断开连接</button>
+      <label>已刊登商品 ID<input id="meliItemId" type="text" maxlength="32" placeholder="例如 MLB1234567890"></label>
+      <button type="button" id="meliSyncItemBtn">同步官方费用</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12px">
+      <input id="useMeliApiActual" type="checkbox" style="width:auto">
+      使用该商品官方 API 的实际售价、佣金、运费和计费重量计算利润与广告
+    </label>
+    <div class="meli-api-grid" id="meliApiSnapshot" hidden>
+      <div class="meli-api-cell"><span>官方商品售价</span><strong id="meliApiPrice">—</strong><small id="meliApiItemMeta">—</small></div>
+      <div class="meli-api-cell"><span>官方 sale_fee</span><strong id="meliApiSaleFee">—</strong><small id="meliApiSaleFeeMeta">—</small></div>
+      <div class="meli-api-cell"><span>官方 shipping_cost</span><strong id="meliApiShipping">—</strong><small id="meliApiShippingMeta">—</small></div>
+      <div class="meli-api-cell"><span>官方 billable_weight</span><strong id="meliApiWeight">—</strong><small id="meliApiWeightMeta">—</small></div>
+      <div class="meli-api-cell"><span>官方 Net Proceeds</span><strong id="meliApiNet">—</strong><small id="meliApiOtherFees">—</small></div>
+      <div class="meli-api-cell"><span>估算与实际运费差</span><strong id="meliApiShippingDiff">—</strong><small id="meliApiCommissionDiff">—</small></div>
+    </div>
+    <div class="meli-api-actions">
+      <label>活动开始日期<input id="promoStartDate" type="date"></label>
+      <label>活动结束日期<input id="promoFinishDate" type="date"></label>
+      <label>活动后目标净收益 USD（Net Proceeds 账户使用）<input id="promoNetProceeds" type="number" min="0.01" step="0.01" placeholder="活动结束后希望到账的金额"></label>
+      <button type="button" id="applyMeliPromotionBtn">按官方 API 创建活动折扣</button>
+    </div>
+    <p class="meli-api-message" id="promoStatus">活动折扣百分比可先在上方模拟；此按钮会真实提交美客多 Price Discount 活动，最长 14 天，提交前会再次确认。</p>
+    <p class="meli-api-message" id="meliApiMessage">API 连接后，商品 ID 必须属于当前授权账户且处于有效刊登状态。真实费用只读；活动创建需要单独确认。</p>
+  </div>
 </div>
 </section>
 <section class="card" id="marketAdvice" hidden><h2>跳档与运营建议</h2><div id="bandAdvice"></div></section>
