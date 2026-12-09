@@ -468,7 +468,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <label class="quick-est-check"><input type="checkbox" id="quickEstToggle" checked><span>缺项时使用官方公开规则与本店已配置运价档快速估算</span></label>
   <p class="small">佣金优先使用已绑定的官方细类费率或本店保存的实际扣点；国内交运费用不单独计算，统一计入贴标与入仓，不会把拉美末端配送费冒充国内交货费。</p>
 </div>
-<div class="grid" style="margin-top:10px"><label id="catRootFilterField">商品大类（选后联动细类并查官网佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用当前店铺默认佣金）</option></select></label><label id="catPlanField">刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label><label id="catQueryField" hidden>搜索官方细类（中/英文）<input id="catQuery" type="search" placeholder="如 耳机、手机、手柄、T恤、灯、宠物"></label><label id="catPickField" hidden>官方细分类目（中文显示 · 平台API实时佣金）<select id="catPick"><option value="">先选大类或搜关键词（默认按当前店铺佣金）</option></select></label></div><div class="ref-comm-box" id="refCommBox">
+<div class="grid" style="margin-top:10px"><label id="catRootFilterField">商品大类（选后联动细类并查官网佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用当前店铺默认佣金）</option></select></label><label id="catPlanField">刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label><label id="catQueryField">搜索官方细类（中/英文）<input id="catQuery" type="search" placeholder="如 耳机、手机、手柄、T恤、灯、宠物"></label><label id="catPickField">官方细分类目（中文显示 · 平台API实时佣金）<select id="catPick"><option value="">先选大类或搜关键词（默认按当前店铺佣金）</option></select></label></div><div class="ref-comm-box" id="refCommBox">
   <strong id="refCommTitle">参考佣金 16%</strong>
   <p class="small" id="refCommSub">来源：参数设置默认佣金。选择适用品类或手动覆盖佣金后，将优先使用对应费率。</p>
 </div>
@@ -2905,6 +2905,8 @@ function syncPlanAvailabilityForSite(site) {
 }
 function onPlanOrSiteCommissionChange() {
   syncPlanAvailabilityForSite($('site').value);
+  if ($('site').value === 'BR' && $('commissionMode') && $('commissionMode').value !== 'manual') $('commissionMode').value = $('catPlan').value;
+  populateRootFilter();
   $('catOverride').value = '';
   fetchedFor = '';
   syncDefaultCommissionForPlan(true);
@@ -3634,7 +3636,7 @@ function update() {
   const netAvailable = (crossBorder && logistics === 'direct') || mode === 'semi';
   const full = fullyManaged || (netAvailable && $('pricingBasis').value === 'net');
   hide('pricingBasisField',!netAvailable);
-  hide('publishedField',!fullyManaged); hide('catRootFilterField',fullyManaged); hide('catPlanField',fullyManaged); hide('catQueryField',true); hide('catPickField',true); hide('refCommBox',fullyManaged); if($('cardAdvanced') && fullyManaged) $('cardAdvanced').open = true;
+  hide('publishedField',!fullyManaged); hide('catRootFilterField',fullyManaged); hide('catPlanField',fullyManaged); hide('catQueryField',fullyManaged); hide('catPickField',fullyManaged); hide('refCommBox',fullyManaged); if($('cardAdvanced') && fullyManaged) $('cardAdvanced').open = true;
   hide('catRootFilterField',fullyManaged);
   hide('catPlanField',fullyManaged);
   hide('batchPayerField',fullyManaged);
