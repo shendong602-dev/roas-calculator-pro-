@@ -326,7 +326,7 @@ test('actual ad spend is deducted once from campaign contribution profit', () =>
 });
 
 test('legacy direct-shipping drafts migrate once to official IDS seller-included freight without overwriting later choices', () => {
-  const migration = html.match(/const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v5';([\s\S]*?)\nfunction chooseMode/);
+  const migration = html.match(/const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v6';([\s\S]*?)\nfunction chooseMode/);
   assert.ok(migration, 'one-time official IDS freight preference migration must exist');
   const storage = new Map();
   const box = {checked:true};
@@ -335,10 +335,10 @@ test('legacy direct-shipping drafts migrate once to official IDS seller-included
     localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
     $(id){return id==='fulfillment'?{value:'direct'}:box;}
   };
-  vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-official-ids-freight-default-v5';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
+  vm.runInNewContext("const buyerShippingPreferenceMigrationKey='meli-official-ids-freight-default-v6';" + migration[1].replace(/^\s*\n/,'') + "\nthis.runMigration=migrateBuyerShippingPreference;",sandbox);
   sandbox.runMigration();
   assert.equal(box.checked,false);
-  assert.equal(storage.get('meli-official-ids-freight-default-v5'),'1');
+  assert.equal(storage.get('meli-official-ids-freight-default-v6'),'1');
   box.checked=true;
   sandbox.runMigration();
   assert.equal(box.checked,true,'after migration a seller may deliberately switch to buyer-paid ($0 seller shipping)');
@@ -350,7 +350,7 @@ test('startup applies official IDS freight default after restoring legacy saved 
   const firstUpdateAt = html.indexOf('update();', migrationAt);
   assert.ok(restoreAt >= 0 && migrationAt > restoreAt && firstUpdateAt > migrationAt,
     'migration must run after restoring the saved draft and before the first calculation');
-  assert.match(html, /const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v5'/);
+  assert.match(html, /const buyerShippingPreferenceMigrationKey = 'meli-official-ids-freight-default-v6'/);
 });
 
 test('net proceeds reverse uses official IDS piecewise freight or platform shipping_cost and never double-counts buyer freight', () => {
@@ -969,7 +969,7 @@ test('Phase 4 & 5: DOM end-to-end verification of global ad non-duplication, AR 
   const batchRows = sb.__e2e.runBatchSkuPricing();
   assert.equal(batchRows.length, 1);
   assert.equal(batchRows[0].error, null);
-  assert.equal(batchRows[0].billWeight, 1800, 'Batch SKU must compute volumetric weight (30*20*15/5000*1000 = 1800g)');
+  assert.equal(batchRows[0].billWeight, 1500, 'Batch SKU must compute volumetric weight (30*20*15/6000*1000 = 1500g)');
   assert.equal(batchRows[0].weightBasis, 'volumetric');
   assert.equal(batchRows[0].listingPrice, singleTargetNum, 'Batch SKU listing price must match Single-SKU & Five-Site exactly');
   assert.ok(Math.abs(batchRows[0].profitUsd - mxMulti.netProfit) < 1e-9, 'Batch SKU profit must match Five-Site profit bit-for-bit');

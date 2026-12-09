@@ -30,7 +30,7 @@
             <button type="button" id="btn-fti" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition">FTI 自发货</button>
           </div>
           <span id="weight-badge" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            按体积重 300g · 符合半托管 400g 线
+            按体积重 250g · 符合半托管 400g 线
           </span>
         </div>
       </div>
@@ -353,22 +353,22 @@
           <text x="167" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">推荐做法：紧致折叠 / 抽气 PE 袋</text>
           <rect x="82" y="42" width="170" height="24" rx="6" fill="#10b981" fill-opacity="0.22" stroke="#059669" stroke-width="1.5"/>
           <text x="167" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">AT 25 × AU 20 × AV 3.0 cm</text>
-          <text x="167" y="88" text-anchor="middle" font-size="12" fill="#047857">实重 180g · 体积重 300g → 计费重 300g</text>
+          <text x="167" y="88" text-anchor="middle" font-size="12" fill="#047857">实重 180g · 体积重 250g → 计费重 250g</text>
           <text x="167" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">符合半托管 ≤400g 轻小件线，运费更低</text>
 
           <rect x="352" y="8" width="322" height="126" rx="12" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
           <text x="513" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#9f1239">踩坑做法：普通蓬松鼓包袋</text>
           <rect x="428" y="39" width="170" height="32" rx="12" fill="#f43f5e" fill-opacity="0.2" stroke="#e11d48" stroke-width="1.5"/>
-          <text x="513" y="59" text-anchor="middle" font-size="11" font-weight="700" fill="#9f1239">AT 25 × AU 20 × AV 4.5 cm</text>
-          <text x="513" y="92" text-anchor="middle" font-size="12" fill="#be123c">实重 180g · 体积重 450g → 计费重 450g</text>
-          <text x="513" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#9f1239">高度多 1.5cm 即超 400g，入仓复测补扣差价</text>
+          <text x="513" y="59" text-anchor="middle" font-size="11" font-weight="700" fill="#9f1239">AT 25 × AU 20 × AV 5.0 cm</text>
+          <text x="513" y="92" text-anchor="middle" font-size="12" fill="#be123c">实重 180g · 体积重 417g → 计费重 417g</text>
+          <text x="513" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#9f1239">高度多 2.0cm 即超 400g，入仓复测补扣差价</text>
         </svg>
 
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 space-y-1.5">
           <div class="font-bold text-slate-900">实操细节与官网计费规则</div>
           <ul class="list-disc pl-4 space-y-1">
             <li><strong>6 列全部必填</strong>：AR(毛重)、AS(重量单位 g/kg)、AT(长)、AU(宽)、AV(高)、AW(长度单位 cm)。</li>
-            <li><strong>实重与体积重取大</strong>：2026 年五大站点统一按 <code class="bg-white px-1 rounded">billable_weight = max(实重, 长×宽×高÷5)</code> 计费，入库逐件扫描复测；申报偏小会被补扣差价甚至记申报违规。</li>
+            <li><strong>实重与体积重取大</strong>：2026 年五大站点统一按 <code class="bg-white px-1 rounded">billable_weight = max(实重, 长×宽×高÷6)</code> 计费，入库逐件扫描复测；申报偏小会被补扣差价甚至记申报违规。</li>
             <li><strong>直邮交运红线</strong>：FTI 自发货出单后，官方要求在 <strong>3 个工作日内</strong> 贴好系统面单并交运给合作承运商。</li>
           </ul>
         </div>
@@ -474,8 +474,8 @@
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
           <div class="text-xs font-medium text-slate-500">当前计费重与档位</div>
-          <div id="out-billw" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">300 g</div>
-          <div id="out-wdetail" class="text-[11px] text-slate-500 mt-1 tabular-nums">实重 180g · 体积重 300g</div>
+          <div id="out-billw" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">250 g</div>
+          <div id="out-wdetail" class="text-[11px] text-slate-500 mt-1 tabular-nums">实重 180g · 体积重 250g</div>
         </div>
       </div>
 
@@ -990,7 +990,7 @@ CARE INSTRUCTIONS:
       const baseProfit = baseNet * (margin / 100);
       const baseMkt = baseNet * ((acos + promo) / 100);
 
-      const volWeight = Math.round((len * wid * height) / 5);
+      const volWeight = Math.round((len * wid * height) / 6);
       const billWeight = Math.max(weight, volWeight);
       const isVol = volWeight > weight;
       const wTier = getWeightTierInfo(billWeight);
