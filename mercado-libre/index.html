@@ -2359,6 +2359,7 @@ function switchProfile(next,selection) {
   fetchedFor = '';
   if (!previous.commission) $('commission').value = next === 'full' ? '0' : ($('catPick').value && ['standard','fti'].includes(next) ? '' : String(defaultCommissionForMode(next)));
   if ((next === 'fti' || next === 'semi') && !previous.pricingBasis) $('pricingBasis').value = 'net';
+  if ($('pricingBasis').value === 'net' && next !== 'full' && $('netTargetMode')?.value === 'manual' && !$('price')?.value?.trim() && !$('bridgeNet')?.value?.trim()) $('netTargetMode').value = 'auto';
   populateRootFilter();
   renderGlobalActiveBar();
   text('actionNote','');
@@ -3686,7 +3687,7 @@ function update() {
     : isNetAutoMode
       ? '当前按成本与目标利润自动计算（手填可切换固定值）'
       : full
-        ? '输入固定卖家净结算额（USD），清空可恢复自动联动'
+        ? '输入固定净结算额（USD），清空恢复自动'
         : '填后显示当前利润';
   text('targetLabel',full ? (fullyManaged ? '建议供货净收益 global_net_proceeds' : '商品前台售价（自动按官网规则计算）') : '商品前台售价（建议标价）');
   text('salesLabel',full ? (fullyManaged ? 'global_net_proceeds（平台净收益）' : '平台净结算额') : '折后成交价');
@@ -4384,7 +4385,7 @@ function update() {
     $('saveQuote').disabled = true;
   }
 
-  const heroFrontUsd = (isNetReverseMode && netReverse) ? netReverse.salePrice : (fullyManaged ? null : (targetSales ?? target));
+  const heroFrontUsd = isNetReverseMode ? (netReverse ? netReverse.salePrice : null) : (fullyManaged ? null : (targetSales ?? target));
   const heroFrontLocal = heroFrontUsd != null && local > 0 ? heroFrontUsd * local : null;
   if ($('targetLocalHero')) {
     if (!fullyManaged && heroFrontLocal != null) {
@@ -4708,7 +4709,7 @@ function updateRoasPanel(ctx) {
   text('outAdOrders', ad.adOrders != null ? ad.adOrders.toFixed(1) + ' 单' : '—');
   text('outCpaSub', zeroSalesAdBurn
     ? '已花费 ' + usd(ad.spend) + ' · 0 成交（纯广告亏损）'
-    : (ad.cpa != null ? 'CPA ' + usd(ad.cpa) + ' · 分摊 ' + usd(ad.blendedAdPerUnit) + '/件' : (unit.preAdProfit < 0 ? '广告前已亏 ' + usd(unit.preAdProfit) + '（不可投）' : '最大可承受 CPA：' + usd(unit.maxCpa))));
+    : (ad.cpa != null ? 'CPA ' + usd(ad.cpa) + ' · 摊 ' + usd(ad.blendedAdPerUnit) + '/件' : (unit.preAdProfit < 0 ? '广告前已亏 ' + usd(unit.preAdProfit) + '（不可投）' : '最大可承受 CPA：' + usd(unit.maxCpa))));
 
   const staticGlobalAdPct = globalRates().appliedAds;
   const useStaticGlobalAd = !zeroSalesAdBurn && ad.blendedAdPerUnit == null && staticGlobalAdPct > 0;
