@@ -468,7 +468,14 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <label class="quick-est-check"><input type="checkbox" id="quickEstToggle" checked><span>缺项时使用官方公开规则与本店已配置运价档快速估算</span></label>
   <p class="small">佣金优先使用已绑定的官方细类费率或本店保存的实际扣点；国内交运费用不单独计算，统一计入贴标与入仓，不会把拉美末端配送费冒充国内交货费。</p>
 </div>
-<div class="grid" style="margin-top:10px"><label id="catRootFilterField">商品大类（选后联动细类并查官网佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用当前店铺默认佣金）</option></select></label><label id="catPlanField">刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label><label id="catQueryField">搜索官方细类（中/英文）<input id="catQuery" type="search" placeholder="如 耳机、手机、手柄、T恤、灯、宠物"></label><label id="catPickField">官方细分类目（中文显示 · 平台API实时佣金）<select id="catPick"><option value="">先选大类或搜关键词（默认按当前店铺佣金）</option></select></label></div><div class="ref-comm-box" id="refCommBox">
+<div class="grid" style="margin-top:10px"><label id="catRootFilterField">商品大类（选后联动细类并查官网佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用当前店铺默认佣金）</option></select></label><label id="catPlanField">刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label><label id="catQueryField">搜索官方细类（中/英文）<input id="catQuery" type="search" placeholder="如 耳机、手机、手柄、T恤、灯、宠物"></label><label id="catPickField">官方细分类目（中文显示 · 平台API实时佣金）<select id="catPick"><option value="">先选大类或搜关键词（默认按当前店铺佣金）</option></select></label></div>
+<div id="catPredictBar" class="inline" style="margin-top:8px">
+  <button type="button" id="btnPredictCat" class="primary">官网智能预测细类</button>
+  <span class="small" style="margin:0;align-self:center">输入上方商品关键词后可一键智能匹配官方细分类目与实时佣金。</span>
+</div>
+<div class="predict-pills" id="predictResults" hidden></div>
+<p id="catStatus" class="small helper" style="margin-top:8px" aria-live="polite"></p>
+<div class="ref-comm-box" id="refCommBox">
   <strong id="refCommTitle">参考佣金 16%</strong>
   <p class="small" id="refCommSub">来源：参数设置默认佣金。选择适用品类或手动覆盖佣金后，将优先使用对应费率。</p>
 </div>
@@ -583,16 +590,10 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 
 </section>
 <section class="card" id="categoryCard"><div class="head"><h2>2. 官网品类佣金与站点税费接入</h2><div class="inline"><button type="button" id="btnFetchOfficialCat" style="padding:5px 10px;font-size:12.5px">拉取官网实时佣金</button><a class="small" id="officialCatLinkDynamic" style="margin:0;align-self:center" href="https://global-selling.mercadolibre.com/landing/selling-fee?country=mx" target="_blank" rel="noopener">打开本站官网佣金页</a></div></div>
-<div class="inline" style="margin-top:8px">
-  <button type="button" id="btnPredictCat" class="primary">官网智能预测细类</button>
-  <span class="small" style="margin:0;align-self:center">顶部主卡已直连美客多官方细分类目（支持中英文搜索与实时 API 佣金）。</span>
-</div>
-<div class="predict-pills" id="predictResults" hidden></div>
 <div class="fti-bar" id="ftiBar" hidden>
   <label>FTI 协议佣金减免 %<input id="ftiDiscountPct" type="number" min="0" max="50" step="any" value="0" placeholder="如 2 表示直降 2%"></label>
   <p class="small" style="margin:0">工贸一体（FTI）可在对应品类基准扣点上自动扣减协议减免点数，减免后最低为 0%。</p>
 </div>
-<p id="catStatus" class="small helper" aria-live="polite"></p>
 <details class="price-reference"><summary>保存此品类的后台扣点</summary><div class="grid"><label>当前店铺实际佣金 %<input id="catOverride" type="number" min="0" max="99.99" step="any" placeholder="后台核实后填写"></label><div class="inline" style="align-items:end"><button id="catSave" type="button">记住扣点</button><button id="catForget" type="button">移除已存扣点</button></div></div><p class="small">按店铺模式、站点、履约、细类和刊登类型保存；下次选择该品类自动套用。</p></details><details class="price-reference"><summary>批量导入店铺类目扣点</summary><p class="small">从你的后台费率表复制多行。每行填写 CBT 细类编号、Classic 或 Premium、百分比。保存至当前店铺模式、站点及履约方式。</p>
 <label>后台核实的扣点<textarea id="catBulk" rows="3" placeholder="CBT细类编号  Classic  扣点百分比"></textarea></label>
 <button type="button" id="catImport">导入并自动套用</button><p id="catImportStatus" class="small" role="status"></p></details>
@@ -2834,7 +2835,7 @@ function showCategory(){
   if (Number.isFinite(liveMeta?.min_price) && liveMeta.min_price > 0) metaParts.push('类目最低价 ' + liveMeta.min_price + ' ' + (liveMeta.currency_id || rules[$('site').value]?.currency || ''));
   const metaSuffix = metaParts.length ? '（' + metaParts.join(' · ') + '）' : '';
   text('catStatus',found?$('catPlan').value+' · 平台佣金 '+found.rate+'% · '+found.label+metaSuffix+'。已自动带入本次测算。':
-    (selected||rootVal)?(catBusy===catKey()?'正在查询该站点的官网公开扣点…':'暂未匹配到该细类费率，可手动输入并记住后台扣点。'):'选择官方大类、搜索关键词或点击「官网智能预测类目」，选完自动显示对应店铺与站点的平台佣金。');
+    (selected||rootVal)?(catBusy===catKey()?'正在查询该站点的官网公开扣点…':'暂未匹配到该细类费率，可手动输入并记住后台扣点。'):'选择官方大类、搜索关键词或点击「官网智能预测细类」，选完自动显示对应店铺与站点的平台佣金。');
   $('catSave').disabled=!selected||number('catOverride')==null;
   $('catForget').disabled=!selected||!Object.hasOwn(catLibrary,catKey());
   if($('prefCatCount')) text('prefCatCount', '当前已保存 ' + Object.keys(catLibrary).length + ' 条店铺精确扣点');
@@ -3636,7 +3637,7 @@ function update() {
   const netAvailable = (crossBorder && logistics === 'direct') || mode === 'semi';
   const full = fullyManaged || (netAvailable && $('pricingBasis').value === 'net');
   hide('pricingBasisField',!netAvailable);
-  hide('publishedField',!fullyManaged); hide('catRootFilterField',fullyManaged); hide('catPlanField',fullyManaged); hide('catQueryField',fullyManaged); hide('catPickField',fullyManaged); hide('refCommBox',fullyManaged); if($('cardAdvanced') && fullyManaged) $('cardAdvanced').open = true;
+  hide('publishedField',!fullyManaged); hide('catRootFilterField',fullyManaged); hide('catPlanField',fullyManaged); hide('catQueryField',fullyManaged); hide('catPickField',fullyManaged); hide('catPredictBar',fullyManaged); hide('catStatus',fullyManaged); if(fullyManaged) hide('predictResults',true); hide('refCommBox',fullyManaged); if($('cardAdvanced') && fullyManaged) $('cardAdvanced').open = true;
   hide('catRootFilterField',fullyManaged);
   hide('catPlanField',fullyManaged);
   hide('batchPayerField',fullyManaged);
@@ -4958,7 +4959,7 @@ $('clearSiteTax').addEventListener('click', () => {
 $('btnFetchOfficialCat').addEventListener('click', () => {
   fetchedFor = '';
   if (!$('catPick').value) {
-    text('catStatus', '请先在下方搜索并选择一个官方品类细类（如 耳机、Headphones），再拉取官网实时佣金。');
+    text('catStatus', '请先在顶部主卡搜索并选择一个官方细分类目（如 耳机、Headphones），再拉取官网实时佣金。');
     $('catQuery').focus();
     return;
   }
@@ -5721,7 +5722,7 @@ $('btnPredictCat').addEventListener('click', async () => {
   const qRaw = $('catQuery').value.trim() || $('sku').value.trim();
   const q = (catAlias[qRaw] ?? qRaw).trim();
   if (!q) {
-    text('catStatus', '请先在左侧输入商品英文/西语标题或中文关键词（如 耳机、wireless headphones、mochila），再点击智能预测。');
+    text('catStatus', '请先在上方「搜索官方细类」输入商品英文/西语标题或中文关键词（如 耳机、wireless headphones、mochila），再点击智能预测。');
     $('catQuery').focus();
     return;
   }
