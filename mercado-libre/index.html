@@ -2626,7 +2626,9 @@ const catAlias = {'枕套':'pillowcase','枕头':'pillow','被套':'duvet','被�
 let catalogue=[], catBusy='', fetchedFor='';
 const catLibrary = readSaved('meli-category-rates-v1',{});
 const officialCatCache = new Map();
-function populateRootFilter() { const sel = $('catRootFilter'); if (!sel) return; const cur = sel.value; sel.replaceChildren(new Option('选择商品大类（不选则用本店默认佣金）', '')); const zhMap = {'Cell Phones and Phones':'手机与通讯配件','Electronics, Audio and Video':'消费电子与影音','Computers':'电脑与办公数码','Cameras and Accessories':'相机与摄影配件','Consoles and Video Games':'游戏机与电玩','Appliances':'家用电器','Clothing and Accessories':'服饰鞋包与配饰','Jewels and Watches':'珠宝与腕表','Beauty and Personal Care':'美妆与个护','Health and Health Supplies':'健康与医疗个护','Home, Furniture and Garden':'家居家具与园艺','Sports and Fitness':'运动与户外健身','Games and Toys':'玩具与桌游','Babies':'母婴用品','Animals and Pets':'宠物用品','Vehicle Accessories':'汽摩配件与车载','Tools':'五金工具','Construction':'建材家装','Industries and Offices':'工业与办公耗材','Musical Instruments':'乐器与音频设备','Art, Craft and School Supplies':'文具与手工美术','Souvenirs, Favours and Parties':'派对与节庆礼品','Food and Drinks':'食品饮料','Antiques and Collectibles':'收藏品与摆件','Books, Magazines and Comics':'图书杂志','Music, Movies and Series':'音像制品','Other categories':'其他类目'}; const roots = [...new Set(catalogue.map(r => r[2].split(' › ')[0].trim()))].sort(); for (const root of roots) { const info = MeliCalcEngine.resolveCategoryCommission({ mode, site: $('site').value, fulfillment: $('fulfillment').value, plan: $('catPlan').value, rootCategory: root, catId: '', customRate: null, liveRate: null, ftiDiscountPct: number('ftiDiscountPct') ?? 0 }); const zh = zhMap[root] || root; const pct = info && Number.isFinite(info.rate) ? ` · ${info.rate}%` : ''; sel.add(new Option(`${zh}${pct} (${root})`, root)); } sel.value = cur; }
+let _rootFilterSig = '', _catIndexSrc = null, _catSearchIndex = [], _catRootsCache = [];
+function getCatSearchIndex() { if (_catIndexSrc === catalogue && _catSearchIndex.length === catalogue.length) return _catSearchIndex; _catIndexSrc = catalogue; const rootSet = new Set(); _catSearchIndex = catalogue.map(r => { const path = r[2] || ''; const root = path.split(' › ')[0].trim(); if (root) rootSet.add(root); const zh = translateCategoryPathZh(path); return { row: r, root, idLow: String(r[0] || '').toLowerCase(), pathLow: path.toLowerCase(), zh, zhLow: zh.toLowerCase() }; }); _catRootsCache = [...rootSet].sort(); return _catSearchIndex; }
+function populateRootFilter() { const sel = $('catRootFilter'); if (!sel) return; getCatSearchIndex(); const sig = [catalogue.length, mode, $('site')?.value, $('fulfillment')?.value, $('catPlan')?.value, number('ftiDiscountPct') ?? 0].join('|'); if (sig === _rootFilterSig && sel.options.length > 1) return; _rootFilterSig = sig; const cur = sel.value; const frag = document.createDocumentFragment(); frag.appendChild(new Option('选择商品大类（不选则用本店默认佣金）', '')); for (const root of _catRootsCache) { const info = MeliCalcEngine.resolveCategoryCommission({ mode, site: $('site').value, fulfillment: $('fulfillment').value, plan: $('catPlan').value, rootCategory: root, catId: '', customRate: null, liveRate: null, ftiDiscountPct: number('ftiDiscountPct') ?? 0 }); const zh = catRootZhMap[root] || root; const pct = info && Number.isFinite(info.rate) ? ` · ${info.rate}%` : ''; frag.appendChild(new Option(`${zh}${pct} (${root})`, root)); } sel.replaceChildren(frag); sel.value = cur; }
 const catRootZhMap = {
   'Cell Phones and Phones':'手机与通讯配件','Electronics, Audio and Video':'消费电子与影音','Computers':'电脑与办公数码',
   'Cameras and Accessories':'相机与摄影配件','Consoles and Video Games':'游戏机与电玩','Appliances':'家用电器',
@@ -2754,13 +2756,16 @@ function translateSegmentZh(seg) {
   const zh = hits.join('·');
   return zh ? (zh + ' (' + trimmed + ')') : trimmed;
 }
+const _catZhCache = new Map();
 function translateCategoryPathZh(path) {
   if (!path) return '';
+  const cached = _catZhCache.get(path);
+  if (cached !== undefined) return cached;
   const segs = path.split(' › ');
   const rootZh = catRootZhMap[segs[0].trim()] || segs[0].trim();
-  if (segs.length === 1) return rootZh;
-  const leafZh = translateSegmentZh(segs[segs.length - 1]);
-  return rootZh + ' › ' + leafZh;
+  const out = segs.length === 1 ? rootZh : (rootZh + ' › ' + translateSegmentZh(segs[segs.length - 1]));
+  _catZhCache.set(path, out);
+  return out;
 }
 function fillCategoryChoices(selected) {
   populateRootFilter();
@@ -2781,22 +2786,37 @@ function fillCategoryChoices(selected) {
   const searchTerms = [...new Set([q, ...extraEnTerms].filter(Boolean))];
   const rootFilter = $('catRootFilter')?.value || '';
   const pick=$('catPick'), value=selected??pick.value;
-  let pool = rootFilter ? catalogue.filter(r => r[2].startsWith(rootFilter + ' › ') || r[2] === rootFilter) : catalogue;
-  const rows=(rawQ || rootFilter)?pool.filter(r => {
-    if (!rawQ) return true;
-    const idLow = r[0].toLowerCase(), pathLow = r[2].toLowerCase();
-    const zhLabel = translateCategoryPathZh(r[2]).toLowerCase();
-    return idLow === rawQ || zhLabel.includes(rawQ) || searchTerms.some(t => pathLow.includes(t));
-  }).sort((a,b)=>{
-    const aExact = Number(translateCategoryPathZh(a[2]).toLowerCase().includes(rawQ) || a[2].toLowerCase().endsWith(' › '+q));
-    const bExact = Number(translateCategoryPathZh(b[2]).toLowerCase().includes(rawQ) || b[2].toLowerCase().endsWith(' › '+q));
-    return bExact - aExact;
-  }).slice(0,80):[];
-  const remembered=catalogue.find(row=>row[0]===value);
-  if(remembered && !rows.includes(remembered))rows.unshift(remembered);
-  pick.replaceChildren(new Option(q?(rows.length?'选择对应官方细类（中文/英文）':'未找到，请换关键词或 CBT 编号'):'先选大类或搜关键词（默认按当前店铺佣金）',''));
-  for(const item of rows) pick.add(new Option(translateCategoryPathZh(item[2])+' · '+item[0],item[0]));
-  if(remembered)pick.value=value;
+  const idx = getCatSearchIndex();
+  const exactRows = [], otherRows = [];
+  if (rawQ || rootFilter) {
+    const endSuffix = q ? (' › ' + q) : '';
+    for (let i = 0; i < idx.length; i++) {
+      const it = idx[i];
+      if (rootFilter && it.root !== rootFilter) continue;
+      if (!rawQ) {
+        otherRows.push(it);
+        if (otherRows.length >= 80) break;
+        continue;
+      }
+      const zhHit = it.zhLow.includes(rawQ);
+      const hit = it.idLow === rawQ || zhHit || searchTerms.some(t => it.pathLow.includes(t));
+      if (!hit) continue;
+      if (zhHit || (endSuffix && it.pathLow.endsWith(endSuffix))) {
+        if (exactRows.length < 80) exactRows.push(it);
+      } else if (otherRows.length < 80) {
+        otherRows.push(it);
+      }
+      if (exactRows.length >= 80) break;
+    }
+  }
+  const rows = exactRows.concat(otherRows).slice(0, 80);
+  const remembered = value ? idx.find(it => it.row[0] === value) : null;
+  if (remembered && !rows.includes(remembered)) rows.unshift(remembered);
+  const frag = document.createDocumentFragment();
+  frag.appendChild(new Option(q?(rows.length?'选择对应官方细类（中文/英文）':'未找到，请换关键词或 CBT 编号'):'先选大类或搜关键词（默认按当前店铺佣金）',''));
+  for (const item of rows) frag.appendChild(new Option(item.zh + ' · ' + item.row[0], item.row[0]));
+  pick.replaceChildren(frag);
+  if (remembered) pick.value = value;
 }
 async function loadCatalogue(){
   try {
@@ -2879,7 +2899,7 @@ async function requestCategory(){
       if(!v?.error&&Number.isFinite(rate)&&rate>=0&&rate<100)officialCatCache.set(k,{rate,label:'官网当前细类费率'});}
   } catch {} finally {if(catBusy===k)catBusy='';if(!officialCatCache.has(k)&&fetchedFor===k)fetchedFor='';update();}
 }
-$('catQuery').addEventListener('input',()=>fillCategoryChoices(''));
+let _catQComposing=false,_catQTimer=0; const _runCatQ=()=>{clearTimeout(_catQTimer);_catQTimer=setTimeout(()=>fillCategoryChoices(''),120);}; $('catQuery').addEventListener('compositionstart',()=>{_catQComposing=true;}); $('catQuery').addEventListener('compositionend',()=>{_catQComposing=false;_runCatQ();}); $('catQuery').addEventListener('input',()=>{if(!_catQComposing)_runCatQ();});
 const onCatPickSelected = () => {
   $('catOverride').value = '';
   if ($('catPick').value) { if ($('commission')) $('commission').value = ''; } else { syncDefaultCommissionForPlan(true); }
@@ -4841,9 +4861,12 @@ document.querySelectorAll('[data-sim-tab]').forEach(btn => btn.addEventListener(
 }));
 
 $('form').addEventListener('submit',event=>event.preventDefault());
+let _remTimer = 0;
+function rememberDebounced() { clearTimeout(_remTimer); _remTimer = setTimeout(remember, 250); }
 $('form').addEventListener('input',event=>{
   if (event.target.type === 'password') return;
   const id = event.target.id;
+  if (id === 'catQuery') return;
   if (['site','fulfillment','pricingBasis'].includes(id)) {
     const selection = route();
     if (id === 'fulfillment' && selection.fulfillment !== 'direct') selection.pricingBasis = 'gross';
@@ -4851,7 +4874,7 @@ $('form').addEventListener('input',event=>{
     return;
   }
   update();
-  remember();
+  rememberDebounced();
 });
 document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click',()=>{
   const next = button.dataset.mode;
