@@ -1425,18 +1425,6 @@ const MeliCalcEngine = (function () {
       };
     }
     if (Number.isFinite(opts.liveRate)) {
-      if (mode === 'semi') {
-        const semiBase = ({MX:10,BR:9,CO:10,AR:10.5,CL:11}[site] ?? 10);
-        const semiRate = Math.min(semiBase, opts.liveRate);
-        return {
-          rate: semiRate,
-          source: 'site_estimate',
-          estimated: true,
-          plan,
-          premiumBlocked,
-          label: '半托管优惠期参考扣点 ' + semiRate + '%（该细类官网标准 ' + opts.liveRate + '%，可手填覆盖）'
-        };
-      }
       const ftiCut = mode === 'fti' && Number.isFinite(opts.ftiDiscountPct) ? Math.max(0, opts.ftiDiscountPct) : 0;
       const finalRate = Math.max(0, r2(opts.liveRate - ftiCut));
       return {
@@ -1467,15 +1455,9 @@ const MeliCalcEngine = (function () {
         };
       }
       if (mode === 'semi') {
-        const semiDefault = ({MX:10,BR:9,CO:10,AR:10.5,CL:11}[site] ?? 10);
-        return { rate: semiDefault, source: 'site_estimate', estimated: true, plan, premiumBlocked, label: '半托管协议参考扣点（以店铺后台合同扣点为准）' };
+        return { rate: base, source: 'group_ref', estimated: true, plan, premiumBlocked, label: '墨西哥大类标准估算基准（选细类后自动切官网实时佣金）' };
       }
       return { rate: base, source: 'group_ref', estimated: true, plan, premiumBlocked, label: '墨西哥大类估算基准（估算，非官网实时细类费率）' };
-    }
-    if (mode === 'semi') {
-      const semiRate = ({MX:10,BR:9,CO:10,AR:10.5,CL:11}[site] ?? 10);
-      const siteName = SITE_RULES[site]?.name || site;
-      return { rate: semiRate, source: 'site_estimate', estimated: true, plan, premiumBlocked, label: siteName + '半托管参考扣点（以店铺后台合同扣点为准）' };
     }
     const sitePair = SITE_ESTIMATED_COMMISSIONS[site];
     if (!sitePair) return null;
@@ -1878,7 +1860,7 @@ function defaultCommissionForMode(m = mode, plan = $('catPlan')?.value || 'Class
   let base = m === 'fti'
     ? globalPreferences.ftiCommission
     : m === 'semi'
-      ? ({MX:10,BR:9,CO:10,AR:10.5,CL:11}[site] ?? globalPreferences.semiCommission ?? 10)
+      ? (site === 'BR' ? 12.5 : 16)
       : m === 'local'
         ? globalPreferences.localCommission
         : globalPreferences.defaultCommission;
