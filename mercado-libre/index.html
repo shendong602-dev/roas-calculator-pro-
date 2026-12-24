@@ -1432,14 +1432,18 @@ const MeliCalcEngine = (function () {
     }
     if (Number.isFinite(opts.liveRate)) {
       const ftiCut = mode === 'fti' && Number.isFinite(opts.ftiDiscountPct) ? Math.max(0, opts.ftiDiscountPct) : 0;
-      const finalRate = Math.max(0, r2(opts.liveRate - ftiCut));
+      const semiCut = mode === 'semi' ? ({MX:5.5,BR:3.5,CO:6.5,AR:4.5,CL:5.5}[site] ?? 5) : 0;
+      const cut = mode === 'fti' ? ftiCut : semiCut;
+      const finalRate = Math.max(0, r2(opts.liveRate - cut));
       return {
         rate: finalRate,
         source: 'live',
         estimated: false,
         plan,
         premiumBlocked,
-        label: ftiCut > 0 ? '官网实时扣点 ' + opts.liveRate + '% − FTI 合同减免 ' + ftiCut + '%' : '官网实时细类扣点'
+        label: mode === 'semi'
+          ? '官网实时扣点 ' + opts.liveRate + '% − 半托管减免 ' + semiCut + '%'
+          : ftiCut > 0 ? '官网实时扣点 ' + opts.liveRate + '% − FTI 合同减免 ' + ftiCut + '%' : '官网实时细类扣点'
       };
     }
     if (site === 'BR' && fulfillment === 'direct' && mode === 'standard') {
@@ -1461,13 +1465,13 @@ const MeliCalcEngine = (function () {
         };
       }
       if (mode === 'semi') {
-        const semiDefault = getStoreDefaultCommission('semi', site, plan);
+        const semiDefault = ({MX:10,BR:9,CO:10,AR:10.5,CL:11}[site] ?? 10);
         return { rate: semiDefault, source: 'site_estimate', estimated: true, plan, premiumBlocked, label: '半托管协议参考扣点（以店铺后台合同扣点为准）' };
       }
       return { rate: base, source: 'group_ref', estimated: true, plan, premiumBlocked, label: '墨西哥大类估算基准（估算，非官网实时细类费率）' };
     }
     if (mode === 'semi') {
-      const semiRate = getStoreDefaultCommission('semi', site, plan);
+      const semiRate = ({MX:10,BR:9,CO:10,AR:10.5,CL:11}[site] ?? 10);
       const siteName = SITE_RULES[site]?.name || site;
       return { rate: semiRate, source: 'site_estimate', estimated: true, plan, premiumBlocked, label: siteName + '半托管参考扣点（以店铺后台合同扣点为准）' };
     }
@@ -1618,7 +1622,14 @@ const MeliCalcEngine = (function () {
       const ship = shipAtCent(start);
       if (ship == null) continue;
       const fixed = feeAtCent(start);
-      const saleCent = Math.max(start, Math.ceil(((net + ship + fixed + withholdingUsd + miscUsd) / retained) * 100 - 1e-8));
+      let saleCent = Math.max(start, Math.round(((net + ship + fixed + withholdingUsd + miscUsd) / retained) * 100));
+      while (saleCent < end) {
+        const sp = saleCent / 100;
+        const cm = r2(sp * commPct / 100);
+        const tx = r2(sp * taxRatePct / 100) + withholdingUsd;
+        if (r2(sp - cm - tx - fixed - ship - miscUsd) + 1e-9 >= net) break;
+        saleCent += 1;
+      }
       if (Number.isSafeInteger(saleCent) && saleCent < end) {
         // Find the minimum listing cent whose rounded checkout amount reaches
         // the required sale cent. ceil2(salePrice / factor) overprices some
@@ -1637,9 +1648,9 @@ const MeliCalcEngine = (function () {
         const actualShip = shipAtCent(actualSaleCent);
         if (actualFixed == null || actualShip == null) continue;
         const salePrice = actualSaleCent / 100;
-        const commissionUsd = salePrice * commPct / 100;
-        const taxUsd = salePrice * taxRatePct / 100 + withholdingUsd;
-        const achievedNet = salePrice - commissionUsd - taxUsd - actualFixed - actualShip - miscUsd;
+        const commissionUsd = r2(salePrice * commPct / 100);
+        const taxUsd = r2(salePrice * taxRatePct / 100) + withholdingUsd;
+        const achievedNet = r2(salePrice - commissionUsd - taxUsd - actualFixed - actualShip - miscUsd);
         if (achievedNet + 1e-9 < net) continue;
         return {
           netProceeds: net,
@@ -1865,7 +1876,7 @@ function defaultCommissionForMode(m = mode, plan = $('catPlan')?.value || 'Class
   let base = m === 'fti'
     ? globalPreferences.ftiCommission
     : m === 'semi'
-      ? globalPreferences.semiCommission
+      ? ({MX:10,BR:9,CO:10,AR:10.5,CL:11}[site] ?? globalPreferences.semiCommission ?? 10)
       : m === 'local'
         ? globalPreferences.localCommission
         : globalPreferences.defaultCommission;
@@ -1888,7 +1899,7 @@ function syncDefaultCommissionForPlan(force = false) {
     String(Number((globalPreferences.semiCommission + 4.5).toFixed(2))),
     String(globalPreferences.localCommission),
     String(Number((globalPreferences.localCommission + 4.5).toFixed(2))),
-    '12.5', '16.5', '16', '20.5'
+    '9', '10', '10.5', '11', '12', '12.5', '13', '13.5', '14', '14.5', '15', '15.5', '16', '16.5', '20.5'
   ]);
   if (force || autoCandidates.has(cur)) {
     const catInfo = typeof categoryInfo === 'function' ? categoryInfo() : null;
@@ -2364,7 +2375,7 @@ function switchProfile(next,selection) {
   chooseMode(next);
   activeRoute = route();
   fetchedFor = '';
-  if (!previous.commission) $('commission').value = next === 'full' ? '0' : ($('catPick').value && ['standard','fti'].includes(next) ? '' : String(defaultCommissionForMode(next)));
+  if (!previous.commission) $('commission').value = next === 'full' ? '0' : ($('catPick').value && ['standard','fti'].includes(next) ? '' : String(defaultCommissionForMode(next))); else if (next !== 'full') syncDefaultCommissionForPlan(false);
   if ((next === 'fti' || next === 'semi') && !previous.pricingBasis) $('pricingBasis').value = 'net';
   if ($('pricingBasis').value === 'net' && next !== 'full' && $('netTargetMode')?.value === 'manual' && !$('price')?.value?.trim() && !$('bridgeNet')?.value?.trim()) $('netTargetMode').value = 'auto';
   populateRootFilter();
@@ -3760,7 +3771,7 @@ function update() {
   hide('fixedField',useTiers); hide('localField',!useTiers);
   hide('commissionModeField',!publicSchedule || site !== 'BR');
   hide('fixedModeField',!publicSchedule || rule.fee == null);
-  hide('fulfillmentField',!crossBorder);
+  hide('fulfillmentField',false);
   text('commissionLabel',fti ? 'FTI 实际扣点 %（含减免）' : '类目扣点 %');
   text('priceLabel',full ? (fullyManaged ? '当前/目标供货净收益 global_net_proceeds · USD' : (isNetAutoMode ? '净收益计算 · 目标到账净额 USD（选填）' : '净收益计算 · 目标到账净额 USD（已按净收益倒推）')) : '当前前台标价 · USD');
   $('price').placeholder = fullyManaged
@@ -3841,7 +3852,7 @@ function update() {
   const variable = combinedVariableRate(skuVarRate), accountMin = full ? 0 : optNumber('minimum', 0);
   const minimum = accountMin == null ? null : Math.max(accountMin,full ? 0 : publishedMin ?? 0);
   const discount = full ? 0 : optNumber('discount', 0);
-  const rawCommission = selectedCategory && selectedCategory.source !== 'group_ref' && selectedCategory.source !== 'official_br'
+  const rawCommission = selectedCategory && selectedCategory.source !== 'group_ref' && selectedCategory.source !== 'official_br' && selectedCategory.source !== 'site_estimate'
     ? selectedCategory.rate
     : publicCommission !== 'manual' && site === 'BR'
       ? (publicCommission === 'Classic' ? 12.5 : 16.5)
@@ -5809,9 +5820,18 @@ function renderCompetitorBox(myPriceUsd) {
   const d = lastCompQuote['data'];
   box.hidden = false;
   if (!d || d.result !== 'success') {
-    text('compPriceTitle', d?.result === 'empty' ? '前台未搜到同类竞品（可换英文/西语关键词重试）' : '前台竞品价暂未拉取到');
-    text('compPriceSub', d?.error ? '接口返回：' + d.error : '');
-    $('compPriceItems').replaceChildren();
+    const hosts = { MX:'listado.mercadolibre.com.mx', BR:'lista.mercadolivre.com.br', AR:'listado.mercadolibre.com.ar', CO:'listado.mercadolibre.com.co', CL:'listado.mercadolibre.cl' };
+    const qEnc = encodeURIComponent(lastCompQuote.query || '').replace(/%20/g, '-');
+    const mlUrl = 'https://' + (hosts[curSite] || hosts.MX) + '/' + qEnc;
+    text('compPriceTitle', '官网前台搜索接口需卖家登录态（403），已生成一键直达官网前台链接');
+    text('compPriceSub', '点击下方链接直接打开 ' + (rules[curSite]?.name || curSite) + '站前台查看「' + (lastCompQuote.query || '') + '」真实竞品价：');
+    const listEl = $('compPriceItems');
+    listEl.replaceChildren();
+    const a = document.createElement('a');
+    a.href = mlUrl; a['target'] = '_blank'; a.rel = 'noopener noreferrer';
+    a.style.color = 'inherit'; a.style.textDecoration = 'underline'; a.style.fontWeight = '600';
+    a.textContent = '↗ 打开美客多' + (rules[curSite]?.name || curSite) + '站前台查看「' + (lastCompQuote.query || '') + '」在售竞品价';
+    listEl.appendChild(a);
     return;
   }
   const siteName = rules[curSite]?.name || curSite;
