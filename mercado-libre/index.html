@@ -2899,8 +2899,6 @@ function showCategory(){
   const wayIsNet = window.__calcWay ? (window.__calcWay === 'net') : Boolean($('price')?.value?.trim());
   $('btnWayNet')?.classList.toggle('active', wayIsNet);
   $('btnWayMargin')?.classList.toggle('active', !wayIsNet);
-  hide('netProceedsMainField', !wayIsNet);
-  hide('goalMarginField', wayIsNet);
   const selected=$('catPick').value, rootVal=$('catRootFilter')?.value||'', found=categoryInfo();
   const liveMeta = officialCatCache.get(catKey());
   const metaParts = [];
@@ -3019,8 +3017,19 @@ $('site').addEventListener('change', () => {
 });
 $('semiPromoComm')?.addEventListener('input', () => { saveSemiPromoForSite($('site').value, $('semiPromoComm').value.trim()); update(); });
 window.__calcWay = '';
-$('btnWayNet')?.addEventListener('click', () => { window.__calcWay = 'net'; $('price').focus(); update(); remember(); });
-$('btnWayMargin')?.addEventListener('click', () => { window.__calcWay = 'margin'; $('price').value = ''; $('goalMargin').focus(); update(); remember(); });
+$('btnWayNet')?.addEventListener('click', () => {
+  window.__calcWay = 'net';
+  if ($('netTargetMode')) $('netTargetMode').value = 'manual';
+  $('price').focus(); update(); remember();
+});
+$('btnWayMargin')?.addEventListener('click', () => {
+  window.__calcWay = 'margin';
+  if ($('netTargetMode')) $('netTargetMode').value = 'auto';
+  $('price').value = '';
+  if ($('bridgeNet')) $('bridgeNet').value = '';
+  if ($('goalType')) $('goalType').value = 'margin';
+  $('goalMargin').focus(); update(); remember();
+});
 $('catSave').addEventListener('click',()=>{
  const r=number('catOverride');if(r==null||!$('catPick').value)return;
  catLibrary[catKey()]=r;saveLocal('meli-category-rates-v1',catLibrary);update();remember();
@@ -3796,7 +3805,13 @@ function update() {
   const marginMode = $('goalType').value === 'margin';
   const isNetAutoMode = !fullyManaged && full && ($('netTargetMode')?.value || 'auto') === 'auto';
   hide('netTargetModeField', !(!fullyManaged && full));
-  const hideGoalInputs = false;
+  const activeWayIsNet = window.__calcWay ? (window.__calcWay === 'net') : Boolean($('price')?.value?.trim());
+  if (!fullyManaged && $('netTargetMode')) {
+    if (activeWayIsNet && $('price')?.value?.trim()) $('netTargetMode').value = 'manual';
+    else if (!activeWayIsNet) $('netTargetMode').value = 'auto';
+  }
+  const hideGoalInputs = activeWayIsNet;
+  hide('netProceedsMainField', !activeWayIsNet);
   hide('goalTypeField', hideGoalInputs);
   hide('goalAmountField', hideGoalInputs || marginMode);
   hide('goalMarginField', hideGoalInputs || !marginMode);
@@ -4030,7 +4045,7 @@ function update() {
   const bridgeNetInputVal = readPositiveTarget('bridgeNet');
   const netTargetModeVal = $('netTargetMode')?.value || 'auto';
   const useAutoNetMode = isNetReverseMode && netTargetModeVal === 'auto';
-  const manualNetTarget = (priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null);
+  const manualNetTarget = useAutoNetMode ? null : ((priceInputVal > 0 ? priceInputVal : null) ?? (bridgeNetInputVal > 0 ? bridgeNetInputVal : null));
   const reverseCommissionPct = rawCommission;
   const quickTailFreight = null;
   const netReverseFreightResolution = useOfficialIdsFreight
@@ -4509,8 +4524,12 @@ function update() {
           ? '请先获取或填写有效的商品类目佣金率。'
           : netReverseShipping == null
             ? '请先填写包装实重（自动匹配美客多官网国际运费档位），或手动填写尾程运费。'
-            : '当前条件无法倒推出有效售价，请检查站点费用参数。';
+            : ($('goalType')?.value === 'margin' && Number.isFinite(goal) && goal + reverseCommissionPct >= 100)
+              ? ('目标净利润率 ' + goal + '% 过高：扣除 ' + Number(reverseCommissionPct.toFixed(2)) + '% 平台佣金后，理论最高净利率不足 ' + Math.max(0, 100 - reverseCommissionPct).toFixed(1) + '%，请调低目标净利润率。')
+              : '当前条件无法倒推出有效售价，请检查目标利润率与站点费用参数。';
     text('targetGuide', reverseBlockReason);
+    text('status', reverseBlockReason);
+    if ($('heroStatusPill') && $('goalType')?.value === 'margin' && Number.isFinite(goal) && Number.isFinite(reverseCommissionPct) && goal + reverseCommissionPct >= 100) { $('heroStatusPill').className = 'hero-status-pill bad'; $('heroStatusPill').textContent = '目标利润率过高'; }
     text('mainShipping', netReverseShipping==null?'待填写平台物流扣费':usd(netReverseShipping));
     text('sales', '—');
     text('discountAmount', '—');
