@@ -2552,12 +2552,12 @@ function netRateEstimate(net,{site,local,standard,logistics}){
  const plan=$('catPlan')?.value||'Classic';
  const pct=exact?label.rate:(number('bridgePercent')??label?.rate??number('commission')??defaultCommissionForMode(mode,plan,site));
  const autoFee=$('bridgeFixedMode').value==='official';
- const cn=(standard||mode==='fti')&&logistics==='direct';
+ const cn=((standard||mode==='fti')&&logistics==='direct')||mode==='semi';
  const manualFreight=number('bridgeShipFlat');
  const manualFee=optNumber('bridgeFlat',0)??0;
  const misc=optNumber('bridgeMisc',0)??0;
- const idsAuto=(cn&&manualFreight==null&&mode!=='semi'&&!$('buyerPaysShipping')?.checked&&local>0)?lookupCainiaoAutoFreight(site):null;
- const semiZeroFreight=(mode==='semi'&&manualFreight==null);
+ const idsAuto=(cn&&manualFreight==null&&!$('buyerPaysShipping')?.checked&&local>0)?lookupCainiaoAutoFreight(site):null;
+ const semiZeroFreight=false;
  hide('bridgeFlatWrap',autoFee);hide('bridgeShipFlatWrap',false);
  $('bridgePercent').disabled=Boolean(exact);
  text('bridgePercentLabel',exact?'已套用官网细类/店铺精确扣点 '+label.rate+'%':label?'参考扣点 '+label.rate+'%（可手填覆盖）':'销售佣金 %（留空按当前店铺默认 '+pct+'%）');
@@ -3754,9 +3754,9 @@ function update() {
   text('shipNote',quoteHint + (mxFull ?
     ' 官网墨西哥 Full 说明中，订单达到 MXN 299 时由卖家承担运费，适用信誉折扣。' : ''));
 
-  const buyerPaysShipping = mode === 'semi' || mode === 'full' || $('buyerPaysShipping').checked;
-  const platformCoversSellerFreight = $('buyerPaysShipping').checked && mode !== 'semi' && mode !== 'full';
-  hide('buyerPaysShippingField', mode === 'semi' || mode === 'full');
+  const buyerPaysShipping = mode === 'full' || $('buyerPaysShipping').checked;
+  const platformCoversSellerFreight = $('buyerPaysShipping').checked && mode !== 'full';
+  hide('buyerPaysShippingField', mode === 'full');
   hide('shippingField',fullyManaged);
   hide('buyerShippingInputField',fullyManaged);
   hide('shippingCurrencyField',fullyManaged);
@@ -3797,7 +3797,7 @@ function update() {
   const factor = discount == null ? null : 1 - discount / 100;
   const cainiaoAuto = !fullyManaged ? lookupCainiaoAutoFreight(site) : null;
   renderCainiaoThreeTierBox(rule, cainiaoAuto, null);
-  const useOfficialIdsFreight = !fullyManaged && !buyerPaysShipping && !paired && importedPlatformShipping == null && quote == null && cainiaoAuto != null && local > 0 && logistics === 'direct';
+  const useOfficialIdsFreight = !fullyManaged && !buyerPaysShipping && !paired && importedPlatformShipping == null && quote == null && cainiaoAuto != null && local > 0 && (logistics === 'direct' || mode === 'semi');
   const gate = useOfficialIdsFreight ? cainiaoAuto.gate : officialFreight ? 299 : paired ? number('freightGate') : null;
   const shipStart = firstFreightCent(gate, local, publicChina?1:factor);
   const feeStart = fixedFeeChangeCent(lowCeiling, factor, feeBasis);
@@ -5086,7 +5086,7 @@ function renderTierAlertPill({site, rule, local, full, isNetReverseMode, pkgInfo
 function computeMultiSiteComparison() {
   const sites = ['MX', 'BR', 'CL', 'CO', 'AR'];
   const fullManaged = mode === 'full';
-  const buyerPays = mode === 'semi' || fullManaged || $('buyerPaysShipping').checked;
+  const buyerPays = fullManaged || $('buyerPaysShipping').checked;
   const fx = number('fx') ?? fxData?.rates?.CNY ?? fallbackFxData.rates.CNY;
   const buy = number('cost');
   const inbound = optNumber('inbound',0) ?? 0;
@@ -5358,7 +5358,7 @@ function runBatchSkuPricing() {
   const localRate=fxData?.rates?.[rule.currency]??fallbackFxData.rates[rule.currency];
   const fullManaged=mode==='full';
   const netPricing=fullManaged||$('pricingBasis')?.value==='net';
-  const batchBuyerPays=fullManaged||mode==='semi'||$('batchPayer')?.value==='buyer_platform';
+  const batchBuyerPays=fullManaged||$('batchPayer')?.value==='buyer_platform';
   const rawPlan=$('batchPlan')?.value||'Classic';
   const plan=site==='AR'?'Classic':rawPlan;
   const rootCat=$('catRootFilter')?.value||'';
