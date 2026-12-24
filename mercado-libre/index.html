@@ -741,7 +741,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <p class="small weight-card-sources"><a id="weightCardSource" href="https://global-selling.mercadolibre.com/devsite/zh_cn/diao-du-xin-xi" target="_blank" rel="noopener">官方交货网点 / Cainiao 派送偏好</a> · 运费金额以你实际使用的物流商报价表为准</p>
 </div>
 <div class="grid" style="margin-top:13px">
-<label id="shippingField"><span id="shippingLabel">卖家实际承担运费 · shipping_cost / senders.cost</span><input id="shipping" type="number" min="0" step="any" placeholder="卖家无承担时填 0；有分担填卖家实际承担额"></label>
+<label id="shippingField"><span id="shippingLabel">卖家实际承担运费（选填，留空按上方运费档算）</span><input id="shipping" type="number" min="0" step="any" placeholder="卖家无承担时填 0；有分担填卖家实际承担额"></label>
 <label id="buyerShippingInputField">买家支付给美客多的运费<input id="buyerShippingPaid" type="number" min="0" step="any" placeholder="手动填写实际买家运费，或使用当前站点重量档估算"></label>
 <label id="buyerShippingCurrencyField">买家运费币种<select id="buyerShippingCurrency"><option value="USD">USD · 美元</option><option value="MXN">MXN · 墨西哥比索</option><option value="BRL">BRL · 巴西雷亚尔</option><option value="CLP">CLP · 智利比索</option><option value="COP">COP · 哥伦比亚比索</option><option value="ARS">ARS · 阿根廷比索</option></select></label>
 <label id="buyerShippingUseField">买家运费来源<select id="buyerShippingUse"><option value="manual">手动填写结账实际金额</option><option value="auto">按当前站点重量档估算</option></select></label>
@@ -3701,7 +3701,7 @@ function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
   const upperLabel = info.upper == null ? '15,000+ g' : '≤ ' + info.upper.toLocaleString() + ' g';
   text('weightTierTitle', rule.name + '站命中 ' + upperLabel + ' 档 · ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g');
   const pillData = [
-    ...(info.isLiveApi ? [{ text: '✓ 官网 API 实时运费', active: true }] : []),
+    ...(info.isLiveApi ? [{ text: (info.weightBasis && info.weightBasis.includes('体积重') ? '✓ 官网价表 · 体积重计抛' : '✓ 官网 API 实时运费'), active: true }] : []),
     { text: '计费重 ' + Number(info.weight.toFixed(1)) + ' g', active: true },
     { text: '低价档 (<' + info.gate.toLocaleString() + ' ' + rule.currency + '): ' + usd(info.low), active: true },
     { text: '高价档: ' + usd(info.high), active: true }
@@ -4399,7 +4399,7 @@ function update() {
     text('quickNetLocal', (hasRevDisc ? netReverse.localSalePrice : netReverse.localListingPrice) ? '约 ' + asLocal(hasRevDisc ? netReverse.localSalePrice : netReverse.localListingPrice, rule.currency) + (hasRevDisc ? '（原价 ' + usd(netReverse.listingPrice) + '）' : '') : '');
     revDiscUsd = Math.max(0, netReverse.listingPrice - netReverse.salePrice);
     const revDiscPct = number('discount') ?? 0;
-    text('quickNetDetail', '目标到账额 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 平台物流扣费 shipping_cost ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd || 0) > 0 ? ' ＋ 其他平台费 ' + usd(netReverse.miscUsd) : '') + (revDiscUsd > 0.005 ? ' ＋ 卖家承担活动折扣(' + revDiscPct + '%) ' + usd(revDiscUsd) + '（折后成交 ' + usd(netReverse.salePrice) + '）' : ''));
+    text('quickNetDetail', '目标到账额 ' + usd(netReverse.netProceeds) + ' ＋ 佣金 ' + usd(netReverse.commissionUsd) + ' ＋ 平台物流扣费 ' + usd(netReverse.shippingUsd) + (netReverse.fixedFeeUsd > 0 ? ' ＋ 低价费 ' + usd(netReverse.fixedFeeUsd) : '') + ((netReverse.miscUsd || 0) > 0 ? ' ＋ 其他平台费 ' + usd(netReverse.miscUsd) : '') + (revDiscUsd > 0.005 ? ' ＋ 卖家承担活动折扣(' + revDiscPct + '%) ' + usd(revDiscUsd) + '（折后成交 ' + usd(netReverse.salePrice) + '）' : ''));
     hide('bridgeSummary', false);
     text('bridgeHighlight', usd(netReverse.listingPrice));
     text('bridgeSummaryNote', '按净收益 ' + usd(netReverse.netProceeds) + ' 自动倒推前台价（' + (netReverse.localListingPrice ? asLocal(netReverse.localListingPrice, rule.currency) : '') + '）');
