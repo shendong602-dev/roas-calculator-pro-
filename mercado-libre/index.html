@@ -339,6 +339,9 @@ input.field-invalid,select.field-invalid{border-color:#c93b3b!important;backgrou
 .plain-flow-box strong{color:#fff}.plain-flow-box .flow-pos{color:#86efac;font-weight:700}.plain-flow-box .flow-neg{color:#ff9b95;font-weight:700}
 .promo-compare-box{margin:6px 0 10px;padding:10px 12px;border-radius:10px;background:rgba(191,230,201,.11);border:1px solid rgba(191,230,201,.34);font-size:13px;line-height:1.6;color:#e6f4ea}
 .promo-compare-box strong{color:#d9f99d}
+.calc-way-bar{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;padding:6px;border-radius:10px;background:#f1f6f1;border:1px solid #d5e3d6}
+.calc-way-btn{flex:1 1 180px;padding:8px 10px;border-radius:8px;border:1px solid transparent;background:transparent;color:#2c4a35;font-size:13px;font-weight:700;cursor:pointer;text-align:center;transition:all .15s}
+.calc-way-btn.active{background:#183a28;color:#d9f99d;border-color:#183a28;box-shadow:0 2px 6px rgba(24,58,40,.16)}
 
 
 /* === V7 Shared 3-Trial & Universal Activation Gate === */
@@ -499,6 +502,10 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <label>人民币 / 1 USD（自动实时汇率）<input id="fx" type="number" min=".0001" step="any" placeholder="自动拉取实时汇率，可手改"></label>
 <label>商品成本 · 人民币<input id="cost" type="number" min="0" step="any" placeholder="单件采购或生产成本"></label>
 <label>贴标与入仓 · 人民币<input id="inbound" type="number" min="0" step="any" value="" placeholder="选填，默认 0"></label>
+<div class="calc-way-bar" id="calcWayBar" role="group" aria-label="定价计算方式">
+  <button type="button" class="calc-way-btn" id="btnWayNet">按后台净收益 → 算前台价和赚多少</button>
+  <button type="button" class="calc-way-btn active" id="btnWayMargin">按目标利润率 → 反推后台该填多少净收益</button>
+</div>
 <label id="netProceedsMainField"><span id="priceLabel">美客多后台净收益 USD（Net Proceeds · 选填）</span><input id="price" type="number" min=".01" step="any" placeholder="填后台净收益如 5 倒推前台价；留空按利润率算"></label>
 <label id="goalMarginField">目标净利润率 %<input id="goalMargin" type="number" max="99.99" step="any" value="" placeholder="如 25（留空填净收益也能算）"></label>
 <label id="goalAmountField" hidden>目标单件利润 · USD<input id="goal" type="number" step="any" value="" placeholder="如 3"></label>
@@ -821,7 +828,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <button type="button" id="batchClearBtn">清空</button>
     </div>
   </div>
-  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(仅正向模式), 目标值(仅正向模式), 平台净结算额/global_net_proceeds(USD，净结算/全托管必填), 平台 shipping_cost(USD，仅净结算倒推必填)</strong>。全托管只需填写第 9 列，不重复扣平台佣金和尾程配送费；第 10 列不填写。国内交运费已计入「贴标与入仓」成本，批量测算不再重复扣除。</p>
+  <p class="small">直接从 Excel / WPS / 1688 复制多行粘贴到下方（支持 Tab、逗号或竖线分隔）。列顺序：<strong>SKU名称, 采购成本(CNY), 实重(g), 长(cm), 宽(cm), 高(cm), 佣金%(仅正向模式), 目标值(仅正向模式), 后台净收益(USD，选填/全托管必填), 平台运费(USD，留空按重量自动算)</strong>。全托管只需填写第 9 列，不重复扣平台佣金和尾程配送费；第 10 列不填写。国内交运费已计入「贴标与入仓」成本，批量测算不再重复扣除。</p>
   <div class="batch-toolbar">
     <label id="batchPayerField">跨境尾程承担<select id="batchPayer" data-transient><option value="seller_cainiao" selected>按官网中国直邮国际运费表自动匹配（默认）</option><option value="buyer_platform">买家/平台全额承担尾程（卖家运费 $0）</option></select></label>
     <label>测算站点<select id="batchSite" data-transient><option value="MX">墨西哥 (MX)</option><option value="BR">巴西 (BR)</option><option value="CL">智利 (CL)</option><option value="CO">哥伦比亚 (CO)</option><option value="AR">阿根廷 (AR)</option></select></label>
@@ -986,7 +993,7 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
       <label>跨境自运营默认佣金 %<input id="prefDefaultCommission" type="number" min="0" max="99.99" step="any" value="16" required><span class="small">跨境自运营未选品类时自动带入（巴西公开 12.5%/16.5%）。</span></label>
       <label>工贸一体（FTI）默认佣金 %<input id="prefFtiCommission" type="number" min="0" max="99.99" step="any" value="13" required><span class="small">工贸一体（FTI）折后默认扣点（全托管自动锁定 0%）。</span></label>
       <label>半托管默认佣金 %<input id="prefSemiCommission" type="number" min="0" max="99.99" step="any" value="12" required><span class="small">半托管按成交价口径默认扣点（净结算模式自动按净额算）。</span></label>
-      <label>本土店默认佣金 %<input id="prefLocalCommission" type="number" min="0" max="99.99" step="any" value="14" required><span class="small">本土店未选品类时默认参考扣点。</span></label>
+      <label hidden>本土店默认佣金 %<input id="prefLocalCommission" type="number" min="0" max="99.99" step="any" value="14" required><span class="small">本土店未选品类时默认参考扣点。</span></label>
       <label>默认贴标与入仓 · 人民币<input id="prefDefaultInbound" type="number" min="0" step="any" value="0" required><span class="small">新建或清空测算时自动带入的单件国内打包贴标费。</span></label>
       <label>默认卖家折扣 %<input id="prefDefaultDiscount" type="number" min="0" max="99.99" step="any" value="0" required><span class="small">日常活动折扣默认比例。</span></label>
       <label>默认站点税率 %<input id="prefDefaultTax" type="number" min="0" max="99.99" step="any" value="0" required><span class="small">卖家自行承担税费时可设为默认（默认 0%）。</span></label>
@@ -2894,6 +2901,9 @@ function categoryInfo(){
 function showCategory(){
   hide('ftiBar', mode !== 'fti');
   hide('semiPromoBar', mode !== 'semi');
+  const hasManualNet = Boolean($('price')?.value?.trim());
+  $('btnWayNet')?.classList.toggle('active', hasManualNet);
+  $('btnWayMargin')?.classList.toggle('active', !hasManualNet);
   const selected=$('catPick').value, rootVal=$('catRootFilter')?.value||'', found=categoryInfo();
   const liveMeta = officialCatCache.get(catKey());
   const metaParts = [];
@@ -3011,6 +3021,8 @@ $('site').addEventListener('change', () => {
   remember();
 });
 $('semiPromoComm')?.addEventListener('input', () => { saveSemiPromoForSite($('site').value, $('semiPromoComm').value.trim()); update(); });
+$('btnWayNet')?.addEventListener('click', () => { if (!$('price').value.trim()) $('price').value = '5'; $('price').focus(); $('price').select(); update(); remember(); });
+$('btnWayMargin')?.addEventListener('click', () => { $('price').value = ''; if (!$('goalMargin').value.trim()) $('goalMargin').value = String(globalPreferences.margin || 20); $('goalMargin').focus(); $('goalMargin').select(); update(); remember(); });
 $('catSave').addEventListener('click',()=>{
  const r=number('catOverride');if(r==null||!$('catPick').value)return;
  catLibrary[catKey()]=r;saveLocal('meli-category-rates-v1',catLibrary);update();remember();
@@ -3819,7 +3831,7 @@ function update() {
   text('salesLabel',full ? (fullyManaged ? '全托管供货净收益' : '平台净结算额') : '折后成交价');
   text('shippingLabel',full ? '净结算之外的物流费' : '卖家实付尾程 / 全程运费');
   text('modeNote',full ? (fullyManaged ?
-    '全托管按 global_net_proceeds（卖家期望每笔交易获得的净收入）核算；美客多管理买家售价及跨境履约配送。中国境内交运费用已包含在贴标与入仓成本中，不再单独扣除。发布后该值的调整受平台规则限制。' :
+    '全托管按供货净收益（卖家每单实际到手金额）核算，0% 佣金，美客多负责前台定价与跨境履约配送。国内打包贴标与入仓费计入左侧成本，不再重复扣除。' :
     (mode === 'standard' && logistics === 'direct'
       ? '你填写的是平台净结算额，不是商品利润。倒推时只使用实际佣金、平台费用明细中的 shipping_cost 和其他已核实费用；国内交运费用已计入贴标与入仓成本，不再单独扣除。'
       : '按后台净收益核算。平台已计入净收益的佣金和物流不重复扣除；国内交运费用已计入贴标与入仓成本，不再单独计入。')) :
@@ -4619,13 +4631,15 @@ let activeSimTab = 'budget';
 function renderSiteBannerAndTax(rule, full, publishedMin) {
   const banner = $('siteRuleBanner');
   if (!banner) return;
-  const fixedText = rule.fee != null
+  const isFullM = mode === 'full', isSemiM = mode === 'semi';
+  const commBanner = isFullM ? '0%（全托管平台结算）' : isSemiM ? ('默认 ' + (globalPreferences.semiCommission ?? 12) + '% / 选细类按官网标准（支持优惠期对比）') : rule.commissionHint;
+  const fixedText = isFullM ? '无（美客多负责尾程）' : isSemiM ? '无（半托管不收公开低价单件费）' : (rule.fee != null
     ? '低价单件费 ' + rule.fee.toLocaleString() + ' ' + rule.currency + '（≤ ' + rule.threshold.toLocaleString() + ' ' + rule.currency + '）'
-    : '无统一公开固定费（手填）';
-  const minText = publishedMin ? '最低刊登价 $' + publishedMin : '最低价以后台为准';
+    : '无统一公开固定费（手填）');
+  const minText = isFullM ? '按供货净收益结算' : (publishedMin ? '最低刊登价 $' + publishedMin : '最低价以后台为准');
   banner.innerHTML =
     '<span class="site-pill">' + rule.name + ' · ' + rule.siteId + ' (' + rule.currency + ')</span>' +
-    '<span><strong>佣金：</strong>' + rule.commissionHint + '</span>' +
+    '<span><strong>佣金：</strong>' + commBanner + '</span>' +
     '<span><strong>单件费：</strong>' + fixedText + '</span>' +
     '<span><strong>门槛：</strong>' + minText + '</span>';
   text('siteTaxNote', rule.taxHint);
@@ -5064,7 +5078,9 @@ $('demo').addEventListener('click',()=>{
   $('form').reset();
   chooseMode('standard');
   activeRoute = route();
-  const sample = {fx:6.6735,local:19.6817,pricingBasis:'net',netTargetMode:'auto',cost:45,inbound:5,grams:280,length:18,width:12,height:8,cnMode:'official',price:'',goal:4,quickNetUsd:'',bridgeNet:'',bridgeSource:'manual',bridgeMethod:'model',bridgeFreight:'cainiao',bridgePercent:16,bridgeFlat:0,commission:16,fixed:0,discount:5,taxRate:0,adInputMode:'budget',adSpend:'',adRoasInput:6,adSharePct:50,adTargetProfit:1200,adCpc:0.22,adCvr:7.5};
+  const liveFxCny = Number((fxData?.rates?.CNY || fallbackFxData.rates.CNY).toFixed(4));
+  const liveFxMxn = Number((fxData?.rates?.MXN || fallbackFxData.rates.MXN).toFixed(4));
+  const sample = {fx:liveFxCny,local:liveFxMxn,pricingBasis:'net',netTargetMode:'auto',cost:45,inbound:5,grams:280,length:18,width:12,height:8,cnMode:'official',price:'',goal:4,quickNetUsd:'',bridgeNet:'',bridgeSource:'manual',bridgeMethod:'model',bridgeFreight:'cainiao',bridgePercent:16,bridgeFlat:0,commission:16,fixed:0,discount:5,taxRate:0,adInputMode:'budget',adSpend:'',adRoasInput:6,adSharePct:50,adTargetProfit:1200,adCpc:0.22,adCvr:7.5};
   Object.entries(sample).forEach(([id,value])=>{ $(id).value=value; });
   update();
   text('modeNote','附件演示数据。实单请换成平台报价和店铺实际扣点。');
@@ -5473,7 +5489,9 @@ function renderMultiSiteComparison() {
     const commCell = document.createElement('td');
     commCell.textContent = mode==='full' ? '已包含在净收益' : (Number.isFinite(r.commPct) ? r.commPct.toFixed(1) + '%' + (r.commEstimated ? '（估算）' : '') : '—');
     const priceCell = document.createElement('td');
-    priceCell.textContent = r.error ? r.error : (mode==='full' ? usd(r.listingPrice)+' · global_net_proceeds' : usd(r.listingPrice) + ' · ' + asLocal(r.localPrice, r.rule.currency));
+    const multiFx = number('fx') ?? fxData?.rates?.CNY ?? fallbackFxData.rates.CNY;
+    const priceRmbTxt = (multiFx > 0 && Number.isFinite(r.listingPrice)) ? (' · ¥' + (r.listingPrice * multiFx).toFixed(1)) : '';
+    priceCell.textContent = r.error ? r.error : (mode==='full' ? usd(r.listingPrice) + priceRmbTxt + ' · 供货净收益' : usd(r.listingPrice) + priceRmbTxt + ' · ' + asLocal(r.localPrice, r.rule.currency));
     const profitCell = document.createElement('td');
     if (r.netProfit != null) {
       profitCell.className = r.netProfit >= 0 ? 'batch-pos' : 'batch-neg';
