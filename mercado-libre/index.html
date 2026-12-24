@@ -488,6 +488,10 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <strong id="refCommTitle">参考佣金 16%</strong>
   <p class="small" id="refCommSub">来源：参数设置默认佣金。选择适用品类或手动覆盖佣金后，将优先使用对应费率。</p>
 </div>
+<div class="fti-bar" id="semiPromoBar" hidden style="margin-bottom:10px">
+  <label>半托管优惠期佣金 %（默认 12%，可改）<input id="semiPromoComm" type="number" min="0" max="99.99" step="any" value="12" placeholder="如 MX 10 / BR 9 / CL 11"></label>
+  <p class="small" style="margin:0">右侧同时对比「优惠期前台价」与「3个月后官网标准价」；按站点自动记住，清空则只看官网标准价。</p>
+</div>
 
 <div class="grid">
 <label>站点<select id="site"><option value="MX">墨西哥</option><option value="BR">巴西</option><option value="CL">智利</option><option value="CO">哥伦比亚</option><option value="AR">阿根廷</option></select></label>
@@ -602,10 +606,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div class="fti-bar" id="ftiBar" hidden>
   <label>FTI 协议佣金减免 %<input id="ftiDiscountPct" type="number" min="0" max="50" step="any" value="0" placeholder="如 2 表示直降 2%"></label>
   <p class="small" style="margin:0">工贸一体（FTI）可在对应品类基准扣点上自动扣减协议减免点数，减免后最低为 0%。</p>
-</div>
-<div class="fti-bar" id="semiPromoBar" hidden>
-  <label>半托管优惠期佣金 %（选填）<input id="semiPromoComm" type="number" min="0" max="99.99" step="any" value="" placeholder="按后台填，如 MX 10 / BR 9 / CL 11"></label>
-  <p class="small" style="margin:0">填后台当前优惠佣金后，右侧同时对比「优惠期前台价」与「3个月后标准价」；按站点自动记住，留空仅按官网 API 标准佣金算。</p>
 </div>
 <details class="price-reference"><summary>保存此品类的后台扣点</summary><div class="grid"><label>当前店铺实际佣金 %<input id="catOverride" type="number" min="0" max="99.99" step="any" placeholder="后台核实后填写"></label><div class="inline" style="align-items:end"><button id="catSave" type="button">记住扣点</button><button id="catForget" type="button">移除已存扣点</button></div></div><p class="small">按店铺模式、站点、履约、细类和刊登类型保存；下次选择该品类自动套用。</p></details><details class="price-reference"><summary>批量导入店铺类目扣点</summary><p class="small">从你的后台费率表复制多行。每行填写 CBT 细类编号、Classic 或 Premium、百分比。保存至当前店铺模式、站点及履约方式。</p>
 <label>后台核实的扣点<textarea id="catBulk" rows="3" placeholder="CBT细类编号  Classic  扣点百分比"></textarea></label>
@@ -1875,7 +1875,7 @@ function defaultCommissionForMode(m = mode, plan = $('catPlan')?.value || 'Class
   let base = m === 'fti'
     ? globalPreferences.ftiCommission
     : m === 'semi'
-      ? (site === 'BR' ? 12.5 : 16)
+      ? globalPreferences.semiCommission
       : m === 'local'
         ? globalPreferences.localCommission
         : globalPreferences.defaultCommission;
@@ -2094,8 +2094,8 @@ const rmb = (n, fxRate) => (Number.isFinite(n) && Number.isFinite(fxRate) && fxR
 const usdWithRmb = (n, fxRate) => { if (!Number.isFinite(n)) return '—'; const c = rmb(n, fxRate); return c ? (usd(n) + '（' + c + '）') : usd(n); };
 const SEMI_PROMO_KEY = 'meli-semi-promo-comm-v1';
 function readSemiPromoMap(){ try { return JSON.parse(localStorage.getItem(SEMI_PROMO_KEY) || '{}') || {}; } catch { return {}; } }
-function loadSemiPromoForSite(s){ const el = $('semiPromoComm'); if (!el) return; const m = readSemiPromoMap(); el.value = (m[s] != null && m[s] !== '') ? String(m[s]) : ''; }
-function saveSemiPromoForSite(s, v){ const m = readSemiPromoMap(); if (v === '' || v == null) delete m[s]; else m[s] = String(v); try { localStorage.setItem(SEMI_PROMO_KEY, JSON.stringify(m)); } catch {} }
+function loadSemiPromoForSite(s){ const el = $('semiPromoComm'); if (!el) return; const m = readSemiPromoMap(); el.value = (Object.prototype.hasOwnProperty.call(m, s)) ? String(m[s]) : '12'; }
+function saveSemiPromoForSite(s, v){ const m = readSemiPromoMap(); m[s] = (v == null) ? '' : String(v); try { localStorage.setItem(SEMI_PROMO_KEY, JSON.stringify(m)); } catch {} }
 const asLocal = (n, currency) => Number.isFinite(n) ?
   new Intl.NumberFormat('zh-CN',{style:'currency',currency,currencyDisplay:'code'}).format(n) : '—';
 const ceiling = n => Math.ceil(n * 100 - 1e-9) / 100;
@@ -3744,6 +3744,7 @@ function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
 
 function update() {
   if (!$('semiPromoComm')?.['dataset']?.inited) { loadSemiPromoForSite($('site').value); if ($('semiPromoComm')) $('semiPromoComm')['dataset'].inited = '1'; }
+  hide('semiPromoBar', mode !== 'semi');
   syncPlanAvailabilityForSite($('site').value);
   $('bridgeSiteQuick').value=$('site').value;
   hide('importDetail',mode==='full'||((mode==='standard'||mode==='fti')&&$('fulfillment').value!=='direct'));
@@ -3806,16 +3807,16 @@ function update() {
   hide('fixedModeField',!publicSchedule || rule.fee == null);
   hide('fulfillmentField',false);
   text('commissionLabel',fti ? 'FTI 实际扣点 %（含减免）' : '类目扣点 %');
-  text('priceLabel',full ? (fullyManaged ? '当前/目标供货净收益 global_net_proceeds · USD' : (isNetAutoMode ? '净收益计算 · 目标到账净额 USD（选填）' : '净收益计算 · 目标到账净额 USD（已按净收益倒推）')) : '当前前台标价 · USD');
+  text('priceLabel',full ? (fullyManaged ? '全托管供货净收益 · USD（选填）' : (isNetAutoMode ? '美客多后台净收益 USD（选填）' : '美客多后台净收益 USD（已按净收益倒推）')) : '当前前台标价 · USD');
   $('price').placeholder = fullyManaged
-    ? ($('published').value === 'live' ? '输入已刊登商品当前 global_net_proceeds（USD）' : '输入计划设置的 global_net_proceeds（USD）')
+    ? ($('published').value === 'live' ? '输入已刊登商品当前供货净收益（USD）' : '输入全托管供货净收益 USD，如 5；留空按利润率算')
     : isNetAutoMode
       ? '当前按成本与目标利润自动计算（手填可切换固定值）'
       : full
         ? '输入固定净结算额（USD），清空恢复自动'
         : '填后显示当前利润';
-  text('targetLabel',full ? (fullyManaged ? '建议供货净收益 global_net_proceeds' : '商品前台售价（自动按官网规则计算）') : '商品前台售价（建议标价）');
-  text('salesLabel',full ? (fullyManaged ? 'global_net_proceeds（平台净收益）' : '平台净结算额') : '折后成交价');
+  text('targetLabel',full ? (fullyManaged ? '建议供货净收益（全托管结算价）' : '买家前台售价（自动按官网规则计算）') : '买家前台售价（建议标价）');
+  text('salesLabel',full ? (fullyManaged ? '全托管供货净收益' : '平台净结算额') : '折后成交价');
   text('shippingLabel',full ? '净结算之外的物流费' : '卖家实付尾程 / 全程运费');
   text('modeNote',full ? (fullyManaged ?
     '全托管按 global_net_proceeds（卖家期望每笔交易获得的净收入）核算；美客多管理买家售价及跨境履约配送。中国境内交运费用已包含在贴标与入仓成本中，不再单独扣除。发布后该值的调整受平台规则限制。' :
@@ -4343,7 +4344,7 @@ function update() {
   orderDiagnostics({bridge,mode,rule,standard,publicSchedule,full,local,factor,marginMode,goal,target,targetSales,profitAt,uncertainFreight});
   updateCompare(bridge,context,site,local);
 
-  if (cost == null) missing.push('成本与人民币汇率');
+  if (cost == null) missing.push(fx > 0 ? '商品成本' : '成本与人民币汇率');
   if (commission == null) missing.push('类目扣点');
   if (fixed == null) missing.push('单件费口径');
   if (!ratesReady) missing.push('运费报价与币种汇率');
