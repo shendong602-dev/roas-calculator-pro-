@@ -3554,13 +3554,64 @@ function lookupCainiaoAutoFreight(site) {
   const idx = card.rows.findIndex(r => r[0] === null || w <= r[0] + 1e-8);
   if (idx < 0) return null;
   const row = card.rows[idx];
+  const liveShip = getOrFetchLiveShipping(site, actual, hasSides ? sides : null);
+  if (liveShip) {
+    const bw = liveShip.billable_weight > 0 ? liveShip.billable_weight : w;
+    const liveIdx = card.rows.findIndex(r => r[0] === null || bw <= r[0] + 1e-8);
+    const liveRow = liveIdx >= 0 ? card.rows[liveIdx] : row;
+    return {
+      gate: liveShip.gate_local || card.gate, id: card.id, upper: liveRow[0], weight: bw,
+      actualGrams: actual, volGrams, weightBasis: '官网 API 实时计费重', warnings,
+      low: liveShip.low_usd, high: liveShip.high_usd, isLiveApi: true,
+      prev: liveIdx > 0 ? card.rows[liveIdx - 1] : null,
+      next: liveIdx >= 0 ? (card.rows[liveIdx + 1] || null) : null
+    };
+  }
   return {
     gate: card.gate, id: card.id, upper: row[0], weight: w,
     actualGrams: actual, volGrams, weightBasis, warnings,
-    low: row[1], high: row[2],
+    low: row[1], high: row[2], isLiveApi: false,
     prev: idx > 0 ? card.rows[idx - 1] : null,
     next: card.rows[idx + 1] || null
   };
+}
+const liveShippingCache = new Map();
+const liveShippingInflight = new Set();
+let _liveShipTimer = 0;
+function getOrFetchLiveShipping(site, actualGrams, sides) {
+  if (!hostedRates || !(actualGrams > 0)) return null;
+  const siteId = { MX: 'MLM', BR: 'MLB', CL: 'MLC', CO: 'MCO', AR: 'MLA' }[site];
+  if (!siteId) return null;
+  const plan = ($('catPlan')?.value || 'Classic').toLowerCase();
+  const l = sides ? Math.max(3, Math.ceil(sides[0])) : 10;
+  const w = sides ? Math.max(3, Math.ceil(sides[1])) : 10;
+  const h = sides ? Math.max(3, Math.ceil(sides[2])) : 10;
+  const g = Math.max(50, Math.ceil(actualGrams));
+  const key = [siteId, h, w, l, g, plan].join('|');
+  const cached = liveShippingCache.get(key);
+  if (cached && cached.until > Date.now()) return cached.data;
+  if (!liveShippingInflight.has(key)) {
+    clearTimeout(_liveShipTimer);
+    _liveShipTimer = setTimeout(async () => {
+      if (liveShippingInflight.has(key) || (liveShippingCache.get(key)?.until > Date.now())) return;
+      liveShippingInflight.add(key);
+      try {
+        const params = new URLSearchParams({ action: 'shipping', site: siteId, grams: String(g), length: String(l), width: String(w), height: String(h), plan });
+        const reply = await fetch('https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/meli-category-fees?' + params, {
+          headers: { Authorization: 'Bearer ' + ratesAnon },
+          signal: AbortSignal.timeout(9000)
+        });
+        if (reply.ok) {
+          const d = await reply.json();
+          if (d?.result === 'success' && Number.isFinite(d.low_usd) && Number.isFinite(d.high_usd)) {
+            liveShippingCache.set(key, { until: Date.now() + 21600000, data: d });
+            update();
+          }
+        }
+      } catch {} finally { liveShippingInflight.delete(key); }
+    }, 280);
+  }
+  return null;
 }
 
 function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
@@ -3580,6 +3631,7 @@ function renderCainiaoThreeTierBox(rule, info, quickTailFreight) {
   const upperLabel = info.upper == null ? '15,000+ g' : '≤ ' + info.upper.toLocaleString() + ' g';
   text('weightTierTitle', rule.name + '站命中 ' + upperLabel + ' 档 · ' + info.weightBasis + ' ' + Number(info.weight.toFixed(1)) + ' g');
   const pillData = [
+    ...(info.isLiveApi ? [{ text: '✓ 官网 API 实时运费', active: true }] : []),
     { text: '计费重 ' + Number(info.weight.toFixed(1)) + ' g', active: true },
     { text: '低价档 (<' + info.gate.toLocaleString() + ' ' + rule.currency + '): ' + usd(info.low), active: true },
     { text: '高价档: ' + usd(info.high), active: true }
