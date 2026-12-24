@@ -491,10 +491,6 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
   <strong id="refCommTitle">参考佣金 16%</strong>
   <p class="small" id="refCommSub">来源：参数设置默认佣金。选择适用品类或手动覆盖佣金后，将优先使用对应费率。</p>
 </div>
-<div class="fti-bar" id="semiPromoBar" hidden style="margin-bottom:10px">
-  <label>半托管优惠期佣金 %（默认 12%，可改）<input id="semiPromoComm" type="number" min="0" max="99.99" step="any" value="12" placeholder="如 MX 10 / BR 9 / CL 11"></label>
-  <p class="small" style="margin:0">右侧同时对比「优惠期前台价」与「3个月后官网标准价」；按站点自动记住，清空则只看官网标准价。</p>
-</div>
 
 <div class="grid">
 <label>站点<select id="site"><option value="MX">墨西哥</option><option value="BR">巴西</option><option value="CL">智利</option><option value="CO">哥伦比亚</option><option value="AR">阿根廷</option></select></label>
@@ -2900,10 +2896,11 @@ function categoryInfo(){
 }
 function showCategory(){
   hide('ftiBar', mode !== 'fti');
-  hide('semiPromoBar', mode !== 'semi');
-  const hasManualNet = Boolean($('price')?.value?.trim());
-  $('btnWayNet')?.classList.toggle('active', hasManualNet);
-  $('btnWayMargin')?.classList.toggle('active', !hasManualNet);
+  const wayIsNet = window.__calcWay ? (window.__calcWay === 'net') : Boolean($('price')?.value?.trim());
+  $('btnWayNet')?.classList.toggle('active', wayIsNet);
+  $('btnWayMargin')?.classList.toggle('active', !wayIsNet);
+  hide('netProceedsMainField', !wayIsNet);
+  hide('goalMarginField', wayIsNet);
   const selected=$('catPick').value, rootVal=$('catRootFilter')?.value||'', found=categoryInfo();
   const liveMeta = officialCatCache.get(catKey());
   const metaParts = [];
@@ -3021,8 +3018,9 @@ $('site').addEventListener('change', () => {
   remember();
 });
 $('semiPromoComm')?.addEventListener('input', () => { saveSemiPromoForSite($('site').value, $('semiPromoComm').value.trim()); update(); });
-$('btnWayNet')?.addEventListener('click', () => { if (!$('price').value.trim()) $('price').value = '5'; $('price').focus(); $('price').select(); update(); remember(); });
-$('btnWayMargin')?.addEventListener('click', () => { $('price').value = ''; if (!$('goalMargin').value.trim()) $('goalMargin').value = String(globalPreferences.margin || 20); $('goalMargin').focus(); $('goalMargin').select(); update(); remember(); });
+window.__calcWay = '';
+$('btnWayNet')?.addEventListener('click', () => { window.__calcWay = 'net'; $('price').focus(); update(); remember(); });
+$('btnWayMargin')?.addEventListener('click', () => { window.__calcWay = 'margin'; $('price').value = ''; $('goalMargin').focus(); update(); remember(); });
 $('catSave').addEventListener('click',()=>{
  const r=number('catOverride');if(r==null||!$('catPick').value)return;
  catLibrary[catKey()]=r;saveLocal('meli-category-rates-v1',catLibrary);update();remember();
@@ -4571,7 +4569,7 @@ function update() {
   }
   const promoBox = $('semiPromoCompare');
   if (promoBox) {
-    const rawP = $('semiPromoComm')?.value?.trim(), pComm = rawP !== '' && rawP != null ? Number(rawP) : null;
+    const rawP = '', pComm = null;
     if (mode === 'semi' && isNetReverseMode && netReverse && Number.isFinite(pComm) && pComm >= 0 && pComm < 100) {
       const pRev = MeliCalcEngine.reverseNetToListingPrice({
         netProceeds: netReverse.netProceeds, commissionPct: pComm, taxRatePct: taxRate ?? 0, withholdingUsd: withholding ?? 0,
