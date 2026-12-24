@@ -471,15 +471,9 @@ body.access-locked .rail,body.access-locked .topbar,body.access-locked .workspac
 <div class="grid" style="margin-top:10px"><label id="catRootFilterField">商品大类（选后联动细类并查官网佣金）<select id="catRootFilter"><option value="">选择商品大类（不选则用当前店铺默认佣金）</option></select></label><label id="catPlanField">刊登类型<select id="catPlan"><option value="Classic">Classic · 经典</option><option value="Premium">Premium · 优选（含免息分期）</option></select></label><label id="catQueryField">搜索官方细类（中/英文）<input id="catQuery" type="search" placeholder="如 耳机、手机、手柄、T恤、灯、宠物"></label><label id="catPickField">官方细分类目（中文显示 · 平台API实时佣金）<select id="catPick"><option value="">先选大类或搜关键词（默认按当前店铺佣金）</option></select></label></div>
 <div id="catPredictBar" class="inline" style="margin-top:8px">
   <button type="button" id="btnPredictCat" class="primary">官网智能预测细类</button>
-  <button type="button" id="btnCheckComp" class="secondary">查官网前台竞品价</button>
-  <span class="small" style="margin:0;align-self:center">输入上方商品关键词后可一键匹配细类佣金，或实时拉取该站点前台同类竞品售价带。</span>
+  <span class="small" style="margin:0;align-self:center">输入上方商品关键词后可一键智能匹配官方细分类目与实时佣金。</span>
 </div>
 <div class="predict-pills" id="predictResults" hidden></div>
-<div class="ref-comm-box" id="compPriceBox" hidden style="margin-top:8px">
-  <strong id="compPriceTitle">官网前台竞品售价带</strong>
-  <p class="small" id="compPriceSub" style="margin:4px 0 0"></p>
-  <div id="compPriceItems" class="small" style="margin-top:6px;display:grid;gap:4px"></div>
-</div>
 <p id="catStatus" class="small helper" style="margin-top:8px" aria-live="polite"></p>
 <div class="ref-comm-box" id="refCommBox">
   <strong id="refCommTitle">参考佣金 16%</strong>
@@ -1431,19 +1425,27 @@ const MeliCalcEngine = (function () {
       };
     }
     if (Number.isFinite(opts.liveRate)) {
+      if (mode === 'semi') {
+        const semiBase = ({MX:10,BR:9,CO:10,AR:10.5,CL:11}[site] ?? 10);
+        const semiRate = Math.min(semiBase, opts.liveRate);
+        return {
+          rate: semiRate,
+          source: 'site_estimate',
+          estimated: true,
+          plan,
+          premiumBlocked,
+          label: '半托管优惠期参考扣点 ' + semiRate + '%（该细类官网标准 ' + opts.liveRate + '%，可手填覆盖）'
+        };
+      }
       const ftiCut = mode === 'fti' && Number.isFinite(opts.ftiDiscountPct) ? Math.max(0, opts.ftiDiscountPct) : 0;
-      const semiCut = mode === 'semi' ? ({MX:5.5,BR:3.5,CO:6.5,AR:4.5,CL:5.5}[site] ?? 5) : 0;
-      const cut = mode === 'fti' ? ftiCut : semiCut;
-      const finalRate = Math.max(0, r2(opts.liveRate - cut));
+      const finalRate = Math.max(0, r2(opts.liveRate - ftiCut));
       return {
         rate: finalRate,
         source: 'live',
         estimated: false,
         plan,
         premiumBlocked,
-        label: mode === 'semi'
-          ? '官网实时扣点 ' + opts.liveRate + '% − 半托管减免 ' + semiCut + '%'
-          : ftiCut > 0 ? '官网实时扣点 ' + opts.liveRate + '% − FTI 合同减免 ' + ftiCut + '%' : '官网实时细类扣点'
+        label: ftiCut > 0 ? '官网实时扣点 ' + opts.liveRate + '% − FTI 合同减免 ' + ftiCut + '%' : '官网实时细类扣点'
       };
     }
     if (site === 'BR' && fulfillment === 'direct' && mode === 'standard') {
@@ -4069,7 +4071,6 @@ function update() {
     ? usd(Math.max(0,displayListingForDiscount-displaySaleForDiscount)) : '—');
   text('fixedOut',isNetReverseMode&&!netReverse?'待补齐平台费用':usd(isNetReverseMode&&netReverse ? netReverse.fixedFeeUsd : actualFixed)); text('returnLossOut', expectedReturnLoss == null ? '—' : (returnRatePct > 0 ? usd(expectedReturnLoss) + '（退货率 ' + returnRatePct + '% · 货品全损）' : '$0.00'));
   const activeSaleForHero = isNetReverseMode && netReverse ? netReverse.salePrice : (sales ?? targetSales);
-  if (typeof renderCompetitorBox === 'function') renderCompetitorBox(activeSaleForHero);
   const activeCommPctForHero = fullyManaged ? 0 : (isNetReverseMode ? reverseCommissionPct : commission);
   const activeCommUsdForHero = fullyManaged ? 0 : (isNetReverseMode && netReverse
     ? netReverse.commissionUsd
@@ -5809,76 +5810,6 @@ $('catRootFilter').addEventListener('change', () => {
   requestCategory();
   update();
   remember();
-});
-
-let lastCompQuote = null;
-function renderCompetitorBox(myPriceUsd) {
-  const box = $('compPriceBox');
-  if (!box) return;
-  const curSite = $('site')?.value || 'MX';
-  if (!lastCompQuote || lastCompQuote['site'] !== curSite) { box.hidden = true; return; }
-  const d = lastCompQuote['data'];
-  box.hidden = false;
-  if (!d || d.result !== 'success') {
-    const hosts = { MX:'listado.mercadolibre.com.mx', BR:'lista.mercadolivre.com.br', AR:'listado.mercadolibre.com.ar', CO:'listado.mercadolibre.com.co', CL:'listado.mercadolibre.cl' };
-    const qEnc = encodeURIComponent(lastCompQuote.query || '').replace(/%20/g, '-');
-    const mlUrl = 'https://' + (hosts[curSite] || hosts.MX) + '/' + qEnc;
-    text('compPriceTitle', '官网前台搜索接口需卖家登录态（403），已生成一键直达官网前台链接');
-    text('compPriceSub', '点击下方链接直接打开 ' + (rules[curSite]?.name || curSite) + '站前台查看「' + (lastCompQuote.query || '') + '」真实竞品价：');
-    const listEl = $('compPriceItems');
-    listEl.replaceChildren();
-    const a = document.createElement('a');
-    a.href = mlUrl; a['target'] = '_blank'; a.rel = 'noopener noreferrer';
-    a.style.color = 'inherit'; a.style.textDecoration = 'underline'; a.style.fontWeight = '600';
-    a.textContent = '↗ 打开美客多' + (rules[curSite]?.name || curSite) + '站前台查看「' + (lastCompQuote.query || '') + '」在售竞品价';
-    listEl.appendChild(a);
-    return;
-  }
-  const siteName = rules[curSite]?.name || curSite;
-  const medUsd = d.median_usd;
-  let cmpTxt = '';
-  if (Number.isFinite(myPriceUsd) && myPriceUsd > 0 && medUsd > 0) {
-    const pctDiff = ((myPriceUsd - medUsd) / medUsd) * 100;
-    const absPct = Math.abs(pctDiff).toFixed(1);
-    cmpTxt = pctDiff <= -5
-      ? ' · 你的测算价 ' + usd(myPriceUsd) + ' 低于中位价 ' + absPct + '%（具备价格优势）'
-      : pctDiff >= 5
-        ? ' · 你的测算价 ' + usd(myPriceUsd) + ' 高于中位价 ' + absPct + '%（偏贵，注意控成本/减重）'
-        : ' · 你的测算价 ' + usd(myPriceUsd) + ' 贴近市场中位价（差 ' + absPct + '%）';
-  }
-  text('compPriceTitle', siteName + '站前台竞品中位价 ' + usd(medUsd) + '（' + d.currency + ' ' + Math.round(d.median_local).toLocaleString('zh-CN') + '） · 主流区间 ' + usd(d.p25_usd) + ' ~ ' + usd(d.p75_usd));
-  text('compPriceSub', '关键词「' + d.query + '」共统计 ' + d.count + ' 款在售商品（最低 ' + usd(d.min_usd) + ' / 最高 ' + usd(d.max_usd) + '）' + cmpTxt);
-  const listEl = $('compPriceItems');
-  listEl.replaceChildren();
-  for (const it of (d['top_items'] || []).slice(0, 3)) {
-    const a = document.createElement('a');
-    a.href = it.permalink || '#';
-    a['target'] = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.style.color = 'inherit';
-    a.style.textDecoration = 'underline';
-    a.textContent = usd(it.price_usd) + ' (' + d.currency + ' ' + Math.round(it.price_local).toLocaleString('zh-CN') + ') · ' + it.title + (it['free_shipping'] ? ' [包邮]' : '');
-    listEl.appendChild(a);
-  }
-}
-$('btnCheckComp')?.addEventListener('click', async () => {
-  const qRaw = $('catQuery').value.trim() || $('sku').value.trim();
-  const q = (catAlias[qRaw] ?? qRaw).trim();
-  if (!q) { text('catStatus', '请先在上方「搜索官方细类」输入商品关键词，再查前台竞品价。'); $('catQuery').focus(); return; }
-  const curSite = $('site').value;
-  const siteId = rules[curSite]?.siteId || 'MLM';
-  const btn = $('btnCheckComp');
-  btn.disabled = true;
-  text('catStatus', '正在调用美客多官网前台搜索接口拉取 ' + siteId + ' 竞品售价带…');
-  try {
-    const params = new URLSearchParams({ action: 'competitors', site: siteId, q });
-    const res = await fetch('https://dpicdaovlcvnagvhrfow.supabase.co/functions/v1/meli-category-fees?' + params, { headers: { Authorization: 'Bearer ' + ratesAnon }, signal: AbortSignal.timeout(9000) });
-    const data = await res.json();
-    lastCompQuote = { site: curSite, query: q, data };
-    update();
-    text('catStatus', data?.result === 'success' ? '已拉取 ' + siteId + ' 前台 ' + data.count + ' 款同类竞品售价（中位价 ' + usd(data.median_usd) + '）。' : '竞品价拉取失败：' + (data?.error || '请确认后端函数已部署'));
-  } catch (e) { text('catStatus', '前台竞品接口请求失败：' + (e?.message || '')); }
-  finally { btn.disabled = false; }
 });
 
 $('btnPredictCat').addEventListener('click', async () => {
