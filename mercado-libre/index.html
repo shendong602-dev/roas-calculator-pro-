@@ -3624,12 +3624,14 @@ function lookupCainiaoAutoFreight(site) {
   const row = card.rows[idx];
   const liveShip = getOrFetchLiveShipping(site, actual, hasSides ? sides : null);
   if (liveShip) {
-    const bw = liveShip.billable_weight > 0 ? liveShip.billable_weight : w;
+    const apiBw = liveShip.billable_weight > 0 ? liveShip.billable_weight : 0;
+    const bw = Math.max(w, apiBw);
     const liveIdx = card.rows.findIndex(r => r[0] === null || bw <= r[0] + 1e-8);
     const liveRow = liveIdx >= 0 ? card.rows[liveIdx] : row;
+    const bwBasis = apiBw > w ? '官网 API 实时计费重' : weightBasis;
     return {
       gate: liveShip.gate_local || card.gate, id: card.id, upper: liveRow[0], weight: bw,
-      actualGrams: actual, volGrams, weightBasis: '官网 API 实时计费重', warnings,
+      actualGrams: actual, volGrams, weightBasis: bwBasis, warnings,
       low: liveRow ? liveRow[1] : liveShip.low_usd, high: liveRow ? liveRow[2] : liveShip.high_usd, isLiveApi: true,
       prev: liveIdx > 0 ? card.rows[liveIdx - 1] : null,
       next: liveIdx >= 0 ? (card.rows[liveIdx + 1] || null) : null
@@ -4556,7 +4558,7 @@ function update() {
   const rmbProfitVal = isNetReverseMode ? activeProfitForRmb : profit;
   const rmbBreakEvenVal = isNetReverseMode ? activeBreakEvenForRmb : breakEven;
   const rmbShipVal = fullyManaged ? null : (heroShowsBuyerOnly ? (buyerShippingUsd ?? refShipFromWeight) : displayedPlatformFreight);
-  const rmbHeroSaleVal = isNetReverseMode && netReverse ? (useAutoNetMode && !(revDiscUsd > 0.005) ? netReverse.achievedNet : netReverse.salePrice) : activeSaleForHero;
+  const rmbHeroSaleVal = isNetReverseMode && netReverse ? (revDiscUsd > 0.005 ? netReverse.listingPrice : (useAutoNetMode ? netReverse.achievedNet : netReverse.netProceeds)) : activeSaleForHero;
   const rmbHeroCommVal = fullyManaged ? null : (isNetReverseMode && !netReverse ? null : activeCommUsdForHero);
   text('profitRmb', rmb(rmbProfitVal, fx));
   text('breakEvenRmb', rmb(rmbBreakEvenVal, fx));
