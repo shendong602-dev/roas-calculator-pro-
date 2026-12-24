@@ -3562,7 +3562,7 @@ function lookupCainiaoAutoFreight(site) {
     return {
       gate: liveShip.gate_local || card.gate, id: card.id, upper: liveRow[0], weight: bw,
       actualGrams: actual, volGrams, weightBasis: '官网 API 实时计费重', warnings,
-      low: liveShip.low_usd, high: liveShip.high_usd, isLiveApi: true,
+      low: liveRow ? liveRow[1] : liveShip.low_usd, high: liveRow ? liveRow[2] : liveShip.high_usd, isLiveApi: true,
       prev: liveIdx > 0 ? card.rows[liveIdx - 1] : null,
       next: liveIdx >= 0 ? (card.rows[liveIdx + 1] || null) : null
     };
@@ -5831,8 +5831,7 @@ $('btnPredictCat').addEventListener('click', async () => {
         $('catRootFilter').value = '';
         fillCategoryChoices(item.cbt[0]);
         $('catPick').value = item.cbt[0];
-        update();
-        remember();
+        onCatPickSelected();
       });
       return b;
     }));
@@ -5841,8 +5840,7 @@ $('btnPredictCat').addEventListener('click', async () => {
     $('catRootFilter').value = '';
     fillCategoryChoices(matched[0].cbt[0]);
     $('catPick').value = matched[0].cbt[0];
-    update();
-    remember();
+    onCatPickSelected();
   } catch {
     // Graceful fallback to local 9,442 category search
     hide('predictResults', true);
@@ -5850,8 +5848,7 @@ $('btnPredictCat').addEventListener('click', async () => {
     fillCategoryChoices('');
     if ($('catPick').options.length > 1) {
       $('catPick').selectedIndex = 1;
-      update();
-      remember();
+      onCatPickSelected();
       text('catStatus', '已通过本地 9,442 官方类目库为您自动匹配最相近细类并带出参考佣金。');
     } else {
       text('catStatus', '未匹配到对应类目，请尝试更换英文或西语商品词，或直接从「官方一级大类」下拉选择。');
